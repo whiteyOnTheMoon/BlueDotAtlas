@@ -57,7 +57,9 @@ test('063 scene: rights conditions of the manifest are respected', () => {
   for (const shot of shots.filter((s) => s.assetIds[0] === 'F063-K1-SVS5131-IAN')) {
     assert.ok(shot.assetInFrame >= USABLE_FROM['F063-K1-SVS5131-IAN'] * 30, 'K1 must start after the CIRA/NOAA opening');
   }
-  for (const [id, label] of [['F063-K4-SVS5575-ERIN', /Erin 2025/], ['F063-K9-SVS5181-OTIS', /Otis 2023/], ['F063-K8-SVS4456-GLOBALHAWK', /NASA Global Hawk/]]) {
+  // Storms other than Polo carry name and year wherever they illustrate the narration.
+  for (const [id, label] of [['F063-K4-SVS5575-ERIN', /Erin 2025/], ['F063-K9-SVS5181-OTIS', /Otis 2023/], ['F063-K8-SVS4456-GLOBALHAWK', /NASA Global Hawk/],
+    ['F063-K2-SVS5401-MILTON', /Milton 2024/], ['F063-K3-SVS4933-IDA', /Ida 2021/]]) {
     for (const shot of shots.filter((s) => s.assetIds[0] === id)) {
       if (shot.kind === 'breathing_video') continue; // label-free pause shots carry no storm claim
       assert.ok(shot.overlays.some((o) => label.test(o.text)), `${shot.id} (${id}) must be labelled ${label}`);

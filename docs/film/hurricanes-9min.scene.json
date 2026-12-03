@@ -704,7 +704,7 @@
         },
         {
           "id": "C2S03",
-          "kind": "footage_fullscreen",
+          "kind": "footage_with_overlay",
           "duration": {
             "frames": 446
           },
@@ -721,7 +721,18 @@
             "toScale": 1.08,
             "easing": "ease_in_out"
           },
-          "overlays": [],
+          "overlays": [
+            {
+              "style": "source_credit",
+              "text": "Hurricane Milton 2024 · NASA/JAXA GPM",
+              "startFrame": 30,
+              "endFrame": 330,
+              "sourceIds": [
+                "nasa-svs-5401"
+              ],
+              "dataRefIds": []
+            }
+          ],
           "assetInFrame": 0
         },
         {
@@ -744,6 +755,16 @@
             "easing": "ease_in_out"
           },
           "overlays": [
+            {
+              "style": "source_credit",
+              "text": "Hurricane Ida 2021 · NASA/JAXA GPM",
+              "startFrame": 30,
+              "endFrame": 270,
+              "sourceIds": [
+                "nasa-svs-4933"
+              ],
+              "dataRefIds": []
+            },
             {
               "style": "info_box",
               "text": "Condensation releases heat",
@@ -810,6 +831,16 @@
             "easing": "ease_in_out"
           },
           "overlays": [
+            {
+              "style": "source_credit",
+              "text": "Hurricane Ida 2021 · NASA/JAXA GPM",
+              "startFrame": 30,
+              "endFrame": 270,
+              "sourceIds": [
+                "nasa-svs-4933"
+              ],
+              "dataRefIds": []
+            },
             {
               "style": "info_box",
               "text": "Winds: ≈ half the world's power capacity",
@@ -1294,7 +1325,7 @@
             "frames": 349
           },
           "assetIds": [
-            "F063-K2-SVS5401-MILTON"
+            "V2-VID-SVS5681-POLO-GPM"
           ],
           "transitionIn": {
             "type": "crossfade",
@@ -1307,7 +1338,7 @@
             "easing": "ease_in_out"
           },
           "overlays": [],
-          "assetInFrame": 750
+          "assetInFrame": 450
         },
         {
           "id": "C4S06",

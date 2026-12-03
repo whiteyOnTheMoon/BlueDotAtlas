@@ -32,7 +32,7 @@ Aus [Skript V1](hurricanes-9min-script-v1.md) (freigegeben), den freigegebenen C
 | Bildanteile | ≈ 85 % Video (Vollbild, mit Einblendung, Karten, Atempausen), ≈ 5 % Infografik |
 | Infografiken | Polo +90 kt; ACE 2018 vs. 2026 (proportionale Balken); Projektionen Regen +14 % und Intensität bis +10 % (GFDL) |
 | Kapitel | eigene Bauchbinde „1 · The storm that exploded“ … „7 · What to take with you“ |
-| Auflagen aus dem Manifest | K1 erst ab 5 s; Erin, Otis und Global Hawk immer beschriftet; keine Tonspur aus Clips |
+| Auflagen aus dem Manifest | K1 erst ab 5 s; Erin, Otis, Milton, Ida und Global Hawk immer beschriftet; keine Tonspur aus Clips |
 
 ## Ablauf auf dem VPS (jeder Schritt mit Freigabe)
 
@@ -52,7 +52,11 @@ Aus [Skript V1](hurricanes-9min-script-v1.md) (freigegeben), den freigegebenen C
 
 - **TTS im gepinnten Image mit 800-MiB-Limit:** PASS, kein OOM. Die WAV ist **bitgleich** zur lokal erzeugten Fassung (SHA in der Timing-Datei). Vorher haben ganze Absätze 1471 MiB gebraucht; Satz für Satz in je einem Prozess pro Kapitel sind es 732 MiB.
 - **Vorabprüfung PASS:** echte 063-Clips (SHA), echte V2-Clips, echte Sprachspur. Die drei 036-Originale waren Platzhalter gleicher Länge.
-- **Generalprobe des Renders:** Ergebnis siehe PR.
+- **Generalprobe des Renders: PASS.** 15.558 Frames, `30/1`, 93 Teile, Volldecode fehlerfrei, −20,6 LUFS, RAM-Spitze 319 MiB, 36 min auf einem Kern. Erwartung VPS (0,5 CPU, Faktor ≈ 2,3 wie bei 061): **≈ 1,5 h**.
+- **Korrekturen nach Sichtung des Kontaktabzugs:**
+  - Milton (2024) und Ida (2021) tragen eingebrannte Datumsangaben und bekommen deshalb wie Erin und Otis eine Beschriftung mit Name und Jahr; der Test prüft das.
+  - In Kapitel 4 („Pazifik-Rekord“) zeigt die Einstellung jetzt Polo statt Milton aus dem Golf von Mexiko.
+  - Die Probe lief mit dem Stand vor diesen beiden Korrekturen. Die Vorabprüfung des korrigierten Plans ist bestanden.
 
 ## Noch offen
 
