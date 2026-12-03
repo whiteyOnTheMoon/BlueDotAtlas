@@ -226,3 +226,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-068 | Der Langfilm „Hurricanes: Powered by the Ocean“ (ca. 9 min) folgt sieben Kapiteln: 1 Aufhänger Polo 2026 · 2 Die Maschine (Entstehung) · 3 Der Ozean als Tank (Meerestemperatur, Wärmeinhalt) · 4 Die Rekordsaison 2026 (El Niño) · 5 In den Sturm (Hurricane Hunter, Vorhersage) · 6 Die Zukunft (Modellprojektionen) · 7 Mitnehmen. Umgesetzt unter Roadmap 063 ([Issue #87](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/87)). | Entschieden | Betreiber 27.11.2026: „kapitelbogen passt“ auf den vorgelegten Sieben-Kapitel-Vorschlag. | Nur der Bogen; Sprechtext, Medien, TTS, Musik, Render und Veröffentlichung brauchen eigene Freigaben. |
+
+## Betreiberentscheidung DEC-069 – Bildmaterial für den 9-Minuten-Hurrikanfilm (03.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-069 | Die elf NASA-SVS-Clips K1–K11 (Ian, Milton, Ida, Erin, Perpetual Ocean 2, SWOT, El Niño 2026, Global Hawk/Edouard, Otis, globaler Meeresspiegel, Hurrikan-Zugbahnen) sind für den **privaten Test** des 9-Minuten-Films freigegeben. Sie sind mit festen SHA-256-Werten, Credits und Auflagen in [`assets/film/rights-manifest-063.json`](../../assets/film/rights-manifest-063.json) erfasst, Roadmap 063. | Entschieden | Betreiber 03.12.2026: „alle passen (vorerst)“ nach Sichtung der Kontaktabzüge (30.11.2026). | Nur `PRIVATE_INTERNAL_TEST_ONLY`, nie die Tonspur. Auflagen: K1 erst ab 5 s (davor CIRA/NOAA), Erin und Otis immer mit Name und Jahr, Global Hawk als NASA beschriften. „vorerst“: Einzelne Clips können noch ersetzt werden. Vor einer Veröffentlichung werden die Rechte erneut geprüft. |

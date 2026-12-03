@@ -1,23 +1,35 @@
 # Medienkandidaten für den 9-Minuten-Hurrikanfilm (Entwurf)
 
 **BlueDotAtlas · Roadmap 063 ([Issue #87](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/87)) · zum [Skript V1](hurricanes-9min-script-v1.md) · Stand 27.11.2026**
-**Status:** **Vorschlag zur Sichtung.** Nichts davon ist geladen, freigegeben oder im Repository.
+**Status: alle elf Kandidaten vom Betreiber für den privaten Test freigegeben.**
+- Wortlaut: „alle passen (vorerst)“, 03.12.2026, nach Sichtung der Kontaktabzüge; DEC-069.
+- Rechte-Manifest mit festen SHA-256-Werten: [`assets/film/rights-manifest-063.json`](../../assets/film/rights-manifest-063.json).
+- Nur für den privaten Test, keine Veröffentlichung.
 
-**Sichtung über den VPS:** Seit dem 27.11.2026 liefert der NASA-Server die Video- und Bilddateien (`/vis/…`) mit **403 Forbidden** aus, sowohl an den Browser des Betreibers als auch an die Cloud-Sandbox. Die Infoseiten selbst laden. Deshalb staged der VPS die Kandidaten privat und erzeugt Kontaktabzüge:
+**Verlauf:**
+- **27.11.2026:** Der NASA-Server lieferte die Dateien unter `/vis/` mit **403 Forbidden** aus, an den Betreiber-Browser, die Sandbox und den VPS. Der VPS-Lauf von `--stage` endete mit 0/11.
+- **30.11.2026:** Die Sperre war aufgehoben. Die Cloud-Sandbox hat alle elf Clips geladen und technisch geprüft: alle HD und **ohne Tonspur**. Sie hat außerdem die Kontaktabzüge erzeugt und dem Betreiber direkt geschickt.
 
-1. `bash scripts/run-film-063-candidates.sh --check` (nur lesen).
-2. `BDA_FILM_063_STAGE=TRUE bash scripts/run-film-063-candidates.sh --stage`:
-   - lädt nur die Kandidaten-URLs ([`assets/film/hurricanes-9min-candidates.json`](../../assets/film/hurricanes-9min-candidates.json)) von `svs.gsfc.nasa.gov`;
-   - streamt mit einer Obergrenze von 700 MB pro Datei;
-   - pinnt SHA-256 und Größe beim ersten Laden;
-   - ein 403 wird je Clip notiert und bricht nicht alles ab;
-   - Ziel ist `.private-046/stage/film/.candidates-063/`.
-3. `bash scripts/run-film-063-candidates.sh --review`:
-   - läuft offline im FFmpeg-Container;
-   - prüft die SHA erneut sowie Länge, Auflösung und Tonspuren;
-   - erzeugt pro Kandidat einen Kontaktabzug (12 Bilder mit Zeitstempel);
-   - schreibt alles nach `.private-046/review-063/` (`review-063.md`, PNGs).
-4. Der Betreiber lädt die PNGs herunter und bewertet jeden Kandidaten mit „passt“ oder „passt nicht“.
+**Laden auf dem VPS:**
+
+```bash
+BDA_FILM_063_MEDIA_STAGE=TRUE bash scripts/run-film-063-candidates.sh --stage-approved
+```
+
+- Lädt nach `.private-046/stage/film/.private-063/` und prüft gegen die festen Werte für Größe und SHA.
+- Der Lauf ist wiederholbar: Geprüfte Dateien bleiben liegen, fehlende werden nachgeladen. Es wird nichts gelöscht oder überschrieben.
+- Der alte Kandidatenordner mit den 11 Fehlversuchen stört dabei nicht.
+
+**Hinweis zu K7 (El Niño, „updated daily“):** Die NASA ersetzt diese Datei täglich und bietet keine datierte Fassung an; schon am 03.12.2026 hatte sie eine andere SHA als die gesichtete Fassung. Für K7 gilt deshalb `pin_policy: updated_daily_pin_on_stage`:
+- Das Staging lädt die aktuelle Fassung (höchstens 200 MB).
+- Es hält deren SHA-256 und Größe lokal in `daily-pins.json` fest und prüft ab dann genau gegen diese Werte.
+
+Inhaltlich ist es dieselbe gesichtete Visualisierung mit zusätzlichen Messtagen.
+
+**Nachweis in der Sandbox (03.12.2026):** `stageApproved` mit echtem Netz:
+- **Erster Lauf:** 10/11 mit fester SHA bestätigt. K7 war abweichend und wurde zunächst abgelehnt.
+- **Zweiter Lauf:** Die 10 geprüften Clips blieben ohne neuen Download liegen. K7 wurde als Tagesfassung geladen und festgeschrieben.
+- **Ergebnis: 11/11.**
 
 ## Rechtsgrundlage
 

@@ -1,0 +1,405 @@
+{
+  "schema_version": 1,
+  "roadmap_id": "063",
+  "github_issue": 87,
+  "film_title": "Hurricanes: Powered by the Ocean (9-minute film)",
+  "as_of_utc": "2026-12-03",
+  "decision_policy": "Private internal test only; each clip approved by owner viewing; publication needs a separate gate",
+  "local_media_acquired": false,
+  "publication_authorized": false,
+  "assets": [
+    {
+      "asset_id": "F063-K1-SVS5131-IAN",
+      "chapter": 2,
+      "title": "Hurricane Ian's Clouds, Lightning, Humidity and Winds",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5131/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005100/a005131/Hurricane_Ian_comp_noOverlay_v03_30p_1080p30.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Visualizers: Cindy Starr, Horace Mitchell, Greg Shirah, Kel Elkins, AJ Christensen, Mark SubbaRao (NASA SVS)",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5131/"
+      ],
+      "technical": {
+        "bytes": 102935086,
+        "sha256": "4e8ae032bac3cf2904b4429c79a6405e46a9370251267a20abd33e3ad6f4b228",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "duration_s": 25.57,
+        "audio_streams": 0
+      },
+      "usable_from_s": 5.0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement",
+        "Use only from 5.0 s on: the opening carries CIRA/NOAA imagery and logos"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K2-SVS5401-MILTON",
+      "chapter": 2,
+      "title": "Powerful Hurricane Milton forms in the Gulf of Mexico, sweeps into Florida",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5401/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005400/a005401/milton_v02_1080p30.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Data visualizers: Alex Kekesi, Greg Shirah (NASA SVS); NASA/JAXA GPM",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5401/"
+      ],
+      "technical": {
+        "bytes": 82559800,
+        "sha256": "b9f3533b8e0df53dc25f61ad1e316d306e3944f60a4f5d2b2ff81557b875e4d1",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "duration_s": 48.37,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K3-SVS4933-IDA",
+      "chapter": 2,
+      "title": "NASA/JAXA GPM Satellite Examines Hurricane Ida's Eye",
+      "source_page_url": "https://svs.gsfc.nasa.gov/4933/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004900/a004933/ida2001_1080p30.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Data visualizers: Alex Kekesi, Greg Shirah (NASA SVS); NASA/JAXA GPM",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/4933/"
+      ],
+      "technical": {
+        "bytes": 100027763,
+        "sha256": "294806a848f99adba4aa97c1dfbe172284b264debcfa1f79d928d0f133281272",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "duration_s": 48.4,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K4-SVS5575-ERIN",
+      "chapter": 5,
+      "title": "Powerful Hurricane Erin forms in the Atlantic",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5575/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005500/a005575/Erin_v01_2025-08-18_141507.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Data visualizers: Alex Kekesi, Greg Shirah (NASA SVS); NASA/JAXA GPM",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5575/"
+      ],
+      "technical": {
+        "bytes": 9855541,
+        "sha256": "fac1edd17487c599e582d931878373369bfa11bfa52d7ac95245c8ce9bbc7719",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "60/1",
+        "duration_s": 19.2,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement",
+        "Always label with storm name and year; never present as Polo"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K5-SVS5425-OCEANTEMP",
+      "chapter": 3,
+      "title": "Perpetual Ocean 2: Western Boundary Currents",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5425/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005400/a005425/perpetual_ocean2_CLOSE_096_temperature_1080p30.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Visualizers: Greg Shirah, Horace Mitchell (NASA SVS); Blue Marble data courtesy of Reto Stockli (NASA/GSFC)",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5425/"
+      ],
+      "technical": {
+        "bytes": 947685048,
+        "sha256": "9b87d3f1bc16dc67a0a6c295d9498da7310cad44baa7cef83bbbf3cc854cf80f",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "duration_s": 316.77,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K6-SVS5538-SWOT",
+      "chapter": 3,
+      "title": "Exploring High-Resolution Sea Surface Height Data from NASA's SWOT Satellite",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5538/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005500/a005538/SWOT_ssha_31_1080p60.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Data visualizer: Kel Elkins (NASA SVS); NASA/CNES SWOT",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5538/"
+      ],
+      "technical": {
+        "bytes": 53872502,
+        "sha256": "0d362f7267e601d757a7753c41f9650941be9baacaf62f71837620ade2b102da",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "60/1",
+        "duration_s": 113.37,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K7-SVS5688-ELNINO",
+      "chapter": 4,
+      "title": "El Niño 2026: Sea Surface Temperature Anomaly (2025 vs. 2026)",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5688/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005600/a005688/elnino_eic_ssta_globes_3340x1670_latest.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Data visualizer: Kel Elkins (NASA SVS)",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5688/"
+      ],
+      "technical": {
+        "bytes": 73154705,
+        "sha256": "517f5ca8166ad8ce80c516ac0b2bfd12d984b9260be517f5d58a313008a51f81",
+        "codec": "h264",
+        "width": 3340,
+        "height": 1670,
+        "fps": "60/1",
+        "duration_s": 30,
+        "audio_streams": 0,
+        "reviewed_version_note": "bytes/sha256 are the version the owner viewed on 2026-11-30; NASA replaces the file daily",
+        "max_bytes": 209715200
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement",
+        "File is updated daily by NASA: staging records the fetched version (SHA-256 + size) locally and pins it from then on"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication",
+      "pin_policy": "updated_daily_pin_on_stage"
+    },
+    {
+      "asset_id": "F063-K8-SVS4456-GLOBALHAWK",
+      "chapter": 5,
+      "title": "Global Hawk aircraft observes Hurricane Edouard",
+      "source_page_url": "https://svs.gsfc.nasa.gov/4456/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a004400/a004456/hs3_Eduardo_1080p30.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Visualizer: Kel Elkins (NASA SVS); NASA HS3 mission",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/4456/"
+      ],
+      "technical": {
+        "bytes": 47793986,
+        "sha256": "2bf52732720cc179ff6cfc4c8de1562945f16653685c0862deceb9c8a76f62b2",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "duration_s": 38.6,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement",
+        "Label as NASA Global Hawk (HS3), not NOAA Hurricane Hunter"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K9-SVS5181-OTIS",
+      "chapter": 5,
+      "title": "Hurricane Otis Strikes Acapulco, Mexico as a Powerful Category 5 Storm",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5181/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005100/a005181/Otis_001_1080p30.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Data visualizers: Alex Kekesi, Greg Shirah (NASA SVS); NASA/JAXA GPM",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5181/"
+      ],
+      "technical": {
+        "bytes": 59705845,
+        "sha256": "380e0e8534e9248d846b391ca5335dbe186154938e77efdd8a9e1c2093ce047c",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "duration_s": 48.37,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement",
+        "Always label with storm name and year; never present as Polo"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K10-SVS5611-SEALEVEL",
+      "chapter": 6,
+      "title": "Global Mean Sea Level 1993-2025",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5611/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005600/a005611/seaLevelRise_2025_English_HD.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Visualizer: Mark SubbaRao (NASA SVS)",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5611/"
+      ],
+      "technical": {
+        "bytes": 6838976,
+        "sha256": "a6da9eb232ff6c7ca1821c3accd4c75ce49df3541fd302836102632a2f751b07",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "duration_s": 20,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    },
+    {
+      "asset_id": "F063-K11-SVS5377-TRACKS",
+      "chapter": 6,
+      "title": "Accumulated Hurricane Tracks 1900 to 2023",
+      "source_page_url": "https://svs.gsfc.nasa.gov/5377/",
+      "download_url": "https://svs.gsfc.nasa.gov/vis/a000000/a005300/a005377/hurricane_tracks_by_year_close_all_1080p30.mp4",
+      "provider": "NASA's Scientific Visualization Studio",
+      "credits": "Visualizers: Greg Shirah, Alex Kekesi (NASA SVS)",
+      "rights_basis": "NASA SVS FAQ: 'All of our content is in the public domain (unless otherwise noted)'; page checked via SVS API 2026-11-27 for third-party notes",
+      "rights_evidence_urls": [
+        "https://svs.gsfc.nasa.gov/help/",
+        "https://svs.gsfc.nasa.gov/5377/"
+      ],
+      "technical": {
+        "bytes": 27618586,
+        "sha256": "5dda368bde4c5616087de751004e29e9157ad5737a38fd23044af3466a133894",
+        "codec": "h264",
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "duration_s": 35.03,
+        "audio_streams": 0
+      },
+      "usable_from_s": 0,
+      "visual_check": "Contact sheet (12 frames) reviewed by owner 2026-11-30",
+      "conditions": [
+        "Video only; never use any audio",
+        "Do not imply NASA endorsement"
+      ],
+      "rights_status": "APPROVED",
+      "approval_scope": "PRIVATE_INTERNAL_TEST_ONLY",
+      "operator_viewing_approval": "Owner 2026-12-03: 'alle passen (vorerst)' after viewing the K1-K11 contact sheets",
+      "source_audio_allowed": false,
+      "publication_blocker": "Re-check page rights notes before any publication"
+    }
+  ]
+}

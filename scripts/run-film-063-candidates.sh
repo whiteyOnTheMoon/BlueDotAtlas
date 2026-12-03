@@ -4,10 +4,13 @@
 #   --check   read-only: plan, private folders, image revision; no network, no writes
 #   --stage   download candidates (BDA_FILM_063_STAGE=TRUE), host node, svs.gsfc.nasa.gov only
 #   --review  offline container: SHA re-check, stream probe, contact sheets
+#   --stage-approved  owner-approved clips from assets/film/rights-manifest-063.json
+#                     (BDA_FILM_063_MEDIA_STAGE=TRUE): pinned SHA/size, resumable,
+#                     into .private-046/stage/film/.private-063/
 set -euo pipefail
 umask 077
-if [ "$#" -ne 1 ] || { [ "$1" != "--check" ] && [ "$1" != "--stage" ] && [ "$1" != "--review" ]; }; then
-  echo "Use --check, then separately approved --stage and --review" >&2
+if [ "$#" -ne 1 ] || { [ "$1" != "--check" ] && [ "$1" != "--stage" ] && [ "$1" != "--review" ] && [ "$1" != "--stage-approved" ]; }; then
+  echo "Use --check, then separately approved --stage, --review or --stage-approved" >&2
   exit 1
 fi
 mode="$1"
@@ -36,6 +39,7 @@ echo "063 CANDIDATES host: free disk ${free_gib} GiB (needs 10)"
 case "$mode" in
 --check)
   node scripts/stage-film-063.mjs --check
+  node scripts/stage-film-063.mjs --check-approved
   actual="$(docker image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' 2>/dev/null || true)"
   [ "$actual" = "$(git rev-parse HEAD)" ] || echo "063 CANDIDATES: image $image needs a rebuild for --review (revision differs)"
   [ -e "$candidates" ] && echo "063 CANDIDATES: already staged in $candidates"
@@ -46,6 +50,11 @@ case "$mode" in
   [ "$(printenv BDA_FILM_063_STAGE 2>/dev/null || true)" = "TRUE" ] || no_go "explicit BDA_FILM_063_STAGE=TRUE approval required"
   [ ! -e "$candidates" ] || no_go "candidates already staged; refuse overwrite"
   BDA_FILM_063_STAGE=TRUE timeout --signal=TERM 3600s node scripts/stage-film-063.mjs --stage
+  ;;
+--stage-approved)
+  [ "$(printenv BDA_FILM_063_MEDIA_STAGE 2>/dev/null || true)" = "TRUE" ] || no_go "explicit BDA_FILM_063_MEDIA_STAGE=TRUE approval required"
+  # Resumable: verified clips are kept, missing ones fetched and checked against the pinned SHA.
+  BDA_FILM_063_MEDIA_STAGE=TRUE timeout --signal=TERM 7200s node scripts/stage-film-063.mjs --stage-approved
   ;;
 --review)
   actual="$(docker image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' 2>/dev/null || true)"
