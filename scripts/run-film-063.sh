@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# Roadmap 063: private ~9-minute hurricane film on the VPS. NEVER a publish job.
+#   --check  read-only preflight (assets/SHA/lengths, scene reproducible, images, memory)
+#   --tts    narration into .private-046/film-063-tts-01 (BDA_FILM_063_TTS_PRIVATE=TRUE)
+#   --film   film into .private-046/film-063-01 (BDA_FILM_063_PRIVATE=TRUE); after any
+#            stop, the same command RESUMES at the first unfinished part (062)
+# Everything stays inside the project folder in the git-/docker-ignored .private-046/.
+set -euo pipefail
+umask 077
+if [ "$#" -ne 1 ] || { [ "$1" != "--check" ] && [ "$1" != "--tts" ] && [ "$1" != "--film" ]; }; then
+  echo "Use --check, then separately approved --tts and --film" >&2
+  exit 1
+fi
+mode="$1"
+root="$(cd "$(dirname "$0")/.." && pwd -P)"
+test "$root" = "$HOME/www/blueDotAtlas"
+cd "$root"
+test "$(id -u)" = 1000
+test "$(git branch --show-current)" = main
+git diff --quiet
+git diff --cached --quiet
+private_root="$root/.private-046"
+stage="$private_root/stage"
+voice="$private_root/film-063-tts-01"
+out="$private_root/film-063-01"
+tts_image="bluedotatlas-private-v2tts:local"
+film_image="bluedotatlas-private-ffmpeg046:local"
+run_id="$(date +%Y%m%d%H%M%S)"
+tts_name="bluedotatlas-063-tts-$run_id"
+film_name="bluedotatlas-063-film-$run_id"
+no_go() { echo "063 FILM NO-GO: $*" >&2; exit 1; }
+
+if [ ! -d "$stage" ] || [ -L "$private_root" ] || [ -L "$stage" ]; then no_go "project-local stage $stage missing"; fi
+test "$(stat -c '%a:%u' "$private_root")" = "700:1000"
+git check-ignore -q "$private_root/stage" || no_go ".private-046 not git-ignored"
+test -z "$(git ls-files -- .private-046)"
+test -d "$stage/film/.private-063" || no_go "063 clips not staged (run-film-063-candidates.sh --stage-approved)"
+command -v docker >/dev/null
+command -v timeout >/dev/null
+expected="$(git rev-parse HEAD)"
+for image in "$tts_image" "$film_image"; do
+  actual="$(docker image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' 2>/dev/null || true)"
+  [ "$actual" = "$expected" ] || no_go "image $image revision does not match current main (rebuild needed)"
+done
+if [ -n "$(docker ps -q --filter "ancestor=$film_image")" ] || [ -n "$(docker ps -q --filter "ancestor=$tts_image")" ]; then
+  no_go "another private render or TTS container is running"
+fi
+
+mem_mib() { awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo; }
+need_tts=3104   # 800 MiB cap; measured peak 732 MiB (one child process per chapter)
+need_film=2816  # 512 MiB cap; single-thread streaming FFmpeg/rsvg steps
+free_gib="$(df -P -BG "$private_root" | awk 'NR==2 {gsub("G", "", $4); print $4}')"
+echo "063 FILM host: MemAvailable $(mem_mib) MiB (TTS needs $need_tts, film $need_film), free disk ${free_gib} GiB (needs 8)"
+[ "$free_gib" -ge 8 ] || no_go "need >= 8 GiB free disk"
+
+preflight() {
+  local voice_mount=()
+  if [ -d "$voice" ]; then voice_mount=(--mount "type=bind,source=$voice,target=/voice,readonly"); fi
+  docker run --rm --init --pull never --network none \
+    --cpus 0.5 --memory 512m --memory-swap 512m --pids-limit 100 \
+    --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --tmpfs /tmp:rw,nosuid,size=16m,uid=1000,gid=1000 \
+    --mount "type=bind,source=$stage,target=/source,readonly" \
+    "${voice_mount[@]}" \
+    --workdir /app --entrypoint /usr/local/bin/node "$film_image" \
+    scripts/render-film-063.mjs --preflight
+}
+
+watchdog_pid=""
+watch_container() {
+  local name="$1"
+  (
+    while [ "$(docker inspect "$name" --format '{{.State.Running}}' 2>/dev/null || true)" != "true" ]; do sleep 1; done
+    while [ "$(docker inspect "$name" --format '{{.State.Running}}' 2>/dev/null || true)" = "true" ]; do
+      if [ "$(mem_mib)" -lt 2048 ]; then
+        echo "063 FILM HOST PRESSURE STOP: below 2048 MiB MemAvailable (rerun later; --film resumes)" >&2
+        docker stop --timeout 10 "$name" >/dev/null 2>&1 || true
+        break
+      fi
+      sleep 1
+    done
+  ) &
+  watchdog_pid="$!"
+}
+cleanup() {
+  local rc="$?"
+  trap - EXIT
+  if [ -n "$watchdog_pid" ]; then kill "$watchdog_pid" >/dev/null 2>&1 || true; wait "$watchdog_pid" >/dev/null 2>&1 || true; fi
+  for name in "$tts_name" "$film_name"; do
+    if [ "$rc" -ne 0 ] && [ "$(docker inspect "$name" --format '{{.State.Running}}' 2>/dev/null || true)" = "true" ]; then
+      docker stop --timeout 10 "$name" >/dev/null 2>&1 || true
+    fi
+  done
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+finish() {
+  local name="$1" rc="$2" state
+  state="$(docker inspect "$name" --format '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}' 2>/dev/null || true)"
+  echo "063 FILM: invocation=$rc container=$state"
+  if [ "$rc" -ne 0 ] || [ "$state" != "exited 0 false" ]; then
+    echo "063 FILM STOP: output and diagnostic container $name preserved" >&2
+    exit 1
+  fi
+  docker rm "$name" >/dev/null
+}
+
+case "$mode" in
+--check)
+  preflight
+  [ ! -e "$out/scene-v1.mp4" ] || no_go "film already exists in $out; refuse overwrite"
+  [ -d "$out/.work-scene-v1" ] && echo "063 FILM: unfinished render in $out; --film resumes it"
+  echo "063 FILM PRIVATE PREFLIGHT PASS: no rendering or file writes"
+  ;;
+--tts)
+  [ "$(printenv BDA_FILM_063_TTS_PRIVATE 2>/dev/null || true)" = "TRUE" ] || no_go "explicit BDA_FILM_063_TTS_PRIVATE=TRUE approval required"
+  [ ! -e "$voice" ] && [ ! -L "$voice" ] || no_go "narration $voice exists; refuse overwrite"
+  [ "$(mem_mib)" -ge "$need_tts" ] || no_go "need >= $need_tts MiB MemAvailable for TTS"
+  mkdir -m 700 "$voice"
+  watch_container "$tts_name"
+  echo "063 TTS: local pinned Kokoro (bm_george, speed 0.9), sentence by sentence, offline, 800 MiB cap"
+  if timeout --signal=TERM --kill-after=30s 3600s docker run \
+    --name "$tts_name" --pull never --init --network none \
+    --cpus 0.5 --memory 800m --memory-swap 800m --pids-limit 64 \
+    --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --tmpfs /tmp:rw,nosuid,exec,size=64m,uid=1000,gid=1000 \
+    -e BDA_TTS_063_PRIVATE=TRUE \
+    --mount "type=bind,source=$voice,target=/voice" \
+    "$tts_image" python3 -I scripts/generate-tts-063.py /voice
+  then rc=0; else rc=$?; fi
+  finish "$tts_name" "$rc"
+  preflight
+  echo "063 TTS PRIVATE PASS: $voice (owner-only); owner listening review required"
+  ;;
+--film)
+  [ "$(printenv BDA_FILM_063_PRIVATE 2>/dev/null || true)" = "TRUE" ] || no_go "explicit BDA_FILM_063_PRIVATE=TRUE approval required"
+  [ -d "$voice" ] || no_go "run --tts first"
+  [ ! -e "$out/scene-v1.mp4" ] || no_go "film already exists in $out; refuse overwrite"
+  preflight
+  [ "$(mem_mib)" -ge "$need_film" ] || no_go "need >= $need_film MiB MemAvailable immediately before render"
+  if [ ! -d "$out" ]; then mkdir -m 700 "$out"; fi
+  test ! -L "$out" && test "$(stat -c '%a:%u' "$out")" = "700:1000"
+  watch_container "$film_name"
+  echo "063 FILM: private ~8.6 min streaming render (Scene-Director V1), offline, 0.5 CPU, 512 MiB; expect about 1.5-2 h"
+  if timeout --signal=TERM --kill-after=30s 21600s docker run \
+    --name "$film_name" --pull never --init --network none \
+    --cpus 0.5 --memory 512m --memory-swap 512m --pids-limit 120 \
+    --ulimit fsize=2147483648:2147483648 \
+    --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --tmpfs /tmp:rw,nosuid,size=64m,uid=1000,gid=1000 \
+    -e HOME=/home/node -e BDA_FILM_063_PRIVATE=TRUE \
+    --mount "type=bind,source=$stage,target=/source,readonly" \
+    --mount "type=bind,source=$voice,target=/voice,readonly" \
+    --mount "type=bind,source=$out,target=/review" \
+    --workdir /app --entrypoint /usr/local/bin/node "$film_image" \
+    scripts/render-film-063.mjs --render
+  then rc=0; else rc=$?; fi
+  finish "$film_name" "$rc"
+  test -f "$out/scene-v1.mp4" && test -f "$out/scene-v1.mp4.receipt.json"
+  docker run --rm --init --pull never --network none --cpus 0.5 --memory 512m --memory-swap 512m --pids-limit 100 \
+    --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --mount "type=bind,source=$out,target=/review,readonly" --entrypoint /usr/bin/ffprobe "$film_image" \
+    -v error -select_streams v:0 -show_entries stream=nb_frames,avg_frame_rate,width,height -of csv=p=0 /review/scene-v1.mp4
+  echo "063 FILM PRIVATE PASS: $out/scene-v1.mp4 (owner-only, full decode OK in renderer); not published, owner review required"
+  ;;
+esac

@@ -70,7 +70,7 @@ export function checkNarration(wavBytes, report, sceneBytes) {
   return true;
 }
 
-function shaFile(path) {
+export function shaFile(path) {
   const hash = createHash('sha256');
   const buffer = Buffer.alloc(1 << 20);
   const fd = openSync(path, 'r');
@@ -82,13 +82,13 @@ function shaFile(path) {
   return hash.digest('hex');
 }
 
-function regularFile(path) {
+export function regularFile(path) {
   const st = lstatSync(path);
   assert.ok(st.isFile() && !st.isSymbolicLink(), path + ' must be a regular file');
   return st;
 }
 
-function probeSeconds(file) {
+export function probeSeconds(file) {
   const p = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration:format=duration',
     '-of', 'json', file], { encoding: 'utf8', timeout: 60_000, env: { PATH: process.env.PATH ?? '/usr/bin:/bin' } });
   assert.equal(p.status, 0, 'ffprobe failed for ' + file);

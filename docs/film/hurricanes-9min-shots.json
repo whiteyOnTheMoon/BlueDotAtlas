@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "roadmap": "063",
+  "note": "Shot plan of the 9-minute film. Each shot covers the narration up to paragraph `until` (ids p00..p40 from docs/film/hurricanes-9min-script-v1.md); shots with the same `until` share that span by `share`. Cuts fall into speech pauses; frame lengths come from the measured narration (053). `in` = source in-point in seconds. Overlay `from`/`to` = paragraph ids (start of that paragraph), otherwise frames after shot start.",
+  "chapters": [
+    {
+      "beat": "news",
+      "shots": [
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_fullscreen", "in": 0, "anim": "push_in", "until": "p01",
+          "overlays": [{ "style": "lower_third", "text": "1 · The storm that exploded" }] },
+        { "asset": "V2-VID-CIRA-POLO-RI", "kind": "footage_with_overlay", "in": 0, "anim": "push_in", "until": "p02", "share": 0.45,
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Polo, Sept 2026 · GOES-18 · CSU/CIRA & NOAA", "sources": ["cira-polo"] }] },
+        { "kind": "infographic", "until": "p02", "share": 0.55, "dataRefs": ["polo-plus-90kt"],
+          "overlays": [{ "style": "info_box", "text": "Polo: +90 knots in 24 hours", "sources": ["nasa-polo"] }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_with_overlay", "in": 30, "anim": "pan_right", "until": "p03",
+          "overlays": [{ "style": "info_box", "text": "Warm water · moist air · calm winds aloft", "sources": ["nasa-polo"] }] },
+        { "asset": "P60-VID-005", "kind": "footage_with_overlay", "in": 0, "anim": "push_in", "until": "p05",
+          "overlays": [{ "style": "title", "text": "The ocean powers the storm.", "from": "p05" }] }
+      ],
+      "breath": { "asset": "F063-K5-SVS5425-OCEANTEMP", "in": 0, "anim": "pull_out" }
+    },
+    {
+      "beat": "context",
+      "shots": [
+        { "asset": "P60-VID-001", "kind": "footage_fullscreen", "in": 0, "anim": "push_in", "until": "p06",
+          "overlays": [{ "style": "lower_third", "text": "2 · The engine" }] },
+        { "asset": "F063-K1-SVS5131-IAN", "kind": "footage_fullscreen", "in": 8, "anim": "none", "until": "p07" },
+        { "asset": "F063-K2-SVS5401-MILTON", "kind": "footage_fullscreen", "in": 0, "anim": "push_in", "until": "p09", "share": 0.5 },
+        { "asset": "F063-K3-SVS4933-IDA", "kind": "footage_with_overlay", "in": 0, "anim": "none", "until": "p09", "share": 0.5,
+          "overlays": [{ "style": "info_box", "text": "Condensation releases heat", "sources": ["noaa-how-hurricanes-form"] }] },
+        { "asset": "F063-K9-SVS5181-OTIS", "kind": "footage_with_overlay", "in": 0, "anim": "none", "until": "p10",
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Otis 2023 · NASA/JAXA GPM", "sources": ["nasa-svs-5181"] }] },
+        { "asset": "F063-K3-SVS4933-IDA", "kind": "footage_with_overlay", "in": 20, "anim": "pull_out", "until": "p11",
+          "overlays": [
+            { "style": "info_box", "text": "Winds: ≈ half the world's power capacity", "start": 90, "frames": 210, "sources": ["noaa-how-hurricanes-form"] },
+            { "style": "info_box", "text": "Clouds and rain: ≈ 400 times more", "start": 330, "frames": 210, "sources": ["noaa-how-hurricanes-form"] }
+          ] },
+        { "asset": "P60-VID-005", "kind": "footage_fullscreen", "in": 10, "anim": "push_in", "until": "p12" }
+      ],
+      "breath": { "asset": "F063-K6-SVS5538-SWOT", "in": 0, "anim": "none" }
+    },
+    {
+      "beat": "context",
+      "shots": [
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_with_overlay", "in": 30, "anim": "none", "until": "p13",
+          "overlays": [
+            { "style": "lower_third", "text": "3 · The ocean's fuel tank" },
+            { "style": "info_box", "text": "Hurricanes form above ≈ 27 °C (80 °F)", "start": 180, "frames": 180, "sources": ["noaa-jetstream-tc"] }
+          ] },
+        { "asset": "F063-K6-SVS5538-SWOT", "kind": "footage_with_overlay", "in": 20, "anim": "push_in", "until": "p15",
+          "overlays": [{ "style": "info_box", "text": "Storm winds pull up cooler water", "from": "p15", "sources": ["aoml-tchp"] }] },
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_with_overlay", "in": 120, "anim": "none", "until": "p16",
+          "overlays": [{ "style": "info_box", "text": "Heat potential: warm water down to 26 °C", "sources": ["aoml-tchp"] }] },
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_with_overlay", "in": 240, "anim": "none", "until": "p17",
+          "overlays": [{ "style": "info_box", "text": "Warm eddies can fuel sudden strengthening", "sources": ["aoml-tchp"] }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_fullscreen", "in": 50, "anim": "pan_left", "until": "p18" }
+      ],
+      "breath": { "asset": "P60-VID-001", "in": 12, "anim": "pan_right" }
+    },
+    {
+      "beat": "news",
+      "shots": [
+        { "asset": "F063-K7-SVS5688-ELNINO", "kind": "map", "in": 0, "anim": "none", "until": "p19",
+          "overlays": [{ "style": "lower_third", "text": "4 · A record year" }] },
+        { "asset": "V2-VID-SVS5683-ELNINO-SSTA", "kind": "map", "in": 0, "anim": "none", "until": "p20",
+          "overlays": [{ "style": "source_credit", "text": "Sea surface temperature anomaly · 2026 (top) vs 2025 · NASA SVS", "sources": ["nasa-svs-5683"] }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_with_overlay", "in": 70, "anim": "push_in", "until": "p21",
+          "overlays": [{ "style": "info_box", "text": "2026: most active season on record", "sources": ["noaa-2026-wrapup"] }] },
+        { "kind": "infographic", "until": "p22", "share": 0.45, "dataRefs": ["ace-2018", "pacific-ace-2026"],
+          "overlays": [{ "style": "info_box", "text": "Central & eastern Pacific: new record", "sources": ["noaa-2026-wrapup"] }] },
+        { "asset": "F063-K2-SVS5401-MILTON", "kind": "footage_fullscreen", "in": 25, "anim": "pan_right", "until": "p22", "share": 0.55 },
+        { "asset": "F063-K11-SVS5377-TRACKS", "kind": "footage_with_overlay", "in": 0, "anim": "none", "until": "p23",
+          "overlays": [{ "style": "source_credit", "text": "Atlantic hurricane tracks · NASA SVS", "sources": ["nasa-svs-5377"] }] },
+        { "asset": "F063-K7-SVS5688-ELNINO", "kind": "map", "in": 12, "anim": "push_in", "until": "p24" }
+      ],
+      "breath": { "asset": "F063-K6-SVS5538-SWOT", "in": 60, "anim": "pan_left" }
+    },
+    {
+      "beat": "meaning",
+      "shots": [
+        { "asset": "F063-K4-SVS5575-ERIN", "kind": "footage_with_overlay", "in": 0, "anim": "none", "until": "p25",
+          "overlays": [
+            { "style": "lower_third", "text": "5 · Into the storm" },
+            { "style": "source_credit", "text": "Hurricane Erin 2025 · NASA/JAXA GPM", "start": 150, "sources": ["nasa-svs-5575"] }
+          ] },
+        { "asset": "P60-VID-003", "kind": "footage_with_overlay", "in": 0, "anim": "push_in", "until": "p26",
+          "overlays": [{ "style": "source_credit", "text": "NOAA Hurricane Hunter · Helene 2024", "sources": ["noaa-forecasting"] }] },
+        { "asset": "F063-K8-SVS4456-GLOBALHAWK", "kind": "footage_with_overlay", "in": 0, "anim": "none", "until": "p27",
+          "overlays": [
+            { "style": "source_credit", "text": "NASA Global Hawk (HS3) · Hurricane Edouard 2014", "start": 30, "frames": 240, "sources": ["nasa-svs-4456"] },
+            { "style": "info_box", "text": "Track forecasts: about 20 % better", "start": 300, "frames": 180, "sources": ["noaa-forecasting"] }
+          ] },
+        { "asset": "F063-K11-SVS5377-TRACKS", "kind": "footage_fullscreen", "in": 15, "anim": "none", "until": "p28" },
+        { "asset": "F063-K9-SVS5181-OTIS", "kind": "footage_with_overlay", "in": 20, "anim": "push_in", "until": "p29",
+          "overlays": [
+            { "style": "source_credit", "text": "Hurricane Otis 2023 · NASA/JAXA GPM", "start": 30, "frames": 180, "sources": ["nasa-svs-5181"] },
+            { "style": "info_box", "text": "Rapid intensification: hardest to forecast", "start": 240, "frames": 180, "sources": ["aoml-ri"] }
+          ] }
+      ],
+      "breath": { "asset": "F063-K3-SVS4933-IDA", "in": 38, "anim": "none" }
+    },
+    {
+      "beat": "future",
+      "shots": [
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_with_overlay", "in": 60, "anim": "none", "until": "p30",
+          "overlays": [{ "style": "lower_third", "text": "6 · What comes next" }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_with_overlay", "in": 85, "anim": "push_in", "until": "p31",
+          "overlays": [{ "style": "info_box", "text": "Projected: stronger storms on average", "sources": ["gfdl-warming"] }] },
+        { "asset": "F063-K4-SVS5575-ERIN", "kind": "footage_with_overlay", "in": 10, "anim": "none", "until": "p32",
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Erin 2025 · NASA/JAXA GPM", "sources": ["nasa-svs-5575"] }] },
+        { "kind": "infographic", "until": "p33", "dataRefs": ["gfdl-rain-14", "gfdl-intensity-10"],
+          "overlays": [{ "style": "info_box", "text": "Model projections for 2 °C of warming", "sources": ["gfdl-warming"] }] },
+        { "asset": "F063-K11-SVS5377-TRACKS", "kind": "footage_fullscreen", "in": 25, "anim": "none", "until": "p34" },
+        { "asset": "F063-K10-SVS5611-SEALEVEL", "kind": "map", "in": 0, "anim": "none", "until": "p35" }
+      ],
+      "breath": { "asset": "F063-K5-SVS5425-OCEANTEMP", "in": 180, "anim": "none" }
+    },
+    {
+      "beat": "takeaway",
+      "shots": [
+        { "asset": "P60-VID-001", "kind": "footage_with_overlay", "in": 0, "anim": "pull_out", "until": "p37",
+          "overlays": [{ "style": "lower_third", "text": "7 · What to take with you" }] },
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_fullscreen", "in": 280, "anim": "none", "until": "p38" },
+        { "asset": "P60-VID-005", "kind": "footage_with_overlay", "in": 0, "anim": "push_in", "until": "p40",
+          "overlays": [
+            { "style": "title", "text": "The ocean powers the storm.", "from": "p39", "to": "p40" },
+            { "style": "title", "text": "And the ocean is changing.", "from": "p40" }
+          ] }
+      ],
+      "breath": { "asset": "F063-K5-SVS5425-OCEANTEMP", "in": 0, "anim": "push_in" }
+    }
+  ]
+}

@@ -87,6 +87,8 @@ COPY scripts/generate-tts-042.py scripts/generate-tts-v2.py scripts/
 RUN python3 -I scripts/generate-tts-v2.py --fetch-model /opt/kokoro-v1.0 \
     && chmod -R a=rX /opt/kokoro-v1.0
 COPY docs/pilot/60s-script-v2.scene.json docs/pilot/
+COPY scripts/generate-tts-063.py scripts/
+COPY docs/film/hurricanes-9min-script-v1.md docs/film/
 ARG BDA_PILOT_046_GIT_SHA
 RUN test -n "$BDA_PILOT_046_GIT_SHA"
 LABEL org.opencontainers.image.revision="$BDA_PILOT_046_GIT_SHA"
