@@ -1,0 +1,66 @@
+# Produktion des 9-Minuten-Hurrikanfilms (privat)
+
+**BlueDotAtlas · Roadmap 063 ([Issue #87](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/87)) · DEC-067/068/069 · Stand 03.12.2026**
+
+Aus [Skript V1](hurricanes-9min-script-v1.md) (freigegeben), den freigegebenen Clips ([Rechte-Manifest](../../assets/film/rights-manifest-063.json)) und den V2-Pilotmedien entsteht ein privater Film von **8,64 Minuten**. Es wird nichts veröffentlicht.
+
+## Wie der Film gebaut wird
+
+1. **Sprachspur** ([`generate-tts-063.py`](../../scripts/generate-tts-063.py)):
+   - liest den Sprechtext direkt aus dem freigegebenen Markdown-Skript: 7 Kapitel, 41 Absätze, 885 Wörter;
+   - nutzt dasselbe gepinnte lokale Kokoro wie V2 (`bm_george`, Tempo 0,9) und spricht **Satz für Satz**;
+   - setzt Pausen: 0,6 s zwischen Sätzen, 1,2 s zwischen Absätzen, am Kapitelende 8 s Bild ohne Sprache. Sätze mit mehr als 24 Wörtern werden einmal an einem Doppelpunkt oder Gedankenstrich geteilt (0,3 s Pause); das hält den Speicher klein;
+   - Ergebnis: **2,27 Wörter/s** im Mittel (050: ≤ 2,3) und 6,5 min reine Sprache.
+2. **Messwerte als Taktgeber (053):** Die gemessenen Frames jedes Absatzes und jeder Satzpause stehen in [`hurricanes-9min.narration-timing.json`](hurricanes-9min.narration-timing.json).
+3. **Szenenplan** ([`hurricanes-9min-shots.json`](hurricanes-9min-shots.json)) legt pro Einstellung fest:
+   - Bild und Einstiegspunkt;
+   - Kamerafahrt;
+   - Einblendungen;
+   - bis zu welchem Absatz die Einstellung läuft.
+4. **Builder** ([`build-scene-063.mjs`](../../scripts/build-scene-063.mjs)) erzeugt daraus das Szenendokument [`hurricanes-9min.scene.json`](hurricanes-9min.scene.json):
+   - Schnitte liegen nur in Sprechpausen, bei geteilten Absätzen genau in der Satzpause;
+   - Kapitel beginnen mit Dip-to-Black (18 Frames), innerhalb eines Kapitels wird mit Crossfade gewechselt (12 Frames), in die Atempause mit Crossfade (24 Frames);
+   - jede Einstellung wird gegen die Länge ihrer Quelle geprüft.
+5. **Render** mit dem gestreamten, wiederaufnehmbaren Scene-Renderer (061/062).
+
+## Kennzahlen des Szenendokuments
+
+| Größe | Wert |
+| --- | --- |
+| Länge | 15.558 Frames = **8,64 min** |
+| Einstellungen | 47 (ohne Brand), **im Mittel 11,3 s** (60-s-Pilot: ≈ 5 s) |
+| Bildanteile | ≈ 85 % Video (Vollbild, mit Einblendung, Karten, Atempausen), ≈ 5 % Infografik |
+| Infografiken | Polo +90 kt; ACE 2018 vs. 2026 (proportionale Balken); Projektionen Regen +14 % und Intensität bis +10 % (GFDL) |
+| Kapitel | eigene Bauchbinde „1 · The storm that exploded“ … „7 · What to take with you“ |
+| Auflagen aus dem Manifest | K1 erst ab 5 s; Erin, Otis, Milton, Ida und Global Hawk immer beschriftet; keine Tonspur aus Clips |
+
+## Ablauf auf dem VPS (jeder Schritt mit Freigabe)
+
+1. `git pull --ff-only`, danach beide Images neu bauen (`pilot046ffmpeg` und `pilotv2tts`, Revisionslabel = HEAD).
+2. Nur lesen: `bash scripts/run-film-063.sh --check`.
+3. Sprachspur: `BDA_FILM_063_TTS_PRIVATE=TRUE bash scripts/run-film-063.sh --tts`. Erwartet ≈ 10–20 min bei 0,5 CPU. Die Vorabprüfung danach verlangt **exakt** dieselbe Timeline wie eingecheckt.
+4. Film: `BDA_FILM_063_PRIVATE=TRUE bash scripts/run-film-063.sh --film`. Erwartet ≈ 1,5–2 h; nach einem Abbruch denselben Befehl erneut ausführen, er setzt fort.
+5. `.private-046/film-063-01/scene-v1.mp4` privat herunterladen und ansehen.
+
+**Isolation wie bei V2 und 061:**
+- Container ohne Netz, schreibgeschützt, ohne Capabilities, 0,5 CPU.
+- Limits: TTS 800 MiB, Film 512 MiB, kein Swap.
+- Host-Zulassung über MemAvailable, Watchdog nur für den eigenen Container.
+- Ausgabe ausschließlich in `.private-046/`.
+
+## Nachweise in der Cloud-Sandbox (03.12.2026)
+
+- **TTS im gepinnten Image mit 800-MiB-Limit:** PASS, kein OOM. Die WAV ist **bitgleich** zur lokal erzeugten Fassung (SHA in der Timing-Datei). Vorher haben ganze Absätze 1471 MiB gebraucht; Satz für Satz in je einem Prozess pro Kapitel sind es 732 MiB.
+- **Vorabprüfung PASS:** echte 063-Clips (SHA), echte V2-Clips, echte Sprachspur. Die drei 036-Originale waren Platzhalter gleicher Länge.
+- **Generalprobe des Renders: PASS.** 15.558 Frames, `30/1`, 93 Teile, Volldecode fehlerfrei, −20,6 LUFS, RAM-Spitze 319 MiB, 36 min auf einem Kern. Erwartung VPS (0,5 CPU, Faktor ≈ 2,3 wie bei 061): **≈ 1,5 h**.
+- **Korrekturen nach Sichtung des Kontaktabzugs:**
+  - Milton (2024) und Ida (2021) tragen eingebrannte Datumsangaben und bekommen deshalb wie Erin und Otis eine Beschriftung mit Name und Jahr; der Test prüft das.
+  - In Kapitel 4 („Pazifik-Rekord“) zeigt die Einstellung jetzt Polo statt Milton aus dem Golf von Mexiko.
+  - Die Probe lief mit dem Stand vor diesen beiden Korrekturen. Die Vorabprüfung des korrigierten Plans ist bestanden.
+
+## Noch offen
+
+- Musikbett (gesonderte Rechte- und Kostenfreigabe).
+- Farbkorrektur (057).
+- Hörprüfung und Sichtung durch den Betreiber.
+- Vor einer Veröffentlichung: CIRA-Erlaubnis oder Ersatz, Rechte und Quellen-Wortlaut erneut prüfen.

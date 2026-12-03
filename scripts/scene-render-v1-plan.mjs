@@ -121,10 +121,13 @@ export function infographicSvg(shot, dataRefs, frame) {
   const n = shot.frames;
   const p = Math.min(1, frame / Math.max(1, Math.round(n * 0.6)));
   const ease = 1 - (1 - p) ** 3;
+  // Bars are proportional to their values (comparisons like ACE 2018 vs 2026).
+  const max = Math.max(...refs.map((r) => (typeof r.value === 'number' && r.value > 0 ? r.value : 0)), 0);
   const bars = refs
     .map((ref, i) => {
       const y = 420 + i * 190;
-      const w = r3(1100 * ease);
+      const share = max > 0 && typeof ref.value === 'number' ? Math.max(0, ref.value) / max : 1;
+      const w = r3(1100 * ease * share);
       const shown = ref.value === undefined ? '' : (ref.value * ease).toFixed(ref.value % 1 ? 1 : 0);
       return (
         `<text x="240" y="${y - 24}" font-size="34" fill="#9fdff0" font-family="DejaVu Sans">${esc(ref.description.slice(0, 90))}</text>` +

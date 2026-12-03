@@ -11,6 +11,13 @@ on:
       - 'scripts/render-bench-061.mjs'
       - 'scripts/run-bench-061.sh'
       - 'scripts/check-bench-061.test.mjs'
+      - 'scripts/build-scene-063.mjs'
+      - 'scripts/render-film-063.mjs'
+      - 'scripts/run-film-063.sh'
+      - 'scripts/generate-tts-063.py'
+      - 'scripts/check-film-063-scene.test.mjs'
+      - 'docs/film/**'
+      - 'assets/film/**'
       - 'scripts/check-pilot-v2-film.test.mjs'
       - 'scripts/run-pilot-v2-film.sh'
       - 'scripts/generate-tts-v2.py'
@@ -45,7 +52,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter @bluedotatlas/core build
       - name: Plan unit tests (incl. 061 benchmark plan and 062 resume planning)
-        run: node --test scripts/check-scene-render-v1.test.mjs scripts/check-bench-061.test.mjs
+        run: node --test scripts/check-scene-render-v1.test.mjs scripts/check-bench-061.test.mjs scripts/check-film-063-scene.test.mjs
       - name: Install FFmpeg, rsvg and fonts (CI only)
         run: |
           sudo apt-get update -qq
@@ -106,3 +113,39 @@ jobs:
       - name: Remove generated audio
         if: always()
         run: sudo rm -rf -- .tmp-v2-voice
+
+  film-063-tts:
+    # 063: the 9-minute narration in the pinned TTS image, with the VPS limits; it must
+    # reproduce the committed timeline (and, with the pinned stack, the same WAV bytes).
+    name: 063 narration in the pinned TTS image (offline, 800 MiB, reproducible)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build pilotv2tts
+        run: |
+          git archive --format=tar HEAD | docker build -f deploy/Dockerfile --target pilotv2tts \
+            --build-arg BDA_PILOT_046_GIT_SHA="$(git rev-parse HEAD)" -t bda-v2tts:ci -
+      - name: Offline 063 narration with VPS limits
+        run: |
+          mkdir -m 700 .tmp-063-voice && sudo chown 1000:1000 .tmp-063-voice
+          docker run --name tts063 --pull never --init --network none --cpus 0.5 --memory 800m --memory-swap 800m \
+            --pids-limit 64 --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,exec,size=64m,uid=1000,gid=1000 \
+            -e BDA_TTS_063_PRIVATE=TRUE \
+            --mount type=bind,source="$PWD/.tmp-063-voice",target=/voice \
+            bda-v2tts:ci python3 -I scripts/generate-tts-063.py /voice
+          test "$(docker inspect tts063 --format '{{.State.ExitCode}} {{.State.OOMKilled}}')" = "0 false"
+          sudo python3 -I -c "
+          import json
+          a = json.load(open('.tmp-063-voice/film-063-narration-timing.json'))
+          b = json.load(open('docs/film/hurricanes-9min.narration-timing.json'))
+          frames = lambda t: [(p['id'], p['startFrame'], p['endFrame']) for c in t['chapters'] for p in c['paragraphs']]
+          assert a['durationFrames'] == b['durationFrames'] and frames(a) == frames(b), 'timeline differs'
+          print('063 timeline reproduced; WAV bit-identical:', a['wavSha256'] == b['wavSha256'])"
+      - name: Remove generated audio
+        if: always()
+        run: sudo rm -rf -- .tmp-063-voice
+

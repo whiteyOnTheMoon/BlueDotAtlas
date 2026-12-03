@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { blendExpr, cameraFilter, overlayFade, overlaySvg, segments, timeline } from './scene-render-v1-plan.mjs';
+import { blendExpr, cameraFilter, infographicSvg, overlayFade, overlaySvg, segments, timeline } from './scene-render-v1-plan.mjs';
 
 const v2 = JSON.parse(readFileSync(new URL('../docs/pilot/60s-script-v2.scene.json', import.meta.url), 'utf8'));
 
@@ -41,4 +41,13 @@ test('scene V1 camera, overlay fades and blend expressions are bounded', () => {
     assert.doesNotMatch(svg, /<test>/);
   }
   assert.throws(() => overlaySvg({ style: 'marquee', text: 'x' }));
+});
+
+test('infographic bars are proportional to their DataRef values', () => {
+  const refs = new Map([['a', { id: 'a', description: 'Old record', value: 318, unit: 'ACE' }], ['b', { id: 'b', description: 'New record', value: 359.5, unit: 'ACE' }]]);
+  const shot = { frames: 100, overlays: [{ dataRefIds: ['a', 'b'] }] };
+  const svg = infographicSvg(shot, refs, 99);
+  const widths = [...svg.matchAll(/fill="#ffc178"[^>]*|<rect x="240" y="\d+" width="([\d.]+)" height="64" rx="10" fill="#ffc178"/g)].map((m) => Number(m[1])).filter(Boolean);
+  assert.deepEqual(widths.length, 2);
+  assert.ok(Math.abs(widths[1] - 1100) < 0.01 && Math.abs(widths[0] - 1100 * 318 / 359.5) < 0.01, String(widths));
 });
