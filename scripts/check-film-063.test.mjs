@@ -4,7 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { downloadTo, loadCandidates, stage, stagePlan } from './stage-film-063.mjs';
+import { createHash } from 'node:crypto';
+import { existsSync, writeFileSync } from 'node:fs';
+import { approvedPlan, downloadTo, loadCandidates, loadRights, stage, stageApproved, stagePlan } from './stage-film-063.mjs';
 
 test('063 candidates: private review scope, unique ids, only NASA SVS https mp4', () => {
   const doc = loadCandidates();
@@ -49,4 +51,84 @@ test('063 VPS runner stays private, offline for review and never overwrites', ()
     assert.ok(sh.includes(needle), 'runner lost: ' + needle);
   }
   assert.ok(!/docker (system|image|container) prune|compose |rm -rf/.test(sh));
+});
+
+test('063 rights manifest: 11 owner-approved private clips with pinned SHA, no audio, conditions kept', () => {
+  const doc = loadRights();
+  assert.equal(doc.publication_authorized, false);
+  const plan = approvedPlan(doc);
+  assert.equal(plan.length, 11);
+  for (const a of doc.assets) {
+    assert.equal(a.technical.audio_streams, 0);
+    assert.match(a.operator_viewing_approval, /alle passen/);
+    assert.ok(a.conditions.some((c) => /never use any audio/.test(c)));
+  }
+  const ian = doc.assets.find((a) => a.asset_id === 'F063-K1-SVS5131-IAN');
+  assert.equal(ian.usable_from_s, 5);
+  assert.ok(ian.conditions.some((c) => /CIRA/.test(c)));
+  const bad = { ...doc, assets: [{ ...doc.assets[0], rights_status: 'PENDING' }] };
+  assert.throws(() => approvedPlan(bad), /not approved/);
+});
+
+test('063 approved staging verifies pinned SHA, keeps verified files and resumes after failures', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'm063-'));
+  try {
+    const root = join(dir, 'proj');
+    mkdirSync(join(root, '.private-046', 'stage'), { recursive: true, mode: 0o700 });
+    const good = Buffer.from('clip-a'), other = Buffer.from('clip-b');
+    const sha = (b) => createHash('sha256').update(b).digest('hex');
+    const asset = (id, b) => ({
+      asset_id: id, rights_status: 'APPROVED', approval_scope: 'PRIVATE_INTERNAL_TEST_ONLY', source_audio_allowed: false,
+      download_url: `https://svs.gsfc.nasa.gov/vis/${id}.mp4`, technical: { bytes: b.length, sha256: sha(b) },
+    });
+    const doc = { publication_authorized: false, assets: [asset('F063-K1-A', good), asset('F063-K2-B', other)] };
+    // First run: A ok, B served with wrong bytes -> failed, no file left behind.
+    let r = await stageApproved({ root, doc, fetchImpl: async (u) => ({ status: 200, body: body(u.includes('K1') ? good : Buffer.from('xxxxxx')) }) });
+    assert.deepEqual(r.map((x) => x.status), ['staged', 'failed']);
+    const dirFilm = join(root, '.private-046/stage/film/.private-063');
+    assert.ok(existsSync(join(dirFilm, 'F063-K1-A.mp4')) && !existsSync(join(dirFilm, 'F063-K2-B.mp4')) && !existsSync(join(dirFilm, 'F063-K2-B.mp4.part')));
+    // Rerun: A kept (not fetched again), B now correct.
+    let fetched = [];
+    r = await stageApproved({ root, doc, fetchImpl: async (u) => { fetched.push(u); return { status: 200, body: body(other) }; } });
+    assert.deepEqual(r.map((x) => x.status), ['kept', 'staged']);
+    assert.deepEqual(fetched.length, 1);
+    // A tampered existing file is refused, never silently replaced.
+    writeFileSync(join(dirFilm, 'F063-K1-A.mp4'), 'evil!!');
+    await assert.rejects(stageApproved({ root, doc, fetchImpl: async () => ({ status: 200, body: body(good) }) }), /wrong SHA-256/);
+  } finally {
+    process.exitCode = 0;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('063 daily-updated clip is pinned on first fetch and then held to that pin', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'd063-'));
+  try {
+    const root = join(dir, 'proj');
+    mkdirSync(join(root, '.private-046', 'stage'), { recursive: true, mode: 0o700 });
+    const doc = { publication_authorized: false, assets: [{
+      asset_id: 'F063-K7-DAILY', rights_status: 'APPROVED', approval_scope: 'PRIVATE_INTERNAL_TEST_ONLY', source_audio_allowed: false,
+      pin_policy: 'updated_daily_pin_on_stage', download_url: 'https://svs.gsfc.nasa.gov/vis/k7.mp4',
+      technical: { bytes: 3, sha256: 'a'.repeat(64), max_bytes: 100 },
+    }] };
+    const today = Buffer.from('version-of-today');
+    let r = await stageApproved({ root, doc, fetchImpl: async () => ({ status: 200, body: body(today) }) });
+    assert.equal(r[0].status, 'staged');
+    const pins = JSON.parse(readFileSync(join(root, '.private-046/stage/film/.private-063/daily-pins.json'), 'utf8'));
+    assert.equal(pins['F063-K7-DAILY'].bytes, today.length);
+    assert.equal(pins['F063-K7-DAILY'].sameAsReviewed, false);
+    r = await stageApproved({ root, doc, fetchImpl: async () => { throw new Error('must not refetch'); } });
+    assert.equal(r[0].status, 'kept');
+    // A daily clip larger than max_bytes is refused (fresh project, nothing pinned yet).
+    const root2 = join(dir, 'proj2');
+    mkdirSync(join(root2, '.private-046', 'stage'), { recursive: true, mode: 0o700 });
+    const capped = { ...doc, assets: [{ ...doc.assets[0], technical: { ...doc.assets[0].technical, max_bytes: 5 } }] };
+    r = await stageApproved({ root: root2, doc: capped, fetchImpl: async () => ({ status: 200, body: body(today) }) });
+    assert.equal(r[0].status, 'failed');
+    assert.match(r[0].reason, /size cap/);
+    assert.ok(!existsSync(join(root2, '.private-046/stage/film/.private-063/F063-K7-DAILY.mp4')));
+  } finally {
+    process.exitCode = 0;
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
