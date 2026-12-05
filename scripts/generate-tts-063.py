@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VARIANTS = {
     "v1": dict(script="docs/film/hurricanes-9min-script-v1.md", voice="bm_george", lang="en-gb", speed=0.9,
                intro=75, lead=60, gap=36, breath=240, tail=30, outro=180, sentence_gap=18, clause_gap=9),
-    "v2": dict(script="docs/film/hurricanes-9min-script-v2.md", voice="af_heart", lang="en-us", speed=1.0,
+    "v2": dict(script="docs/film/hurricanes-9min-script-v2.md", voice="af_heart", lang="en-us", speed=0.92,
                intro=75, lead=15, gap=30, breath=45, tail=30, outro=180, sentence_gap=12, clause_gap=6),
 }
 VARIANT = os.environ.get("BDA_TTS_063_VARIANT", "v1")
