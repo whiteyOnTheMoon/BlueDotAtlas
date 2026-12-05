@@ -19,7 +19,12 @@ export const SOURCE_SECONDS = Object.freeze({
   'F063-K1-SVS5131-IAN': 25.57, 'F063-K2-SVS5401-MILTON': 48.37, 'F063-K3-SVS4933-IDA': 48.4, 'F063-K4-SVS5575-ERIN': 19.2,
   'F063-K5-SVS5425-OCEANTEMP': 316.77, 'F063-K6-SVS5538-SWOT': 113.37, 'F063-K7-SVS5688-ELNINO': 30,
   'F063-K8-SVS4456-GLOBALHAWK': 38.6, 'F063-K9-SVS5181-OTIS': 48.37, 'F063-K10-SVS5611-SEALEVEL': 20, 'F063-K11-SVS5377-TRACKS': 35.03,
+  'F063-K12-SVS5600-SST23Y': 143.18, 'F063-K13-SVS5129-CALVIN': 48.37, 'F063-K14-SVS5146-IDALIA': 48.37, 'F063-K15-SVS5390-HELENE-TROPICS': 31.7,
+  'F063-K16-SVS5576-ERIN-TROPICS': 28.5, 'F063-K17-SVS5394-GULFDIVE': 55.1, 'F063-K18-SVS5158-IDALIA-WINDS': 48.03, 'F063-K19-SVS4674-JOHN': 50.2,
+  'F063-K20-SVS5603-GISTEMP': 60,
 });
+/** Assets whose opening needs no skipping under `minIn` (checked on the contact sheet: no title card). */
+export const EARLY_OK = Object.freeze(new Set(['V2-VID-CIRA-POLO-RI']));
 /** Earliest usable second per source (manifest `usable_from_s`, e.g. K1 CIRA opening). */
 export const USABLE_FROM = Object.freeze({ 'F063-K1-SVS5131-IAN': 5 });
 
@@ -31,6 +36,11 @@ const EXTRA_SOURCES = [
     ['5611', 'Global Mean Sea Level 1993-2025'], ['5377', 'Accumulated Hurricane Tracks']]
     .map(([n, t]) => ({ id: `nasa-svs-${n}`, kind: 'dataset', publisher: "NASA's Scientific Visualization Studio", title: t, url: `https://svs.gsfc.nasa.gov/${n}/`, checkedAt: '2026-12-03' })),
 ];
+/** Sources added for the V2 rework (round-2 clips); V1 stays byte-identical. */
+const V2_SOURCES = [['5600', '23 Years of Sea Surface Temperature'], ['5129', 'Hurricane Calvin'], ['5146', 'Hurricane Idalia landfall'],
+  ['5390', 'TROPICS tracks Hurricane Helene'], ['5576', 'TROPICS eyes Hurricane Erin'], ['5394', 'Gulf of Mexico and the Gulf Stream'],
+  ['5158', 'Idalia and Franklin wind flows'], ['4674', 'Tropical Storm John'], ['5603', 'Global Temperature Anomalies 1880-2025']]
+  .map(([n, t]) => ({ id: `nasa-svs-${n}`, kind: 'dataset', publisher: "NASA's Scientific Visualization Studio", title: t, url: `https://svs.gsfc.nasa.gov/${n}/`, checkedAt: '2026-12-05' }));
 const EXTRA_DATA = [
   { id: 'ace-2018', sourceId: 'noaa-2026-wrapup', description: 'Previous record: 2018 (central + eastern Pacific, accumulated cyclone energy)', value: 318, unit: 'ACE' },
   { id: 'gfdl-rain-14', sourceId: 'gfdl-warming', description: 'Rainfall near the storm, 2 °C warming (model mean, range +6 to +22 %)', value: 14, unit: '%' },
@@ -142,7 +152,11 @@ export function buildScene063(plan, timing) {
         }
         if (s.asset) {
           used.add(s.asset);
-          const from = Math.max(s.in ?? 0, USABLE_FROM[s.asset] ?? 0);
+          let from = Math.max(s.in ?? 0, USABLE_FROM[s.asset] ?? 0);
+          if (plan.minIn !== undefined && !EARLY_OK.has(s.asset) && !s.asset.startsWith('brand-')) {
+            assert.ok((s.in ?? 0) >= plan.minIn, `${s.asset}: in-point ${s.in ?? 0} s is before the ${plan.minIn} s minimum (skip clip openings)`);
+            from = Math.max(from, plan.minIn);
+          }
           shot.assetInFrame = Math.round(from * 30);
         }
         return shot;
@@ -167,11 +181,24 @@ export function buildScene063(plan, timing) {
     };
   });
   return {
-    schemaVersion: 1, id: 'hurricanes-9min-v1', title: 'Hurricanes: Powered by the Ocean (9-minute film, private test)',
+    schemaVersion: 1, id: plan.variant === 'v2' ? 'hurricanes-9min-v2' : 'hurricanes-9min-v1',
+    title: plan.variant === 'v2' ? 'Hurricanes: Powered by the Ocean (reworked film V2, private test)' : 'Hurricanes: Powered by the Ocean (9-minute film, private test)',
     language: 'en', fps: 30, width: 1920, height: 1080, durationFrames: timing.durationFrames,
-    sources: [...v2.sources, ...EXTRA_SOURCES], assets, dataRefs: [...v2.dataRefs, ...EXTRA_DATA], scenes,
+    sources: [...v2.sources, ...EXTRA_SOURCES, ...(plan.variant === 'v2' ? V2_SOURCES : [])], assets, dataRefs: [...v2.dataRefs, ...EXTRA_DATA], scenes,
     publicationAuthorized: false,
   };
+}
+
+/** 063 V2 rule (review 1): no source segment is shown twice. Returns overlapping pairs. */
+export async function segmentOverlaps(doc) {
+  const { timeline } = await import('./scene-render-v1-plan.mjs');
+  const spans = timeline(doc).filter((s) => s.assetIds.length && !s.kind.startsWith('brand_'))
+    .map((s) => ({ id: s.id, asset: s.assetIds[0], a: s.assetInFrame ?? 0, b: (s.assetInFrame ?? 0) + s.renderFrames }));
+  const out = [];
+  spans.forEach((x, i) => spans.slice(i + 1).forEach((y) => {
+    if (x.asset === y.asset && x.a < y.b && y.a < x.b) out.push(`${x.id}/${y.id} ${x.asset}`);
+  }));
+  return out;
 }
 
 /** Every shot fits its private source: in-point + duration + outgoing blend. */
@@ -186,14 +213,19 @@ export async function sourceFit(doc) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    assert.equal(process.argv.length, 4, 'usage: build-scene-063.mjs TIMING.json OUT.scene.json');
+    assert.ok([4, 5].includes(process.argv.length), 'usage: build-scene-063.mjs TIMING.json OUT.scene.json [SHOTS.json]');
     const timing = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-    const doc = buildScene063(read('docs/film/hurricanes-9min-shots.json'), timing);
+    const shotsFile = process.argv[4] ? resolve(process.argv[4]) : `${repo}docs/film/hurricanes-9min-shots.json`;
+    const doc = buildScene063(JSON.parse(readFileSync(shotsFile, 'utf8')), timing);
     const { validateSceneDocument } = await import('../packages/core/dist/scene-schema/v1.js');
     const v = validateSceneDocument(doc);
     assert.ok(v.ok, v.ok ? '' : v.errors.slice(0, 8).join('\n'));
     const bad = (await sourceFit(doc)).filter((f) => !f.ok);
     assert.equal(bad.length, 0, 'sources too short: ' + bad.map((b) => `${b.id} ${b.asset} needs ${b.needSeconds.toFixed(2)} s of ${b.haveSeconds}`).join('; '));
+    if (doc.id === 'hurricanes-9min-v2') {
+      const overlaps = await segmentOverlaps(doc);
+      assert.equal(overlaps.length, 0, 'source segments used twice: ' + overlaps.join('; '));
+    }
     writeFileSync(process.argv[3], JSON.stringify(doc, null, 2) + '\n');
     const shots = doc.scenes.reduce((a, s) => a + s.shots.length, 0);
     console.log(`063 SCENE PASS: ${doc.durationFrames} frames (${(doc.durationFrames / 1800).toFixed(2)} min), ${doc.scenes.length} scenes, ${shots} shots`);

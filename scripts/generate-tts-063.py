@@ -244,6 +244,15 @@ def generate(out_dir: Path) -> dict:
         "meanWordsPerSecond": round(words_total / speech_seconds, 2),
         **plan, "ownerAuditoryReviewRequired": True,
     }
+    if VARIANT == "v2":
+        # DEC-071: own synthesized music bed of exactly the film length (no third-party material).
+        spec = importlib.util.spec_from_file_location("music063", ROOT / "scripts/generate-music-063.py")
+        music = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(music)
+        music_path = out_dir / "film-063-music.wav"
+        music.write_wav(str(music_path), plan["durationFrames"] / FPS, "calm")  # streamed, bounded memory
+        report["music"] = {"file": music_path.name, "generator": "scripts/generate-music-063.py", "mood": "calm",
+                           "sha256": hashlib.sha256(music_path.read_bytes()).hexdigest()}
     (out_dir / "film-063-narration-timing.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"063 TTS PASS: {words_total} words, {speech_seconds / 60:.1f} min speech, "
           f"{report['meanWordsPerSecond']} words/s, film {plan['durationFrames'] / FPS / 60:.2f} min")
@@ -251,6 +260,7 @@ def generate(out_dir: Path) -> dict:
 
 
 if __name__ == "__main__":
+    os.umask(0o077)  # private outputs: 0600 files
     try:
         if len(sys.argv) == 6 and sys.argv[1] == "--speak-chapter":
             if os.environ.get("BDA_TTS_063_PRIVATE") != "TRUE":

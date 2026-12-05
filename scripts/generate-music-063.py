@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Roadmap 063: original ambient music bed for the private demo film (DEC-070: free).
+"""Roadmap 063: original ambient music bed for the private demo film (DEC-070/071: free).
 
-Entirely synthesized here from code (no samples, no third-party material), so it is
+Entirely synthesized from code (no samples, no third-party material), so it is
 BlueDotAtlas's own work without licence questions. Deterministic: same arguments,
-same bytes. Slow evolving pad chords (detuned harmonics, low-pass, chorus), a soft
-sub bass and a long synthetic reverb; optional gentle pulse for tense passages.
+same bytes. Slow evolving pad chords (detuned harmonics, swept low-pass, chorus),
+a soft sub bass and a long synthetic reverb; optional gentle pulse for tense passages.
+
+Rendered block by block (one 8 s chord at a time) with filter and reverb state
+carried across blocks: bounded memory for films of any length and no clicks at
+block boundaries. Two passes: the first finds the peak, the second writes the
+normalized PCM16 stream.
 
 Usage: python3 scripts/generate-music-063.py OUT.wav SECONDS [--mood calm|tense]
 """
@@ -23,93 +28,125 @@ CHORDS = [
     [48, 55, 60, 64],   # C major
     [55, 59, 62, 67],   # G major
 ]
-CHORD_SECONDS = 8.0
+BLOCK = 8 * RATE            # one chord per block
+OVERLAP = int(2.5 * RATE)   # chords ring into the next block
+SWEEP_STEP = RATE // 4      # filter cutoff updated every 0.25 s (state carried)
+PEAK_TARGET = 0.5           # headroom; ducking happens in the film mix
 
 
 def midi_hz(m: float) -> float:
     return 440.0 * 2 ** ((m - 69) / 12)
 
 
-def pad_voice(freq: float, n: int, rng: np.random.Generator) -> np.ndarray:
-    t = np.arange(n) / RATE
-    out = np.zeros(n)
-    for detune in (-0.12, 0.0, 0.11):          # cents-level chorus
-        f = freq * 2 ** (detune / 12)
-        phase = rng.uniform(0, 2 * np.pi)
-        for h, amp in ((1, 1.0), (2, 0.35), (3, 0.18), (4, 0.08)):
-            out += amp * np.sin(2 * np.pi * f * h * t + phase * h)
-    return out / 4.5
-
-
 def envelope(n: int, attack: float, release: float) -> np.ndarray:
     a, r = int(attack * RATE), int(release * RATE)
-    env = np.ones(n)
-    env[:a] = np.linspace(0, 1, a) ** 2
-    env[n - r:] *= np.linspace(1, 0, r) ** 2
+    env = np.ones(n, dtype=np.float32)
+    env[:a] = np.linspace(0, 1, a, dtype=np.float32) ** 2
+    env[n - r:] *= np.linspace(1, 0, r, dtype=np.float32) ** 2
     return env
 
 
-def one_pole_lowpass(x: np.ndarray, cutoff: float) -> np.ndarray:
-    a = np.exp(-2 * np.pi * cutoff / RATE)
-    return lfilter([1 - a], [1, -a], x)
+def lowpass_coeffs(cutoff: float):
+    a = float(np.exp(-2 * np.pi * cutoff / RATE))
+    return [1 - a], [1, -a]
 
 
-def reverb(x: np.ndarray, seconds: float, rng: np.random.Generator) -> np.ndarray:
+def make_ir(seconds: float, rng: np.random.Generator) -> np.ndarray:
     n = int(seconds * RATE)
     ir = rng.standard_normal(n) * np.exp(-np.linspace(0, 6.5, n))
-    ir = one_pole_lowpass(ir, 3500)
-    ir /= np.sqrt(np.sum(ir ** 2))
-    return fftconvolve(x, ir)[: x.size]
+    b, a = lowpass_coeffs(3500)
+    ir = lfilter(b, a, ir)
+    return (ir / np.sqrt(np.sum(ir ** 2))).astype(np.float32)
+
+
+def chord_segment(k: int, rng: np.random.Generator):
+    """Stereo dry signal of chord k: BLOCK + OVERLAP samples."""
+    length = BLOCK + OVERLAP
+    t = np.arange(length, dtype=np.float64) / RATE
+    chord = CHORDS[k % len(CHORDS)]
+    env = envelope(length, 2.5, 2.5)
+    left = np.zeros(length, dtype=np.float32)
+    right = np.zeros(length, dtype=np.float32)
+    for i, m in enumerate(chord):
+        voice = np.zeros(length)
+        for detune in (-0.12, 0.0, 0.11):
+            f = midi_hz(m) * 2 ** (detune / 12)
+            phase = rng.uniform(0, 2 * np.pi)
+            for h, amp in ((1, 1.0), (2, 0.35), (3, 0.18), (4, 0.08)):
+                voice += amp * np.sin(2 * np.pi * f * h * t + phase * h)
+        voice = (voice / 4.5).astype(np.float32) * env
+        pan = 0.35 + 0.3 * (i / (len(chord) - 1))
+        left += voice * (1 - pan)
+        right += voice * pan
+    bass = (np.sin(2 * np.pi * midi_hz(chord[0] - 12) * t) * 0.45).astype(np.float32) * env
+    return left + bass, right + bass
+
+
+def stream(seconds: float, mood: str, sink) -> float:
+    """Generate the bed block by block; calls sink(stereo float32 block). Returns the peak."""
+    rng = np.random.default_rng(63)
+    ir_l, ir_r = make_ir(4.0, rng), make_ir(4.2, rng)
+    n = int(round(seconds * RATE))  # exact film length (frames / 30 s)
+    carry_dry = [np.zeros(OVERLAP, np.float32), np.zeros(OVERLAP, np.float32)]
+    carry_wet = [np.zeros(ir_l.size - 1, np.float32), np.zeros(ir_r.size - 1, np.float32)]
+    zi = [np.zeros(1), np.zeros(1)]
+    peak = 0.0
+    fade_in, fade_out = 3 * RATE, 4 * RATE
+    for k, start in enumerate(range(0, n, BLOCK)):
+        size = min(BLOCK, n - start)
+        seg = chord_segment(k, rng)
+        out = []
+        for c in (0, 1):
+            dry = seg[c][:BLOCK].copy()
+            dry[:OVERLAP] += carry_dry[c]
+            carry_dry[c] = seg[c][BLOCK:].copy()
+            # Swept low-pass, filter state carried from block to block.
+            filtered = np.empty(BLOCK, np.float32)
+            for s0 in range(0, BLOCK, SWEEP_STEP):
+                tt = (start + s0) / RATE
+                b, a = lowpass_coeffs(900 + 500 * (0.5 + 0.5 * np.sin(2 * np.pi * tt / 37)))
+                y, zi[c] = lfilter(b, a, dry[s0:s0 + SWEEP_STEP], zi=zi[c])
+                filtered[s0:s0 + SWEEP_STEP] = y
+            if mood == "tense":
+                tt = (start + np.arange(BLOCK)) / RATE
+                filtered += ((0.5 + 0.5 * np.sin(2 * np.pi * 1.1 * tt)) ** 6 * np.sin(2 * np.pi * midi_hz(45) * tt) * 0.25).astype(np.float32)
+            wet = fftconvolve(filtered, ir_l if c == 0 else ir_r).astype(np.float32)
+            wet[:carry_wet[c].size] += carry_wet[c]
+            carry_wet[c] = wet[BLOCK:].copy()
+            out.append(0.55 * filtered + 0.8 * wet[:BLOCK])
+        block = np.stack(out, axis=1)[:size]
+        idx = start + np.arange(size)
+        gain = np.ones(size, np.float32)
+        gain = np.minimum(gain, np.clip(idx / fade_in, 0, 1) ** 2)
+        gain = np.minimum(gain, np.clip((n - idx) / fade_out, 0, 1) ** 2)
+        block *= gain[:, None]
+        peak = max(peak, float(np.max(np.abs(block))))
+        sink(block)
+    return peak
 
 
 def render(seconds: float, mood: str = "calm") -> np.ndarray:
-    rng = np.random.default_rng(63)
-    n = int(seconds * RATE)
-    left, right = np.zeros(n), np.zeros(n)
-    step = int(CHORD_SECONDS * RATE)
-    overlap = int(2.5 * RATE)
-    for k, start in enumerate(range(0, n, step)):
-        length = min(step + overlap, n - start)
-        if length <= RATE:
-            break
-        chord = CHORDS[k % len(CHORDS)]
-        env = envelope(length, 2.5, min(2.5, length / RATE / 2))
-        for i, m in enumerate(chord):
-            v = pad_voice(midi_hz(m), length, rng) * env
-            pan = 0.35 + 0.3 * (i / (len(chord) - 1))
-            left[start:start + length] += v * (1 - pan)
-            right[start:start + length] += v * pan
-        bass = np.sin(2 * np.pi * midi_hz(chord[0] - 12) * np.arange(length) / RATE) * env * 0.45
-        left[start:start + length] += bass
-        right[start:start + length] += bass
-    # Slow filter movement keeps the bed alive without drawing attention.
-    t = np.arange(n) / RATE
-    sweep = 900 + 500 * (0.5 + 0.5 * np.sin(2 * np.pi * t / 37))
-    blocks = RATE // 4
-    for ch in (left, right):
-        for b in range(0, n, blocks):
-            ch[b:b + blocks] = one_pole_lowpass(ch[b:b + blocks], float(sweep[b]))
-    if mood == "tense":
-        pulse = (0.5 + 0.5 * np.sin(2 * np.pi * 1.1 * t)) ** 6 * np.sin(2 * np.pi * midi_hz(45) * t) * 0.25
-        left += pulse
-        right += pulse
-    wet_l, wet_r = reverb(left, 4.0, rng), reverb(right, 4.2, rng)
-    mix = np.stack([0.55 * left + 0.8 * wet_l, 0.55 * right + 0.8 * wet_r], axis=1)
-    mix *= envelope(n, 3.0, 4.0)[:, None]
-    return mix / np.max(np.abs(mix)) * 0.5   # leaves headroom; ducking happens in the film mix
+    """Whole bed in memory (short samples only)."""
+    parts = []
+    peak = stream(seconds, mood, parts.append)
+    return np.concatenate(parts) / peak * PEAK_TARGET
+
+
+def write_wav(path: str, seconds: float, mood: str = "calm") -> None:
+    peak = stream(seconds, mood, lambda block: None)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        stream(seconds, mood, lambda block: w.writeframes(
+            np.asarray(np.round(block / peak * PEAK_TARGET * 32767), dtype="<i2").tobytes()))
 
 
 def main() -> None:
     if len(sys.argv) < 3:
         raise SystemExit("usage: generate-music-063.py OUT.wav SECONDS [--mood calm|tense]")
     mood = sys.argv[sys.argv.index("--mood") + 1] if "--mood" in sys.argv else "calm"
-    audio = render(float(sys.argv[2]), mood)
-    pcm = np.asarray(np.round(audio * 32767), dtype="<i2")
-    with wave.open(sys.argv[1], "wb") as w:
-        w.setnchannels(2)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(pcm.tobytes())
+    write_wav(sys.argv[1], float(sys.argv[2]), mood)
     print(f"063 MUSIC: {sys.argv[2]} s, mood {mood} -> {sys.argv[1]}")
 
 
