@@ -12,7 +12,7 @@ test('063 candidates: private review scope, unique ids, only NASA SVS https mp4'
   const doc = loadCandidates();
   assert.equal(doc.publication_authorized, false);
   const plan = stagePlan(doc);
-  assert.equal(plan.length, 11);
+  assert.equal(plan.length, 20);
   for (const item of plan) assert.match(item.url, /^https:\/\/svs\.gsfc\.nasa\.gov\/vis\/.+\.mp4$/);
   const bad = { ...doc, candidates: [{ id: 'K99-EVIL', url: 'https://example.com/x.mp4' }] };
   assert.throws(() => stagePlan(bad), /not allow-listed/);
