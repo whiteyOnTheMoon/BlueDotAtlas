@@ -54,16 +54,26 @@ export function sha256File(path) {
  * Fingerprint of everything a render depends on. A resumed render must match
  * it exactly; otherwise the stale work folder is refused (never silently mixed).
  */
-export function renderFingerprint({ doc, assets, narration, introAudio, profile }) {
+export function renderFingerprint({ doc, assets, narration, introAudio, profile, music, grade }) {
   const fileId = (f) => (f ? `${f}:${statSync(f).size}:${Math.floor(statSync(f).mtimeMs)}` : null);
   return createHash('sha256').update(JSON.stringify({
     renderer: RENDERER_VERSION, doc, profile,
     assets: Object.fromEntries(Object.entries(assets).sort().map(([id, a]) => [id, fileId(a.file)])),
     narration: fileId(narration), introAudio: fileId(introAudio),
+    ...(music ? { music: fileId(music) } : {}), ...(grade ? { grade: GRADE } : {}),
   })).digest('hex');
 }
 
 const RENDERER_VERSION = 'scene-v1.1-streaming';
+
+/**
+ * 057 part 2 – one consistent documentary look over all footage and maps
+ * (not brand clips, not our own graphics): slightly deeper contrast, a touch
+ * more saturation, cool shadows / warm highlights and a soft vignette.
+ */
+export const GRADE = 'eq=contrast=1.05:saturation=1.08:gamma=0.97,colorbalance=rs=-0.02:bs=0.03:rh=0.02:bh=-0.01,vignette=angle=PI/5';
+/** Music bed level before ducking; the narration keys a sidechain compressor (043). */
+export const MUSIC_LEVEL = 0.5;
 
 /**
  * Render a scene document (057/058/055) with bounded disk use and resume (062):
@@ -72,7 +82,7 @@ const RENDERER_VERSION = 'scene-v1.1-streaming';
  * in `out/.work-scene-v1/`, and a rerun with identical inputs continues at the
  * first missing part. The work folder is removed only after a passing film.
  */
-export function renderScene({ doc, assets, narration, introAudio, out, delivery: profile = delivery, onProgress = () => {} }) {
+export function renderScene({ doc, assets, narration, introAudio, music = null, grade = false, out, delivery: profile = delivery, onProgress = () => {} }) {
   const valid = validateSceneDocument(doc);
   assert.ok(valid.ok, valid.ok ? '' : valid.errors.join('\n'));
   const shots = timeline(valid.document);
@@ -83,7 +93,7 @@ export function renderScene({ doc, assets, narration, introAudio, out, delivery:
   assert.ok(!existsSync(final), 'refusing to overwrite ' + final);
 
   const work = join(out, '.work-scene-v1');
-  const fingerprint = renderFingerprint({ doc: valid.document, assets, narration, introAudio, profile });
+  const fingerprint = renderFingerprint({ doc: valid.document, assets, narration, introAudio, profile, music, grade });
   const stampFile = join(work, 'fingerprint.txt');
   if (existsSync(work)) {
     const st = lstatSync(work);
@@ -139,7 +149,8 @@ export function renderScene({ doc, assets, narration, introAudio, out, delivery:
         // The brand intro is exactly its own length (V14); its outgoing blend
         // frames hold the final logo frame instead of needing extra source.
         const hold = shot.kind === 'brand_intro' && shot.tail ? `,tpad=stop_mode=clone:stop=${shot.tail}` : '';
-        chain = `[0:v]${fit}${hold}${camera},format=yuv420p[base]`;
+        const look = grade && !shot.kind.startsWith('brand_') ? ',' + GRADE : '';
+        chain = `[0:v]${fit}${hold}${camera}${look},format=yuv420p[base]`;
       }
       let last = 'base';
       (shot.overlays ?? []).forEach((overlay, oi) => {
@@ -207,12 +218,31 @@ export function renderScene({ doc, assets, narration, introAudio, out, delivery:
   const fadeStart = sec(intro.frames - 9);
   const audioInputs = ['-i', narration];
   let mix = `[1:a]volume=0.78,apad=whole_dur=${sec(total)},atrim=duration=${sec(total)},asetpts=PTS-STARTPTS[voice]`;
-  if (introAudio) {
-    audioInputs.push('-i', introAudio);
-    mix += `;[2:a]atrim=duration=${sec(intro.frames)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart}:d=${sec(9)},apad=pad_dur=${sec(total)}[intro];` +
-      `[voice][intro]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,aresample=48000[a]`;
+  if (!music) {
+    if (introAudio) {
+      audioInputs.push('-i', introAudio);
+      mix += `;[2:a]atrim=duration=${sec(intro.frames)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart}:d=${sec(9)},apad=pad_dur=${sec(total)}[intro];` +
+        `[voice][intro]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,aresample=48000[a]`;
+    } else {
+      mix += ';[voice]aresample=48000[a]';
+    }
   } else {
-    mix += ';[voice]aresample=48000[a]';
+    // Music bed (043): starts after the brand intro, ducks under the narration, fades out at the end.
+    const parts = ['[voicemain]'];
+    mix = mix.replace('[voice]', '[voicefull]') + ';[voicefull]asplit=2[voicemain][voicekey]';
+    let idx = 2;
+    if (introAudio) {
+      audioInputs.push('-i', introAudio);
+      mix += `;[${idx}:a]atrim=duration=${sec(intro.frames)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeStart}:d=${sec(9)},apad=pad_dur=${sec(total)}[intro]`;
+      parts.push('[intro]');
+      idx += 1;
+    }
+    audioInputs.push('-i', music);
+    mix += `;[${idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_dur=${sec(total)},atrim=duration=${sec(total)},asetpts=PTS-STARTPTS,` +
+      `volume=${MUSIC_LEVEL},afade=t=in:st=${sec(intro.frames)}:d=2,afade=t=out:st=${sec(total - 120)}:d=4[mus];` +
+      `[mus][voicekey]sidechaincompress=threshold=0.02:ratio=8:attack=80:release=900[mduck]`;
+    parts.push('[mduck]');
+    mix += `;${parts.join('')}amix=inputs=${parts.length}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95,aresample=48000[a]`;
   }
   const mixed = join(work, 'final.tmp.mp4');
   rmSync(mixed, { force: true });
@@ -235,6 +265,7 @@ export function renderScene({ doc, assets, narration, introAudio, out, delivery:
   renameSync(mixed, final);
   const sha256 = sha256File(final);
   const receipt = { schema: 1, renderer: 'scene-v1', rendererVersion: RENDERER_VERSION, sceneId: valid.document.id, frames: total, sha256,
+    ...(music ? { music: true } : {}), ...(grade ? { grade: GRADE } : {}),
     bytes: statSync(final).size, parts: parts.length, resumedParts: resumed,
     shots: shots.map((s) => ({ id: s.id, kind: s.kind, start: s.start, frames: s.frames, transitionIn: s.transitionIn })),
     publicationAuthorized: false };
@@ -332,6 +363,22 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         mkdirSync(clean, { mode: 0o700 });
         assert.equal(renderScene({ ...base, doc: syntheticScene(), out: clean }).receipt.sha256, receipt.sha256, 'resume is bit-identical');
         console.log('SCENE V1 RESUME PASS: interrupted at part 5, refused changed inputs, resumed bit-identically, <= 2 shots on disk');
+        // 057/043: graded footage differs from ungraded; a music bed is mixed under the narration.
+        const graded = join(dir, 'graded');
+        mkdirSync(graded, { mode: 0o700 });
+        const musicFile = join(dir, 'music.wav');
+        run('ffmpeg', [...common, '-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.3:sample_rate=48000:duration=8:seed=63', '-ac', '2', '-c:a', 'pcm_s16le', '-n', musicFile]);
+        const g = renderScene({ ...base, doc: syntheticScene(), out: graded, grade: true, music: musicFile });
+        assert.equal(g.receipt.music, true);
+        assert.equal(g.receipt.grade, GRADE);
+        const plain = pixel(final, 80, 24, 24), look = pixel(g.final, 80, 24, 24); // corner: vignette + grade
+        assert.ok(plain.some((c, i) => Math.abs(c - look[i]) > 3), 'grade changes footage (corner vignette): ' + plain.map(Math.round) + ' vs ' + look.map(Math.round));
+        const brandPlain = pixel(final, 10, 960, 540), brandLook = pixel(g.final, 10, 960, 540);
+        assert.ok(brandPlain.every((c, i) => Math.abs(c - brandLook[i]) <= 2), 'brand intro is never graded');
+        const rms = (file, from, to) => Number((spawnSync('ffmpeg', ['-v', 'info', '-ss', String(from), '-t', String(to - from), '-i', file, '-vn', '-af', 'volumedetect', '-f', 'null', '-'],
+          { encoding: 'utf8', timeout: 60_000 }).stderr.match(/mean_volume: (-?[\d.]+) dB/) ?? [])[1]);
+        assert.ok(rms(g.final, 1.5, 3.5) > rms(final, 1.5, 3.5) + 0.3, 'music bed audible in the mix');
+        console.log('SCENE V1 GRADE + MUSIC PASS: graded footage, ungraded brand clip, ducked music bed in the AAC mix');
         // Dip to black: middle of the 10-frame dip into S4 (S4 starts at frame 135) is black.
         const dip = pixel(final, 139, 900, 500);
         assert.ok(dip.every((c) => c < 40), 'dip_to_black midpoint is dark: ' + dip.map(Math.round));

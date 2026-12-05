@@ -111,3 +111,61 @@ test('063 VPS runner stays private, offline, bounded and resumable', () => {
   const docker = readFileSync(new URL('../deploy/Dockerfile', import.meta.url), 'utf8');
   assert.ok(docker.includes('COPY scripts/generate-tts-063.py scripts/') && docker.includes('COPY docs/film/hurricanes-9min-script-v1.md docs/film/'));
 });
+
+// ---- V2 rework (review 1, DEC-070/071) ----
+const v2doc = read('../docs/film/hurricanes-9min-v2.scene.json');
+const v2timing = read('../docs/film/hurricanes-9min-v2.narration-timing.json');
+const v2plan = read('../docs/film/hurricanes-9min-v2-shots.json');
+
+test('063 V2: valid, reproducible, at least 8 minutes, script V2 with af_heart at 0.92 and own music', () => {
+  const v = validateSceneDocument(v2doc);
+  assert.ok(v.ok, v.ok ? '' : v.errors.join('\n'));
+  assert.deepEqual(buildScene063(v2plan, v2timing), v2doc);
+  assert.ok(v2doc.durationFrames / 1800 >= 8, 'owner: at least 8 minutes');
+  assert.equal(v2timing.variant, 'v2');
+  assert.deepEqual([v2timing.voice, v2timing.speed, v2timing.language], ['af_heart', 0.92, 'en-us']);
+  assert.match(v2timing.music.sha256, /^[a-f0-9]{64}$/);
+  assert.equal(v2timing.music.generator, 'scripts/generate-music-063.py');
+});
+
+test('063 V2: review-1 rules – pauses <= 3 s, clips from 3 s, no reused segment, storms labelled', async () => {
+  for (const c of v2timing.chapters) {
+    const ps = c.paragraphs;
+    for (let i = 1; i < ps.length; i++) assert.ok(ps[i].startFrame - ps[i - 1].endFrame <= 45, `pause before ${ps[i].id} > 1.5 s`);
+  }
+  for (let i = 1; i < v2timing.chapters.length; i++) {
+    const silence = v2timing.chapters[i].paragraphs[0].startFrame - v2timing.chapters[i - 1].speechEndFrame;
+    assert.ok(silence <= 90, `silence between chapters ${i} and ${i + 1} is ${silence / 30} s (owner: max 2–3 s)`);
+  }
+  const { segmentOverlaps } = await import('./build-scene-063.mjs');
+  assert.deepEqual(await segmentOverlaps(v2doc), []);
+  const shots = v2doc.scenes.flatMap((s) => s.shots);
+  for (const s of shots.filter((x) => x.assetIds.length && !x.kind.startsWith('brand_') && x.assetIds[0] !== 'V2-VID-CIRA-POLO-RI')) {
+    assert.ok(s.assetInFrame >= 90, `${s.id} starts before 3 s`);
+  }
+  for (const [id, label] of [['F063-K13-SVS5129-CALVIN', /Calvin 2023/], ['F063-K14-SVS5146-IDALIA', /Idalia 2023/], ['F063-K15-SVS5390-HELENE-TROPICS', /Helene 2024/],
+    ['F063-K19-SVS4674-JOHN', /John 2018/], ['F063-K18-SVS5158-IDALIA-WINDS', /Idalia and Franklin 2023/], ['F063-K1-SVS5131-IAN', /Ian 2022/],
+    ['F063-K2-SVS5401-MILTON', /Milton 2024/], ['F063-K3-SVS4933-IDA', /Ida 2021/], ['F063-K4-SVS5575-ERIN', /Erin 2025/], ['F063-K9-SVS5181-OTIS', /Otis 2023/]]) {
+    for (const s of shots.filter((x) => x.assetIds[0] === id && x.kind !== 'breathing_video')) {
+      assert.ok(s.overlays.some((o) => label.test(o.text)), `${s.id} (${id}) must be labelled ${label}`);
+    }
+  }
+  assert.ok(new Set(shots.flatMap((s) => s.assetIds)).size >= 25, 'many different sources');
+});
+
+test('063 runner and TTS image know the V2 variant', () => {
+  const sh = readFileSync(new URL('./run-film-063.sh', import.meta.url), 'utf8');
+  for (const needle of ['BDA_FILM_063_VARIANT', 'film-063v2-tts-01', 'film-063v2-01', 'BDA_TTS_063_VARIANT="$variant"']) assert.ok(sh.includes(needle), needle);
+  const docker = readFileSync(new URL('../deploy/Dockerfile', import.meta.url), 'utf8');
+  assert.ok(docker.includes('generate-music-063.py') && docker.includes('hurricanes-9min-script-v2.md'));
+});
+
+test('063 V1 + V2: bottom-left text boxes never overlap in time, no clip with burned-in simulation stats', () => {
+  for (const d of [doc, v2doc]) for (const sc of d.scenes) for (const sh of sc.shots) {
+    const bl = (sh.overlays ?? []).filter((o) => o.style === 'info_box' || o.style === 'lower_third');
+    bl.forEach((a, i) => bl.slice(i + 1).forEach((b) => {
+      assert.ok(!(a.startFrame < b.endFrame && b.startFrame < a.endFrame), `${d.id} ${sh.id}: "${a.text}" overlaps "${b.text}"`);
+    }));
+  }
+  assert.ok(!v2doc.scenes.some((s) => s.shots.some((x) => x.assetIds.includes('F063-K17-SVS5394-GULFDIVE'))), 'K17 carries burned-in stats');
+});

@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "roadmap": "063",
+  "variant": "v2",
+  "note": "Shot plan of the reworked film (script V2, DEC-071). K17 (Gulf dive) is not used: it carries burned-in simulation statistics. Rules (review 1): every clip starts at >= 3 s (minIn; CIRA has no opening title and is the only exception), no source segment is used twice (noReuse), storms other than Polo are always labelled.",
+  "minIn": 3,
+  "noReuse": true,
+  "chapters": [
+    {
+      "beat": "news",
+      "shots": [
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_fullscreen", "in": 3, "anim": "push_in", "until": "p01",
+          "overlays": [{ "style": "lower_third", "text": "1 · Overnight" }] },
+        { "kind": "infographic", "until": "p02", "share": 0.62, "dataRefs": ["polo-plus-90kt"],
+          "overlays": [{ "style": "info_box", "text": "Polo: +90 knots in 24 hours", "sources": ["nasa-polo"] }] },
+        { "asset": "V2-VID-CIRA-POLO-RI", "kind": "footage_with_overlay", "in": 0, "anim": "push_in", "until": "p02", "share": 0.38,
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Polo, Sept 2026 · GOES-18 · CSU/CIRA & NOAA", "sources": ["cira-polo"] }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_fullscreen", "in": 16, "anim": "pan_right", "until": "p03", "share": 0.45 },
+        { "asset": "P60-VID-003", "kind": "footage_with_overlay", "in": 3, "anim": "push_in", "until": "p03", "share": 0.55,
+          "overlays": [{ "style": "source_credit", "text": "NOAA Hurricane Hunter · Helene 2024", "sources": ["noaa-forecasting"] }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_with_overlay", "in": 40, "anim": "push_in", "until": "p04",
+          "overlays": [{ "style": "info_box", "text": "National Hurricane Center: “truly remarkable”", "sources": ["nasa-polo"] }] },
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_fullscreen", "in": 30, "anim": "push_in", "until": "p06" }
+      ],
+      "breath": { "asset": "F063-K12-SVS5600-SST23Y", "in": 3, "anim": "none" }
+    },
+    {
+      "beat": "context",
+      "shots": [
+        { "asset": "P60-VID-001", "kind": "footage_fullscreen", "in": 3, "anim": "push_in", "until": "p07",
+          "overlays": [{ "style": "lower_third", "text": "2 · The engine" }] },
+        { "asset": "F063-K19-SVS4674-JOHN", "kind": "footage_with_overlay", "in": 3, "anim": "none", "until": "p08",
+          "overlays": [{ "style": "source_credit", "text": "Tropical Storm John 2018 · NASA/JAXA GPM", "sources": ["nasa-svs-4674"] }] },
+        { "asset": "F063-K1-SVS5131-IAN", "kind": "footage_with_overlay", "in": 6, "anim": "none", "until": "p09",
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Ian 2022 · humidity and winds · NASA SVS", "sources": ["nasa-svs-5131"] }] },
+        { "asset": "F063-K3-SVS4933-IDA", "kind": "footage_with_overlay", "in": 3, "anim": "none", "until": "p10", "share": 0.5,
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Ida 2021 · NASA/JAXA GPM", "sources": ["nasa-svs-4933"] }] },
+        { "asset": "F063-K2-SVS5401-MILTON", "kind": "footage_with_overlay", "in": 3, "anim": "push_in", "until": "p10", "share": 0.5,
+          "overlays": [
+            { "style": "source_credit", "text": "Hurricane Milton 2024 · NASA/JAXA GPM", "sources": ["nasa-svs-5401"] },
+            { "style": "info_box", "text": "Condensation releases heat", "start": 60, "sources": ["noaa-how-hurricanes-form"] }
+          ] },
+        { "asset": "F063-K18-SVS5158-IDALIA-WINDS", "kind": "footage_with_overlay", "in": 3, "anim": "none", "until": "p12",
+          "overlays": [{ "style": "source_credit", "text": "Idalia and Franklin 2023 · wind flows · NASA SVS", "sources": ["nasa-svs-5158"] }] },
+        { "asset": "F063-K3-SVS4933-IDA", "kind": "footage_with_overlay", "in": 25, "anim": "pull_out", "until": "p13",
+          "overlays": [
+            { "style": "source_credit", "text": "Hurricane Ida 2021 · NASA/JAXA GPM", "start": 20, "frames": 150, "sources": ["nasa-svs-4933"] },
+            { "style": "info_box", "text": "Winds: ≈ half the world's power capacity", "start": 90, "frames": 180, "sources": ["noaa-how-hurricanes-form"] },
+            { "style": "info_box", "text": "Clouds and rain: hundreds of times more", "start": 285, "frames": 90, "sources": ["noaa-how-hurricanes-form"] }
+          ] },
+        { "asset": "P60-VID-005", "kind": "footage_fullscreen", "in": 3, "anim": "push_in", "until": "p14" }
+      ],
+      "breath": { "asset": "F063-K6-SVS5538-SWOT", "in": 3, "anim": "none" }
+    },
+    {
+      "beat": "context",
+      "shots": [
+        { "asset": "F063-K12-SVS5600-SST23Y", "kind": "footage_with_overlay", "in": 10, "anim": "none", "until": "p15",
+          "overlays": [
+            { "style": "lower_third", "text": "3 · The fuel tank" },
+            { "style": "info_box", "text": "Hurricanes form above ≈ 27 °C (80 °F)", "start": 180, "sources": ["noaa-jetstream-tc"] }
+          ] },
+        { "asset": "F063-K12-SVS5600-SST23Y", "kind": "footage_with_overlay", "in": 40, "anim": "push_in", "until": "p16",
+          "overlays": [{ "style": "info_box", "text": "Under Polo: up to 32 °C, 2–3 °C above normal", "sources": ["nasa-polo"] }] },
+        { "asset": "F063-K6-SVS5538-SWOT", "kind": "footage_with_overlay", "in": 25, "anim": "push_in", "until": "p17",
+          "overlays": [{ "style": "info_box", "text": "Storm winds pull up cooler water", "sources": ["aoml-tchp"] }] },
+        { "asset": "F063-K12-SVS5600-SST23Y", "kind": "footage_fullscreen", "in": 95, "anim": "push_in", "until": "p18" },
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_with_overlay", "in": 120, "anim": "none", "until": "p19",
+          "overlays": [{ "style": "info_box", "text": "Heat potential: warm water down to 26 °C", "sources": ["aoml-tchp"] }] },
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_with_overlay", "in": 240, "anim": "none", "until": "p20",
+          "overlays": [{ "style": "info_box", "text": "Warm eddies can fuel sudden strengthening", "sources": ["aoml-tchp"] }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_fullscreen", "in": 60, "anim": "pan_left", "until": "p21" }
+      ],
+      "breath": { "asset": "F063-K12-SVS5600-SST23Y", "in": 70, "anim": "none" }
+    },
+    {
+      "beat": "news",
+      "shots": [
+        { "asset": "F063-K7-SVS5688-ELNINO", "kind": "map", "in": 3, "anim": "none", "until": "p22",
+          "overlays": [{ "style": "lower_third", "text": "4 · The record year" }] },
+        { "asset": "F063-K7-SVS5688-ELNINO", "kind": "map", "in": 8, "anim": "push_in", "until": "p23", "share": 0.45 },
+        { "asset": "V2-VID-SVS5683-ELNINO-SSTA", "kind": "map", "in": 3, "anim": "none", "until": "p23", "share": 0.55,
+          "overlays": [{ "style": "source_credit", "text": "Sea surface temperature anomaly · 2026 (top) vs 2025 · NASA SVS", "sources": ["nasa-svs-5683"] }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_with_overlay", "in": 75, "anim": "push_in", "until": "p24",
+          "overlays": [{ "style": "info_box", "text": "2026: most active season on record", "sources": ["noaa-2026-wrapup"] }] },
+        { "asset": "F063-K13-SVS5129-CALVIN", "kind": "footage_with_overlay", "in": 3, "anim": "none", "until": "p25", "share": 0.45,
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Calvin 2023 · NASA/JAXA GPM", "sources": ["nasa-svs-5129"] }] },
+        { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_with_overlay", "in": 88, "anim": "pan_right", "until": "p25", "share": 0.55,
+          "overlays": [{ "style": "info_box", "text": "Polo: most intense hurricane of 2026", "sources": ["noaa-2026-wrapup"] }] },
+        { "kind": "infographic", "until": "p26", "share": 0.55, "dataRefs": ["ace-2018", "pacific-ace-2026"],
+          "overlays": [{ "style": "info_box", "text": "Central & eastern Pacific: new record", "sources": ["noaa-2026-wrapup"] }] },
+        { "asset": "F063-K12-SVS5600-SST23Y", "kind": "footage_fullscreen", "in": 80, "anim": "none", "until": "p26", "share": 0.45 },
+        { "asset": "F063-K11-SVS5377-TRACKS", "kind": "footage_with_overlay", "in": 3, "anim": "none", "until": "p27",
+          "overlays": [
+            { "style": "source_credit", "text": "Atlantic hurricane tracks · NASA SVS", "sources": ["nasa-svs-5377"] },
+            { "style": "info_box", "text": "Atlantic 2026: 10 named storms, 1 hurricane", "start": 150, "sources": ["noaa-2026-wrapup"] }
+          ] },
+        { "asset": "F063-K6-SVS5538-SWOT", "kind": "footage_fullscreen", "in": 60, "anim": "pan_left", "until": "p29" }
+      ],
+      "breath": { "asset": "P60-VID-001", "in": 14, "anim": "pan_right" }
+    },
+    {
+      "beat": "meaning",
+      "shots": [
+        { "asset": "F063-K15-SVS5390-HELENE-TROPICS", "kind": "footage_with_overlay", "in": 3, "anim": "none", "until": "p31", "share": 0.4,
+          "overlays": [
+            { "style": "lower_third", "text": "5 · Inside the storm" },
+            { "style": "source_credit", "text": "Hurricane Helene 2024 · NASA TROPICS", "start": 170, "sources": ["nasa-svs-5390"] }
+          ] },
+        { "asset": "P60-VID-003", "kind": "footage_with_overlay", "in": 13, "anim": "push_in", "until": "p31", "share": 0.6,
+          "overlays": [
+            { "style": "source_credit", "text": "NOAA Hurricane Hunter · Helene 2024", "start": 30, "frames": 210, "sources": ["noaa-forecasting"] },
+            { "style": "info_box", "text": "2024: 196 Hurricane Hunter missions", "start": 330, "frames": 180, "sources": ["noaa-forecasting"] }
+          ] },
+        { "asset": "F063-K8-SVS4456-GLOBALHAWK", "kind": "footage_with_overlay", "in": 3, "anim": "none", "until": "p32",
+          "overlays": [
+            { "style": "source_credit", "text": "NASA Global Hawk (HS3) · Hurricane Edouard 2014", "start": 30, "frames": 210, "sources": ["nasa-svs-4456"] },
+            { "style": "info_box", "text": "Track forecasts: about 20 % better", "start": 240, "frames": 150, "sources": ["noaa-forecasting"] }
+          ] },
+        { "asset": "F063-K11-SVS5377-TRACKS", "kind": "footage_fullscreen", "in": 20, "anim": "none", "until": "p33" },
+        { "asset": "F063-K9-SVS5181-OTIS", "kind": "footage_with_overlay", "in": 3, "anim": "push_in", "until": "p34",
+          "overlays": [
+            { "style": "source_credit", "text": "Hurricane Otis 2023 · NASA/JAXA GPM", "start": 30, "frames": 180, "sources": ["nasa-svs-5181"] },
+            { "style": "info_box", "text": "Rapid intensification: hardest to forecast", "start": 230, "frames": 140, "sources": ["aoml-ri"] }
+          ] },
+        { "asset": "F063-K20-SVS5603-GISTEMP", "kind": "map", "in": 3, "anim": "none", "until": "p35" }
+      ],
+      "breath": { "asset": "F063-K16-SVS5576-ERIN-TROPICS", "in": 3, "anim": "none" }
+    },
+    {
+      "beat": "future",
+      "shots": [
+        { "asset": "F063-K20-SVS5603-GISTEMP", "kind": "map", "in": 15, "anim": "none", "until": "p36",
+          "overlays": [{ "style": "lower_third", "text": "6 · What comes next" }] },
+        { "asset": "F063-K14-SVS5146-IDALIA", "kind": "footage_with_overlay", "in": 3, "anim": "push_in", "until": "p37",
+          "overlays": [
+            { "style": "source_credit", "text": "Hurricane Idalia 2023 · NASA/JAXA GPM", "start": 20, "frames": 150, "sources": ["nasa-svs-5146"] },
+            { "style": "info_box", "text": "Projected: stronger storms on average", "start": 180, "sources": ["gfdl-warming"] }
+          ] },
+        { "asset": "F063-K4-SVS5575-ERIN", "kind": "footage_with_overlay", "in": 3, "anim": "none", "until": "p38",
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Erin 2025 · NASA/JAXA GPM", "sources": ["nasa-svs-5575"] }] },
+        { "kind": "infographic", "until": "p39", "dataRefs": ["gfdl-rain-14", "gfdl-intensity-10"],
+          "overlays": [{ "style": "info_box", "text": "Model projections for 2 °C of warming", "sources": ["gfdl-warming"] }] },
+        { "asset": "F063-K13-SVS5129-CALVIN", "kind": "footage_with_overlay", "in": 30, "anim": "none", "until": "p40",
+          "overlays": [{ "style": "source_credit", "text": "Hurricane Calvin 2023 · NASA/JAXA GPM", "sources": ["nasa-svs-5129"] }] },
+        { "asset": "F063-K10-SVS5611-SEALEVEL", "kind": "map", "in": 3, "anim": "none", "until": "p41" }
+      ],
+      "breath": { "asset": "F063-K5-SVS5425-OCEANTEMP", "in": 180, "anim": "none" }
+    },
+    {
+      "beat": "takeaway",
+      "shots": [
+        { "asset": "F063-K12-SVS5600-SST23Y", "kind": "footage_with_overlay", "in": 110, "anim": "none", "until": "p42",
+          "overlays": [{ "style": "lower_third", "text": "7 · What to take with you" }] },
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_fullscreen", "in": 280, "anim": "none", "until": "p43" },
+        { "asset": "P60-VID-001", "kind": "footage_fullscreen", "in": 18, "anim": "pull_out", "until": "p44" },
+        { "asset": "P60-VID-005", "kind": "footage_with_overlay", "in": 9, "anim": "push_in", "until": "p46",
+          "overlays": [
+            { "style": "title", "text": "The ocean powers the storm.", "from": "p45", "to": "p46" },
+            { "style": "title", "text": "And the ocean is changing.", "from": "p46" }
+          ] }
+      ],
+      "breath": { "asset": "F063-K12-SVS5600-SST23Y", "in": 125, "anim": "push_in" }
+    }
+  ]
+}

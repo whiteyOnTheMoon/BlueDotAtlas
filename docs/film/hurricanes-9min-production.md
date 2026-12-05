@@ -64,3 +64,31 @@ Aus [Skript V1](hurricanes-9min-script-v1.md) (freigegeben), den freigegebenen C
 - Farbkorrektur (057).
 - Hörprüfung und Sichtung durch den Betreiber.
 - Vor einer Veröffentlichung: CIRA-Erlaubnis oder Ersatz, Rechte und Quellen-Wortlaut erneut prüfen.
+
+## V2 – Überarbeitung nach Abnahmebericht 1 (DEC-070/071, Stand 05.12.2026)
+
+| Kritik (Review 1) | Umsetzung in V2 |
+| --- | --- |
+| Drehbuch nicht fesselnd | [Skript V2](hurricanes-9min-script-v2.md): Cold Open, Spannungsbogen, 1121 Wörter mit zusätzlichen belegten Polo- und Saison-Details |
+| Stimme einschläfernd, Tempo höher | Kokoro **af_heart** (US), Tempo 0,92: 2,68 Wörter/s (V1 2,27) |
+| Pausen zu lang | 0,4 s zwischen Sätzen, 1,0 s zwischen Absätzen, **3,0 s Stille zwischen Kapiteln** (V1 ≈ 11 s); Test prüft das |
+| Musik fehlt | eigenes, per Code erzeugtes Ambient-Musikbett ([`generate-music-063.py`](../../scripts/generate-music-063.py)), blockweise erzeugt (158 MiB), unter der Stimme per Sidechain abgesenkt (043) |
+| Farbkorrektur | einheitlicher Look (057 Teil 2) für Footage und Karten, nicht für Brand-Clips und eigene Grafiken |
+| Clips wiederholen sich | 20 freigegebene Clips plus V2- und 036-Medien, **28 verschiedene Quellen**; **kein Quellausschnitt doppelt** (automatische Prüfung) |
+| Clip-Intros sichtbar | jeder Clip startet bei **≥ 3 s** (Ausnahme CIRA: ohne Vorspann, am Kontaktabzug geprüft) |
+
+**Kennzahlen V2:**
+- [`hurricanes-9min-v2.scene.json`](hurricanes-9min-v2.scene.json): **8,15 min**, 57 Einstellungen, Ø 9,7 s.
+- Bildanteile: ≈ 90 % Video und Karten, ≈ 5 % Infografik.
+- Fremde Stürme (Calvin, Idalia, Helene, John, Ian, Milton, Ida, Erin, Otis) sind immer mit Name und Jahr beschriftet.
+
+**Generalprobe in der Sandbox (05.12.2026): PASS**
+- 14.674 Frames, 113 Teile, Volldecode fehlerfrei, −21,1 LUFS, RAM-Spitze 394 MiB.
+- 63 min auf einem Kern; erwartet werden auf dem VPS ≈ 2–2,5 h, mit Wiederaufnahme nach Abbruch.
+- Die 036-Originale waren dabei Platzhalter.
+- **Korrekturen nach Sichtung des Kontaktabzugs (nicht neu gerendert, Builder, Tests und Vorabprüfung grün):**
+  - K17 (Golf-Tiefenfahrt) entfernt, weil er eingebrannte Simulationswerte zeigt.
+  - Eine Überlappung von Bauchbinde und Infobox in Kapitel 3 behoben; ein neuer Test verhindert solche Überlappungen.
+
+**VPS:** wie V1, aber mit `BDA_FILM_063_VARIANT=v2`. Ausgabe in `.private-046/film-063v2-tts-01/` und `.private-046/film-063v2-01/`; der V1-Film bleibt unangetastet.
+
