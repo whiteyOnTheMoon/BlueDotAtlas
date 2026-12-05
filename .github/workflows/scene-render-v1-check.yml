@@ -119,7 +119,7 @@ jobs:
     # reproduce the committed timeline (and, with the pinned stack, the same WAV bytes).
     name: 063 narration in the pinned TTS image (offline, 800 MiB, reproducible)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -145,7 +145,25 @@ jobs:
           frames = lambda t: [(p['id'], p['startFrame'], p['endFrame']) for c in t['chapters'] for p in c['paragraphs']]
           assert a['durationFrames'] == b['durationFrames'] and frames(a) == frames(b), 'timeline differs'
           print('063 timeline reproduced; WAV bit-identical:', a['wavSha256'] == b['wavSha256'])"
+      - name: Offline 063 V2 narration + own music bed (af_heart, 0.92) with VPS limits
+        run: |
+          mkdir -m 700 .tmp-063v2-voice && sudo chown 1000:1000 .tmp-063v2-voice
+          docker run --name tts063v2 --pull never --init --network none --cpus 0.5 --memory 800m --memory-swap 800m \
+            --pids-limit 64 --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,exec,size=64m,uid=1000,gid=1000 \
+            -e BDA_TTS_063_PRIVATE=TRUE -e BDA_TTS_063_VARIANT=v2 \
+            --mount type=bind,source="$PWD/.tmp-063v2-voice",target=/voice \
+            bda-v2tts:ci python3 -I scripts/generate-tts-063.py /voice
+          test "$(docker inspect tts063v2 --format '{{.State.ExitCode}} {{.State.OOMKilled}}')" = "0 false"
+          sudo python3 -I -c "
+          import json
+          a = json.load(open('.tmp-063v2-voice/film-063-narration-timing.json'))
+          b = json.load(open('docs/film/hurricanes-9min-v2.narration-timing.json'))
+          frames = lambda t: [(p['id'], p['startFrame'], p['endFrame']) for c in t['chapters'] for p in c['paragraphs']]
+          assert a['durationFrames'] == b['durationFrames'] and frames(a) == frames(b), 'V2 timeline differs'
+          assert a['music']['sha256'] == b['music']['sha256'], 'own music bed must be deterministic'
+          print('063 V2 timeline + music reproduced; WAV bit-identical:', a['wavSha256'] == b['wavSha256'])"
       - name: Remove generated audio
         if: always()
-        run: sudo rm -rf -- .tmp-063-voice
+        run: sudo rm -rf -- .tmp-063-voice .tmp-063v2-voice
 

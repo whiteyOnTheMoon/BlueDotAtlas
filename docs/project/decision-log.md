@@ -244,3 +244,10 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-071 | Für die Überarbeitung des 9-Minuten-Films gilt:<br>• [Skript V2](../film/hurricanes-9min-script-v2.md) inklusive der belegten Erweiterung auf ≥ 8 min (1121 Wörter, 8,15 min).<br>• Kostenlose lokale Kokoro-Stimme **af_heart** mit Tempo **0,92** (≈ 2,68 Wörter/s; die 050-Grenze von 2,3 Wörtern/s ist für diese Demo aufgehoben).<br>• Pausen höchstens ≈ 3 s: 0,4 s zwischen Sätzen, 1,0 s zwischen Absätzen, 3,0 s Stille zwischen Kapiteln.<br>• Ein selbst erzeugtes Ambient-Musikbett ([`generate-music-063.py`](../../scripts/generate-music-063.py), keine Fremdmaterialien), unter der Stimme automatisch abgesenkt. | Entschieden (vorläufig) | Betreiber 04.12.2026: „skript passt, stimme af_heart“; 05.12.2026: „0,92 mit längeren Skript, so dass es mindestens 8 Minuten werden“; danach „Bin vorerst einverstanden mit allem“ (Erweiterung, selbst erzeugte Musik, Hörproben). | „vorerst“: Stimme und Musik können später ersetzt werden (Upgrade nach DEC-070). Privater Test, keine Veröffentlichung. |
+
+## Betreiberentscheidung DEC-072 – Zweite Clip-Runde für den Hurrikanfilm (05.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-072 | Die neun NASA-SVS-Clips K12–K20 (23 Jahre Meerestemperatur, Calvin, Idalia, TROPICS-Helene, TROPICS-Erin, Golf von Mexiko, Wind von Idalia und Franklin, Tropensturm John, globale Temperatur 1880–2025) sind für den privaten Test freigegeben und mit fester SHA-256 in [`assets/film/rights-manifest-063.json`](../../assets/film/rights-manifest-063.json) erfasst. | Entschieden | Betreiber 05.12.2026: „Alle passen“ nach Sichtung der Kontaktabzüge. | Nur `PRIVATE_INTERNAL_TEST_ONLY`, ohne Tonspur, erst ab Sekunde 3, fremde Stürme mit Name und Jahr. K17 wird wegen eingebrannter Simulationswerte im Film V2 nicht genutzt. |
+

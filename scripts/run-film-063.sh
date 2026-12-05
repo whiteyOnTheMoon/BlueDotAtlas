@@ -4,6 +4,8 @@
 #   --tts    narration into .private-046/film-063-tts-01 (BDA_FILM_063_TTS_PRIVATE=TRUE)
 #   --film   film into .private-046/film-063-01 (BDA_FILM_063_PRIVATE=TRUE); after any
 #            stop, the same command RESUMES at the first unfinished part (062)
+# BDA_FILM_063_VARIANT=v2 selects the rework (script V2, af_heart, own music, grade);
+# default v1 is the first 9-minute film. Each variant has its own private folders.
 # Everything stays inside the project folder in the git-/docker-ignored .private-046/.
 set -euo pipefail
 umask 077
@@ -21,8 +23,12 @@ git diff --quiet
 git diff --cached --quiet
 private_root="$root/.private-046"
 stage="$private_root/stage"
-voice="$private_root/film-063-tts-01"
-out="$private_root/film-063-01"
+variant="${BDA_FILM_063_VARIANT:-v1}"
+case "$variant" in
+  v1) voice="$private_root/film-063-tts-01"; out="$private_root/film-063-01" ;;
+  v2) voice="$private_root/film-063v2-tts-01"; out="$private_root/film-063v2-01" ;;
+  *) echo "063 FILM NO-GO: unknown BDA_FILM_063_VARIANT $variant" >&2; exit 1 ;;
+esac
 tts_image="bluedotatlas-private-v2tts:local"
 film_image="bluedotatlas-private-ffmpeg046:local"
 run_id="$(date +%Y%m%d%H%M%S)"
@@ -50,6 +56,7 @@ mem_mib() { awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo; }
 need_tts=3104   # 800 MiB cap; measured peak 732 MiB (one child process per chapter)
 need_film=2816  # 512 MiB cap; single-thread streaming FFmpeg/rsvg steps
 free_gib="$(df -P -BG "$private_root" | awk 'NR==2 {gsub("G", "", $4); print $4}')"
+echo "063 FILM variant: $variant (voice $voice, output $out)"
 echo "063 FILM host: MemAvailable $(mem_mib) MiB (TTS needs $need_tts, film $need_film), free disk ${free_gib} GiB (needs 8)"
 [ "$free_gib" -ge 8 ] || no_go "need >= 8 GiB free disk"
 
@@ -62,6 +69,7 @@ preflight() {
     --tmpfs /tmp:rw,nosuid,size=16m,uid=1000,gid=1000 \
     --mount "type=bind,source=$stage,target=/source,readonly" \
     "${voice_mount[@]}" \
+    -e BDA_FILM_063_VARIANT="$variant" \
     --workdir /app --entrypoint /usr/local/bin/node "$film_image" \
     scripts/render-film-063.mjs --preflight
 }
@@ -126,7 +134,7 @@ case "$mode" in
     --cpus 0.5 --memory 800m --memory-swap 800m --pids-limit 64 \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
     --tmpfs /tmp:rw,nosuid,exec,size=64m,uid=1000,gid=1000 \
-    -e BDA_TTS_063_PRIVATE=TRUE \
+    -e BDA_TTS_063_PRIVATE=TRUE -e BDA_TTS_063_VARIANT="$variant" \
     --mount "type=bind,source=$voice,target=/voice" \
     "$tts_image" python3 -I scripts/generate-tts-063.py /voice
   then rc=0; else rc=$?; fi
@@ -150,7 +158,7 @@ case "$mode" in
     --ulimit fsize=2147483648:2147483648 \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
     --tmpfs /tmp:rw,nosuid,size=64m,uid=1000,gid=1000 \
-    -e HOME=/home/node -e BDA_FILM_063_PRIVATE=TRUE \
+    -e HOME=/home/node -e BDA_FILM_063_PRIVATE=TRUE -e BDA_FILM_063_VARIANT="$variant" \
     --mount "type=bind,source=$stage,target=/source,readonly" \
     --mount "type=bind,source=$voice,target=/voice,readonly" \
     --mount "type=bind,source=$out,target=/review" \

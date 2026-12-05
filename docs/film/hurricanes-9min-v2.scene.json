@@ -339,16 +339,6 @@
       ]
     },
     {
-      "id": "F063-K17-SVS5394-GULFDIVE",
-      "kind": "footage",
-      "rightsStatus": "unreviewed",
-      "sha256": "82a380a7a53cf9cfa763e4dbfac8b844cdd9681b1f1ace7c658ace25ccb48537",
-      "credit": "NASA's Scientific Visualization Studio",
-      "sourceIds": [
-        "nasa-svs-5394"
-      ]
-    },
-    {
       "id": "F063-K18-SVS5158-IDALIA-WINDS",
       "kind": "footage",
       "rightsStatus": "unreviewed",
@@ -775,20 +765,20 @@
             "frames": 305
           },
           "assetIds": [
-            "F063-K17-SVS5394-GULFDIVE"
+            "F063-K5-SVS5425-OCEANTEMP"
           ],
           "transitionIn": {
             "type": "crossfade",
             "frames": 12
           },
           "animation": {
-            "type": "none",
+            "type": "push_in",
             "fromScale": 1,
-            "toScale": 1,
+            "toScale": 1.08,
             "easing": "ease_in_out"
           },
           "overlays": [],
-          "assetInFrame": 90
+          "assetInFrame": 900
         },
         {
           "id": "C1B",
@@ -1254,8 +1244,8 @@
             {
               "style": "info_box",
               "text": "Hurricanes form above ≈ 27 °C (80 °F)",
-              "startFrame": 120,
-              "endFrame": 252,
+              "startFrame": 180,
+              "endFrame": 257,
               "sourceIds": [
                 "noaa-jetstream-tc"
               ],
@@ -1337,20 +1327,20 @@
             "frames": 202
           },
           "assetIds": [
-            "F063-K17-SVS5394-GULFDIVE"
+            "F063-K12-SVS5600-SST23Y"
           ],
           "transitionIn": {
             "type": "crossfade",
             "frames": 12
           },
           "animation": {
-            "type": "none",
+            "type": "push_in",
             "fromScale": 1,
-            "toScale": 1,
+            "toScale": 1.08,
             "easing": "ease_in_out"
           },
           "overlays": [],
-          "assetInFrame": 540
+          "assetInFrame": 2850
         },
         {
           "id": "C3S05",

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "roadmap": "063",
   "variant": "v2",
-  "note": "Shot plan of the reworked film (script V2, DEC-071). Rules (review 1): every clip starts at >= 3 s (minIn; CIRA has no opening title and is the only exception), no source segment is used twice (noReuse), storms other than Polo are always labelled.",
+  "note": "Shot plan of the reworked film (script V2, DEC-071). K17 (Gulf dive) is not used: it carries burned-in simulation statistics. Rules (review 1): every clip starts at >= 3 s (minIn; CIRA has no opening title and is the only exception), no source segment is used twice (noReuse), storms other than Polo are always labelled.",
   "minIn": 3,
   "noReuse": true,
   "chapters": [
@@ -20,7 +20,7 @@
           "overlays": [{ "style": "source_credit", "text": "NOAA Hurricane Hunter · Helene 2024", "sources": ["noaa-forecasting"] }] },
         { "asset": "V2-VID-SVS5681-POLO-GPM", "kind": "footage_with_overlay", "in": 40, "anim": "push_in", "until": "p04",
           "overlays": [{ "style": "info_box", "text": "National Hurricane Center: “truly remarkable”", "sources": ["nasa-polo"] }] },
-        { "asset": "F063-K17-SVS5394-GULFDIVE", "kind": "footage_fullscreen", "in": 3, "anim": "none", "until": "p06" }
+        { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_fullscreen", "in": 30, "anim": "push_in", "until": "p06" }
       ],
       "breath": { "asset": "F063-K12-SVS5600-SST23Y", "in": 3, "anim": "none" }
     },
@@ -58,13 +58,13 @@
         { "asset": "F063-K12-SVS5600-SST23Y", "kind": "footage_with_overlay", "in": 10, "anim": "none", "until": "p15",
           "overlays": [
             { "style": "lower_third", "text": "3 · The fuel tank" },
-            { "style": "info_box", "text": "Hurricanes form above ≈ 27 °C (80 °F)", "start": 120, "sources": ["noaa-jetstream-tc"] }
+            { "style": "info_box", "text": "Hurricanes form above ≈ 27 °C (80 °F)", "start": 180, "sources": ["noaa-jetstream-tc"] }
           ] },
         { "asset": "F063-K12-SVS5600-SST23Y", "kind": "footage_with_overlay", "in": 40, "anim": "push_in", "until": "p16",
           "overlays": [{ "style": "info_box", "text": "Under Polo: up to 32 °C, 2–3 °C above normal", "sources": ["nasa-polo"] }] },
         { "asset": "F063-K6-SVS5538-SWOT", "kind": "footage_with_overlay", "in": 25, "anim": "push_in", "until": "p17",
           "overlays": [{ "style": "info_box", "text": "Storm winds pull up cooler water", "sources": ["aoml-tchp"] }] },
-        { "asset": "F063-K17-SVS5394-GULFDIVE", "kind": "footage_fullscreen", "in": 18, "anim": "none", "until": "p18" },
+        { "asset": "F063-K12-SVS5600-SST23Y", "kind": "footage_fullscreen", "in": 95, "anim": "push_in", "until": "p18" },
         { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_with_overlay", "in": 120, "anim": "none", "until": "p19",
           "overlays": [{ "style": "info_box", "text": "Heat potential: warm water down to 26 °C", "sources": ["aoml-tchp"] }] },
         { "asset": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage_with_overlay", "in": 240, "anim": "none", "until": "p20",
