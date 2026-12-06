@@ -15,8 +15,17 @@ import { V2_STAGE_FILES, probeSeconds, regularFile, shaFile, sourceNeeds } from 
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
-export const SCENE_063 = join(repo, 'docs/film/hurricanes-9min.scene.json');
-export const TIMING_063 = join(repo, 'docs/film/hurricanes-9min.narration-timing.json');
+/** Production variants (DEC-068 v1; DEC-070/071 v2 with grade + own music). */
+export const VARIANTS_063 = Object.freeze({
+  v1: { scene: 'docs/film/hurricanes-9min.scene.json', timing: 'docs/film/hurricanes-9min.narration-timing.json', shots: 'docs/film/hurricanes-9min-shots.json', grade: false, music: false },
+  v2: { scene: 'docs/film/hurricanes-9min-v2.scene.json', timing: 'docs/film/hurricanes-9min-v2.narration-timing.json', shots: 'docs/film/hurricanes-9min-v2-shots.json', grade: true, music: true },
+});
+export function variant063(name = process.env.BDA_FILM_063_VARIANT ?? 'v1') {
+  assert.ok(VARIANTS_063[name], 'unknown variant ' + name);
+  return { name, ...VARIANTS_063[name] };
+}
+export const SCENE_063 = join(repo, VARIANTS_063.v1.scene);
+export const TIMING_063 = join(repo, VARIANTS_063.v1.timing);
 
 /** Stage-relative file for every asset of the film (V2 layout + approved 063 clips). */
 export function stageFile063(id) {
@@ -36,12 +45,12 @@ export function checkTiming(measured, committed) {
   return true;
 }
 
-export function preflight({ stageRoot, voiceDir, requireNarration = true }) {
-  const doc = readJson(SCENE_063);
-  const committed = readJson(TIMING_063);
+export function preflight({ stageRoot, voiceDir, requireNarration = true, variant = variant063() }) {
+  const doc = readJson(join(repo, variant.scene));
+  const committed = readJson(join(repo, variant.timing));
   assert.equal(doc.publicationAuthorized, false);
   // The committed scene must be exactly what the builder makes from the committed timing.
-  assert.deepEqual(buildScene063(readJson(join(repo, 'docs/film/hurricanes-9min-shots.json')), committed), doc,
+  assert.deepEqual(buildScene063(readJson(join(repo, variant.shots)), committed), doc,
     'committed scene document is not reproducible from shots + timing');
   const v2 = readJson(join(repo, 'assets/pilot/rights-manifest-v2.json'));
   const f063 = readJson(join(repo, 'assets/film/rights-manifest-063.json'));
@@ -67,15 +76,21 @@ export function preflight({ stageRoot, voiceDir, requireNarration = true }) {
   const wav = join(voiceDir, 'film-063-narration.wav');
   if (!requireNarration && !existsSync(wav)) {
     console.log('063 FILM NARRATION: not generated yet (run --tts after approval)');
-    return { doc, assets, narration: null };
+    return { doc, assets, narration: null, music: null };
   }
   const report = readJson(join(voiceDir, 'film-063-narration-timing.json'));
   checkTiming(report, committed);
   assert.equal(regularFile(wav).size, doc.durationFrames * 1600 * 4 + 44, 'narration WAV length');
   assert.equal(shaFile(wav), report.wavSha256, 'narration WAV SHA mismatch');
+  let music = null;
+  if (variant.music) {
+    music = join(voiceDir, 'film-063-music.wav');
+    assert.equal(regularFile(music).size, doc.durationFrames * 1600 * 4 + 44, 'music bed length');
+    assert.equal(shaFile(music), report.music?.sha256, 'music bed SHA mismatch');
+  }
   console.log(`063 FILM NARRATION OK: ${report.words} words, ${report.meanWordsPerSecond} words/s, timeline identical to the committed one` +
     (report.wavSha256 === committed.wavSha256 ? ' (bit-identical audio)' : ''));
-  return { doc, assets, narration: wav };
+  return { doc, assets, narration: wav, music };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -85,7 +100,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const stageRoot = process.env.BDA_FILM_063_STAGE_ROOT ?? '/source';
     const voiceDir = process.env.BDA_FILM_063_VOICE_ROOT ?? '/voice';
     const out = process.env.BDA_FILM_063_OUTPUT_ROOT ?? '/review';
-    const { doc, assets, narration } = preflight({ stageRoot, voiceDir, requireNarration: mode === '--render' });
+    const variant = variant063();
+    console.log(`063 FILM VARIANT: ${variant.name} (grade ${variant.grade}, music ${variant.music})`);
+    const { doc, assets, narration, music } = preflight({ stageRoot, voiceDir, requireNarration: mode === '--render', variant });
     if (mode === '--preflight') {
       console.log('063 FILM PREFLIGHT PASS: no rendering, no writes');
     } else {
@@ -95,7 +112,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const { renderScene } = await import('./render-scene-v1.mjs');
       const started = Date.now();
       renderScene({
-        doc, assets, narration, introAudio: assets['brand-intro'].file, out,
+        doc, assets, narration, introAudio: assets['brand-intro'].file, out, music, grade: variant.grade,
         onProgress: (k, n) => { if (k % 5 === 0 || k === n) console.log(`063 FILM PROGRESS ${k}/${n} parts after ${Math.round((Date.now() - started) / 60000)} min`); },
       });
       console.log('063 FILM PRIVATE PASS: ' + join(out, 'scene-v1.mp4') + ' (not published; owner review required)');

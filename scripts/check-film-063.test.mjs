@@ -12,7 +12,7 @@ test('063 candidates: private review scope, unique ids, only NASA SVS https mp4'
   const doc = loadCandidates();
   assert.equal(doc.publication_authorized, false);
   const plan = stagePlan(doc);
-  assert.equal(plan.length, 11);
+  assert.equal(plan.length, 20);
   for (const item of plan) assert.match(item.url, /^https:\/\/svs\.gsfc\.nasa\.gov\/vis\/.+\.mp4$/);
   const bad = { ...doc, candidates: [{ id: 'K99-EVIL', url: 'https://example.com/x.mp4' }] };
   assert.throws(() => stagePlan(bad), /not allow-listed/);
@@ -53,14 +53,14 @@ test('063 VPS runner stays private, offline for review and never overwrites', ()
   assert.ok(!/docker (system|image|container) prune|compose |rm -rf/.test(sh));
 });
 
-test('063 rights manifest: 11 owner-approved private clips with pinned SHA, no audio, conditions kept', () => {
+test('063 rights manifest: 20 owner-approved private clips with pinned SHA, no audio, conditions kept', () => {
   const doc = loadRights();
   assert.equal(doc.publication_authorized, false);
   const plan = approvedPlan(doc);
-  assert.equal(plan.length, 11);
+  assert.equal(plan.length, 20);
   for (const a of doc.assets) {
     assert.equal(a.technical.audio_streams, 0);
-    assert.match(a.operator_viewing_approval, /alle passen/);
+    assert.match(a.operator_viewing_approval, /alle passen/i);
     assert.ok(a.conditions.some((c) => /never use any audio/.test(c)));
   }
   const ian = doc.assets.find((a) => a.asset_id === 'F063-K1-SVS5131-IAN');

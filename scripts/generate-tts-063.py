@@ -32,15 +32,25 @@ import sys
 import wave
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "docs/film/hurricanes-9min-script-v1.md"
+# Production variants: v1 = first 9-minute film (DEC-068); v2 = rework after review 1
+# (DEC-070/071: script V2, voice af_heart, faster, pauses at most 3 s).
+VARIANTS = {
+    "v1": dict(script="docs/film/hurricanes-9min-script-v1.md", voice="bm_george", lang="en-gb", speed=0.9,
+               intro=75, lead=60, gap=36, breath=240, tail=30, outro=180, sentence_gap=18, clause_gap=9),
+    "v2": dict(script="docs/film/hurricanes-9min-script-v2.md", voice="af_heart", lang="en-us", speed=0.92,
+               intro=75, lead=15, gap=30, breath=45, tail=30, outro=180, sentence_gap=12, clause_gap=6),
+}
+VARIANT = os.environ.get("BDA_TTS_063_VARIANT", "v1")
+if VARIANT not in VARIANTS:
+    raise SystemExit("063 TTS GATE: unknown BDA_TTS_063_VARIANT " + VARIANT)
+CFG = VARIANTS[VARIANT]
+SCRIPT = ROOT / CFG["script"]
 FPS = 30
 RATE = 48_000
 SPF = RATE // FPS  # 1600 samples per frame
-VOICE = "bm_george"
-LANG = "en-gb"
-SPEED = 0.9
-INTRO, LEAD, GAP, BREATH, TAIL, OUTRO = 75, 60, 36, 240, 30, 180
-SENTENCE_GAP = 18  # frames (0.6 s) between sentences inside a paragraph
+VOICE, LANG, SPEED = CFG["voice"], CFG["lang"], CFG["speed"]
+INTRO, LEAD, GAP, BREATH, TAIL, OUTRO = (CFG[k] for k in ("intro", "lead", "gap", "breath", "tail", "outro"))
+SENTENCE_GAP = CFG["sentence_gap"]  # frames between sentences inside a paragraph
 
 
 def fail(message: str) -> None:
@@ -75,7 +85,7 @@ def sentences(paragraph: str) -> list:
 
 
 MAX_WORDS = 24     # longer sentences are spoken in two parts (bounded ONNX memory)
-CLAUSE_GAP = 9     # frames (0.3 s) at that natural break
+CLAUSE_GAP = CFG["clause_gap"]  # frames at that natural break
 
 
 def clauses(sentence: str) -> list:
@@ -226,7 +236,7 @@ def generate(out_dir: Path) -> dict:
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             digest.update(chunk)
     report = {
-        "scope": "063_PRIVATE_NARRATION", "published": False,
+        "scope": "063_PRIVATE_NARRATION", "variant": VARIANT, "published": False,
         "provider": "kokoro-onnx-local", "model": "kokoro-v1.0", "voice": VOICE, "language": LANG, "speed": SPEED, "sentenceGapFrames": SENTENCE_GAP, "maxWordsPerCall": MAX_WORDS, "clauseGapFrames": CLAUSE_GAP,
         "scriptSha256": hashlib.sha256(script_bytes).hexdigest(), "wavSha256": digest.hexdigest(),
         "sampleRate": RATE, "channels": 2, "fps": FPS,
@@ -234,6 +244,15 @@ def generate(out_dir: Path) -> dict:
         "meanWordsPerSecond": round(words_total / speech_seconds, 2),
         **plan, "ownerAuditoryReviewRequired": True,
     }
+    if VARIANT == "v2":
+        # DEC-071: own synthesized music bed of exactly the film length (no third-party material).
+        spec = importlib.util.spec_from_file_location("music063", ROOT / "scripts/generate-music-063.py")
+        music = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(music)
+        music_path = out_dir / "film-063-music.wav"
+        music.write_wav(str(music_path), plan["durationFrames"] / FPS, "calm")  # streamed, bounded memory
+        report["music"] = {"file": music_path.name, "generator": "scripts/generate-music-063.py", "mood": "calm",
+                           "sha256": hashlib.sha256(music_path.read_bytes()).hexdigest()}
     (out_dir / "film-063-narration-timing.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"063 TTS PASS: {words_total} words, {speech_seconds / 60:.1f} min speech, "
           f"{report['meanWordsPerSecond']} words/s, film {plan['durationFrames'] / FPS / 60:.2f} min")
@@ -241,6 +260,7 @@ def generate(out_dir: Path) -> dict:
 
 
 if __name__ == "__main__":
+    os.umask(0o077)  # private outputs: 0600 files
     try:
         if len(sys.argv) == 6 and sys.argv[1] == "--speak-chapter":
             if os.environ.get("BDA_TTS_063_PRIVATE") != "TRUE":
