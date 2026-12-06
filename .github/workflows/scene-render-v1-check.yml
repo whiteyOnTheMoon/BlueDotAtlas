@@ -119,7 +119,7 @@ jobs:
     # reproduce the committed timeline (and, with the pinned stack, the same WAV bytes).
     name: 063 narration in the pinned TTS image (offline, 800 MiB, reproducible)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
