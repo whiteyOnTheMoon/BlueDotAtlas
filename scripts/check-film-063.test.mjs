@@ -132,3 +132,59 @@ test('063 daily-updated clip is pinned on first fetch and then held to that pin'
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('063 Gemini fetch: cached per unit, never refetched, key never printed, cap enforced, plan offline', async () => {
+  const { spawn, spawnSync } = await import('node:child_process');
+  const repo = new URL('..', import.meta.url).pathname;
+  const dir = mkdtempSync(join(tmpdir(), 'gem063-'));
+  const server = `
+import base64, json, sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        assert self.headers.get('x-goog-api-key') == 'k-secret-123'
+        json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        out = {'candidates': [{'content': {'parts': [{'inlineData': {'mimeType': 'audio/L16;rate=24000', 'data': base64.b64encode(b'\\x01\\x00' * 2400).decode()}}]}}]}
+        b = json.dumps(out).encode(); self.send_response(200); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    def log_message(self, *a): pass
+s = HTTPServer(('127.0.0.1', 0), H); print(s.server_address[1], flush=True); s.serve_forever()
+`;
+  const srv = spawn('python3', ['-I', '-c', server], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    const port = await new Promise((res) => srv.stdout.once('data', (d) => res(String(d).trim())));
+    const env = { PATH: process.env.PATH, GEMINI_API_KEY: 'k-secret-123', BDA_GEMINI_FETCH: 'TRUE', BDA_GEMINI_PAUSE_SECONDS: '0',
+      BDA_GEMINI_API_BASE: `http://127.0.0.1:${port}/v1beta`, NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1', PYTHONDONTWRITEBYTECODE: '1' };
+    const run = (args, extra = {}) => spawnSync('python3', ['-I', 'scripts/fetch-tts-gemini-063.py', ...args], { cwd: repo, encoding: 'utf8', env: { ...env, ...extra } });
+    const plan = spawnSync('python3', ['-I', 'scripts/fetch-tts-gemini-063.py', '--plan'], { cwd: repo, encoding: 'utf8', env: { PATH: process.env.PATH, PYTHONDONTWRITEBYTECODE: '1' } });
+    assert.equal(plan.status, 0, plan.stderr);
+    assert.ok(plan.stdout.includes('"--all"') && plan.stdout.includes('estimatedPaidUsd'));
+    const cache = join(dir, 'cache');
+    let r = run(['--sample', cache]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /15 fetched, 0 already cached/);
+    r = run(['--sample', cache]);
+    assert.match(r.stdout, /0 fetched, 15 already cached/);
+    r = run(['--all', cache], { BDA_GEMINI_MAX_REQUESTS: '3' });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /request cap 3 reached/);
+    for (const out of [plan.stdout, r.stdout, r.stderr]) assert.ok(!out.includes('k-secret-123'), 'API key must never be printed');
+    const noKey = run(['--sample', cache], { GEMINI_API_KEY: '' });
+    assert.match(noKey.stderr, /GEMINI_API_KEY is not set/);
+    const ex = run(['--export', cache, join(dir, 'out')]);
+    assert.equal(ex.status, 0, ex.stderr);
+    assert.match(ex.stdout, /gemini-chapter1-Kore\.wav/);
+  } finally {
+    srv.kill();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('063 Gemini runner keeps the key private and the network to the fetch only', () => {
+  const sh = readFileSync(new URL('./run-gemini-063.sh', import.meta.url), 'utf8');
+  for (const needle of ['.env.gemini', '600:1000', '--env-file "$keyfile"', 'BDA_GEMINI_FETCH=TRUE', 'BDA_GEMINI_MAX_REQUESTS', '--read-only', '--cap-drop ALL']) {
+    assert.ok(sh.includes(needle), needle);
+  }
+  assert.ok(!/cat "\$keyfile"|echo .*GEMINI_API_KEY|set -x/.test(sh), 'never print the key');
+  const film = readFileSync(new URL('./run-film-063.sh', import.meta.url), 'utf8');
+  assert.ok(film.includes('target=/gemini,readonly') && film.includes('v2g)'));
+});

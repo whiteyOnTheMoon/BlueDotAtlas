@@ -39,6 +39,11 @@ VARIANTS = {
                intro=75, lead=60, gap=36, breath=240, tail=30, outro=180, sentence_gap=18, clause_gap=9),
     "v2": dict(script="docs/film/hurricanes-9min-script-v2.md", voice="af_heart", lang="en-us", speed=0.92,
                intro=75, lead=15, gap=30, breath=45, tail=30, outro=180, sentence_gap=12, clause_gap=6),
+    # Optional upgrade (DEC-070): same script and layout as v2, voice from the Gemini cache
+    # filled by scripts/fetch-tts-gemini-063.py; assembled offline like Kokoro.
+    "v2g": dict(script="docs/film/hurricanes-9min-script-v2.md", voice="gemini", lang="en-us", speed=1.0,
+                intro=75, lead=15, gap=30, breath=45, tail=30, outro=180, sentence_gap=12, clause_gap=6,
+                provider="gemini"),
 }
 VARIANT = os.environ.get("BDA_TTS_063_VARIANT", "v1")
 if VARIANT not in VARIANTS:
@@ -125,13 +130,31 @@ def speak_chapter(ci: int, out_file: Path, model: Path, voices: Path) -> None:
     """Child process: speak one chapter, sentence by sentence, store PCM16 per paragraph."""
     import numpy as np
     from scipy.signal import resample_poly
-    from kokoro_onnx import Kokoro
+    if CFG.get("provider") != "gemini":
+        from kokoro_onnx import Kokoro
 
     chapters = parse_script(SCRIPT.read_text(encoding="utf-8"))
-    synth = Kokoro(str(model), str(voices))
+    gemini = CFG.get("provider") == "gemini"
+    if gemini:
+        spec = importlib.util.spec_from_file_location("gem063", ROOT / "scripts/fetch-tts-gemini-063.py")
+        gem = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gem)
+        cache = Path(os.environ.get("BDA_TTS_063_GEMINI_CACHE", "/gemini"))
+    else:
+        synth = Kokoro(str(model), str(voices))
+
+    def synthesize(text: str):
+        if not gemini:
+            return synth.create(text, voice=VOICE, speed=SPEED, lang=LANG)
+        key = gem.cache_key(text)
+        pcm_file, meta_file = cache / f"{key}.pcm", cache / f"{key}.json"
+        if not pcm_file.exists():
+            fail("Gemini clip missing in cache (run fetch-tts-gemini-063.py --all): " + text[:40])
+        meta = json.loads(meta_file.read_text())
+        return np.frombuffer(pcm_file.read_bytes(), dtype="<i2").astype(np.float32) / 32768.0, int(meta["rate"])
 
     def speak(text: str):
-        audio, rate = synth.create(text, voice=VOICE, speed=SPEED, lang=LANG)
+        audio, rate = synthesize(text)
         mono = np.asarray(audio, dtype=np.float32).reshape(-1)
         if not np.isfinite(mono).all() or mono.size < int(rate * 0.3):
             fail("invalid synthesized sentence: " + text[:40])
@@ -182,7 +205,9 @@ def generate(out_dir: Path) -> dict:
     chapters = parse_script(script_bytes.decode("utf-8"))
     v2 = load_v2()
     fixed = os.environ.get("BDA_TTS_V2_MODEL_DIR")
-    if fixed:
+    if CFG.get("provider") == "gemini":
+        model, voices = Path("-"), Path("-")  # no local model: clips come from the Gemini cache
+    elif fixed:
         model, voices = v2.ensure_model(Path(fixed), allow_download=False)
     else:
         model_dir = out_dir / "model"
@@ -236,8 +261,9 @@ def generate(out_dir: Path) -> dict:
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             digest.update(chunk)
     report = {
-        "scope": "063_PRIVATE_NARRATION", "variant": VARIANT, "published": False,
-        "provider": "kokoro-onnx-local", "model": "kokoro-v1.0", "voice": VOICE, "language": LANG, "speed": SPEED, "sentenceGapFrames": SENTENCE_GAP, "maxWordsPerCall": MAX_WORDS, "clauseGapFrames": CLAUSE_GAP,
+        "scope": "063_PRIVATE_NARRATION", "variant": VARIANT, "provider": CFG.get("provider", "kokoro-onnx-local"), "published": False,
+        "model": ("kokoro-v1.0" if CFG.get("provider") != "gemini" else os.environ.get("BDA_GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")),
+        "voice": VOICE if CFG.get("provider") != "gemini" else os.environ.get("BDA_GEMINI_VOICE", "Kore"), "language": LANG, "speed": SPEED, "sentenceGapFrames": SENTENCE_GAP, "maxWordsPerCall": MAX_WORDS, "clauseGapFrames": CLAUSE_GAP,
         "scriptSha256": hashlib.sha256(script_bytes).hexdigest(), "wavSha256": digest.hexdigest(),
         "sampleRate": RATE, "channels": 2, "fps": FPS,
         "words": words_total, "speechSeconds": round(speech_seconds, 2),

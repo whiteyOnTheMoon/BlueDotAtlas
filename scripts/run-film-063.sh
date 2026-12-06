@@ -27,6 +27,7 @@ variant="${BDA_FILM_063_VARIANT:-v1}"
 case "$variant" in
   v1) voice="$private_root/film-063-tts-01"; out="$private_root/film-063-01" ;;
   v2) voice="$private_root/film-063v2-tts-01"; out="$private_root/film-063v2-01" ;;
+  v2g) voice="$private_root/film-063v2g-tts-01"; out="$private_root/film-063v2g-01" ;;
   *) echo "063 FILM NO-GO: unknown BDA_FILM_063_VARIANT $variant" >&2; exit 1 ;;
 esac
 tts_image="bluedotatlas-private-v2tts:local"
@@ -126,6 +127,15 @@ case "$mode" in
   [ "$(printenv BDA_FILM_063_TTS_PRIVATE 2>/dev/null || true)" = "TRUE" ] || no_go "explicit BDA_FILM_063_TTS_PRIVATE=TRUE approval required"
   [ ! -e "$voice" ] && [ ! -L "$voice" ] || no_go "narration $voice exists; refuse overwrite"
   [ "$(mem_mib)" -ge "$need_tts" ] || no_go "need >= $need_tts MiB MemAvailable for TTS"
+  gemini_mount=()
+  if [ "$variant" = "v2g" ]; then
+    # Offline assembly from the Gemini cache filled by run-gemini-063.sh --all (no network here).
+    [ -d "$private_root/gemini-cache" ] || no_go "Gemini cache missing (run-gemini-063.sh --all)"
+    gemini_mount=(--mount "type=bind,source=$private_root/gemini-cache,target=/gemini,readonly"
+      -e BDA_TTS_063_GEMINI_CACHE=/gemini -e BDA_GEMINI_TTS_MODEL="${BDA_GEMINI_TTS_MODEL:-gemini-2.5-flash-preview-tts}"
+      -e BDA_GEMINI_VOICE="${BDA_GEMINI_VOICE:-Kore}")
+    if [ -n "${BDA_GEMINI_STYLE:-}" ]; then gemini_mount+=(-e BDA_GEMINI_STYLE="$BDA_GEMINI_STYLE"); fi
+  fi
   mkdir -m 700 "$voice"
   watch_container "$tts_name"
   echo "063 TTS: local pinned Kokoro (bm_george, speed 0.9), sentence by sentence, offline, 800 MiB cap"
@@ -135,6 +145,7 @@ case "$mode" in
     --read-only --cap-drop ALL --security-opt no-new-privileges \
     --tmpfs /tmp:rw,nosuid,exec,size=64m,uid=1000,gid=1000 \
     -e BDA_TTS_063_PRIVATE=TRUE -e BDA_TTS_063_VARIANT="$variant" \
+    "${gemini_mount[@]}" \
     --mount "type=bind,source=$voice,target=/voice" \
     "$tts_image" python3 -I scripts/generate-tts-063.py /voice
   then rc=0; else rc=$?; fi
