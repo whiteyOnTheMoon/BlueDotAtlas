@@ -142,7 +142,7 @@ function render({shots,segments,root,out,voice,intro,width,height,output}) {
       const first=encodeSpan(byId.get(span.left),span.leftOffset,span.frames,join(work,'fade-'+i+'-left.mp4'));
       const second=encodeSpan(byId.get(span.right),span.rightOffset,span.frames,join(work,'fade-'+i+'-right.mp4'));
       command('ffmpeg',[...common,'-i',first,'-i',second,'-filter_complex',
-        "[0:v][1:v]blend=all_expr='A*(1-(N+1)/"+span.frames+")+B*((N+1)/"+span.frames+")',format=yuv420p[v]",
+        "[0:v][1:v]blend=all_expr='A*(1-clip((round(T*30)+1)/"+span.frames+",0,1))+B*clip((round(T*30)+1)/"+span.frames+",0,1)',format=yuv420p[v]",
         '-map','[v]','-frames:v',String(span.frames),...vidopts,'-n',file],120000);
       assert.equal(countFrames(file),span.frames);
     }

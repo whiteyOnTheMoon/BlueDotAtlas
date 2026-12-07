@@ -125,7 +125,10 @@ case "$mode" in
   ;;
 --tts)
   [ "$(printenv BDA_FILM_063_TTS_PRIVATE 2>/dev/null || true)" = "TRUE" ] || no_go "explicit BDA_FILM_063_TTS_PRIVATE=TRUE approval required"
-  [ ! -e "$voice" ] && [ ! -L "$voice" ] || no_go "narration $voice exists; refuse overwrite"
+  # An EMPTY folder (left by a refused or aborted earlier attempt) may be reused; anything else is never overwritten.
+  if [ -L "$voice" ] || { [ -e "$voice" ] && { [ ! -d "$voice" ] || [ -n "$(ls -A "$voice")" ]; }; }; then
+    no_go "narration $voice exists and is not empty; refuse overwrite"
+  fi
   [ "$(mem_mib)" -ge "$need_tts" ] || no_go "need >= $need_tts MiB MemAvailable for TTS"
   gemini_mount=()
   if [ "$variant" = "v2g" ]; then
@@ -136,9 +139,10 @@ case "$mode" in
       -e BDA_GEMINI_VOICE="${BDA_GEMINI_VOICE:-Kore}")
     if [ -n "${BDA_GEMINI_STYLE:-}" ]; then gemini_mount+=(-e BDA_GEMINI_STYLE="$BDA_GEMINI_STYLE"); fi
   fi
-  mkdir -m 700 "$voice"
+  [ -d "$voice" ] || mkdir -m 700 "$voice"
+  test "$(stat -c '%a:%u' "$voice")" = "700:1000"
   watch_container "$tts_name"
-  echo "063 TTS: local pinned Kokoro (bm_george, speed 0.9), sentence by sentence, offline, 800 MiB cap"
+  echo "063 TTS: variant $variant, sentence by sentence, offline (no network), 800 MiB cap"
   if timeout --signal=TERM --kill-after=30s 3600s docker run \
     --name "$tts_name" --pull never --init --network none \
     --cpus 0.5 --memory 800m --memory-swap 800m --pids-limit 64 \

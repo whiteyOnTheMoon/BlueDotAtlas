@@ -64,7 +64,7 @@ export function renderFingerprint({ doc, assets, narration, introAudio, profile,
   })).digest('hex');
 }
 
-const RENDERER_VERSION = 'scene-v1.1-streaming';
+const RENDERER_VERSION = 'scene-v1.2-blend-index'; // 1.2: fixed last blend frame (never resume 1.1 parts)
 
 /**
  * 057 part 2 – one consistent documentary look over all footage and maps
