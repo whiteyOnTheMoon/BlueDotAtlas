@@ -1,6 +1,6 @@
 // Roadmap 063: candidate staging plan, streamed download with cap and runner boundary (no network, no media).
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -187,4 +187,53 @@ test('063 Gemini runner keeps the key private and the network to the fetch only'
   assert.ok(!/cat "\$keyfile"|echo .*GEMINI_API_KEY|set -x/.test(sh), 'never print the key');
   const film = readFileSync(new URL('./run-film-063.sh', import.meta.url), 'utf8');
   assert.ok(film.includes('target=/gemini,readonly') && film.includes('v2g)'));
+});
+
+test('063 Gemini: answers without audio are retried, years reworded, a stubborn unit is skipped (not blocking the rest)', async () => {
+  const { spawn, spawnSync } = await import('node:child_process');
+  const repo = new URL('..', import.meta.url).pathname;
+  const dir = mkdtempSync(join(tmpdir(), 'gem063b-'));
+  const refuse = join(dir, 'refuse-polo');
+  writeFileSync(refuse, '');
+  // Like the real API on 07.12.2026: finishReason OTHER, no audio, for some texts.
+  const server = `
+import base64, json, os, re, sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        text = json.loads(self.rfile.read(int(self.headers['Content-Length'])))['contents'][0]['parts'][0]['text']
+        refuse = re.search(r'\\b20\\d\\d\\b', text) or ('Its name was Polo.' in text and os.path.exists(sys.argv[1]))
+        part = {'inlineData': {'mimeType': 'audio/L16;rate=24000', 'data': base64.b64encode(b'\\x01\\x00' * 2400).decode()}}
+        out = {'candidates': [{'finishReason': 'OTHER', 'content': {'parts': []}}]} if refuse else {'candidates': [{'content': {'parts': [part]}}]}
+        b = json.dumps(out).encode(); self.send_response(200); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    def log_message(self, *a): pass
+s = HTTPServer(('127.0.0.1', 0), H); print(s.server_address[1], flush=True); s.serve_forever()
+`;
+  const srv = spawn('python3', ['-I', '-c', server, refuse], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    const port = await new Promise((res) => srv.stdout.once('data', (d) => res(String(d).trim())));
+    const env = { PATH: process.env.PATH, GEMINI_API_KEY: 'k-secret-123', BDA_GEMINI_FETCH: 'TRUE', BDA_GEMINI_PAUSE_SECONDS: '0', BDA_GEMINI_RETRY_SECONDS: '0',
+      BDA_GEMINI_API_BASE: `http://127.0.0.1:${port}/v1beta`, NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1', PYTHONDONTWRITEBYTECODE: '1' };
+    const cache = join(dir, 'cache');
+    const run = () => spawnSync('python3', ['-I', 'scripts/fetch-tts-gemini-063.py', '--sample', cache], { cwd: repo, encoding: 'utf8', env });
+    let r = run();
+    assert.notEqual(r.status, 0, 'a missing unit must still fail the run');
+    assert.match(r.stderr, /1 unit\(s\) without audio after retries/);
+    assert.match(r.stderr, /Its name was Polo\./);
+    assert.match(r.stdout, /years spoken as words/, 'the 2026 sentence got audio via the reworded request');
+    assert.match(r.stdout, /15\/15/, 'units after the refused one were still fetched');
+    const metas = readdirSync(cache).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(cache, f), 'utf8')));
+    assert.equal(metas.length, 14);
+    const reworded = metas.find((m) => m.spokenAs);
+    assert.equal(reworded.text, 'In September 2026, a tropical storm formed off the Pacific coast of Mexico.', 'cache keeps the original script text');
+    assert.equal(reworded.spokenAs, 'In September twenty twenty-six, a tropical storm formed off the Pacific coast of Mexico.');
+    rmSync(refuse);
+    r = run();
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /1 fetched, 14 already cached/, 'a rerun only fetches the missing unit');
+    assert.ok(!(r.stdout + r.stderr).includes('k-secret-123'));
+  } finally {
+    srv.kill();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

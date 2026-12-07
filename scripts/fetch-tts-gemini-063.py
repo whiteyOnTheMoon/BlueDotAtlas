@@ -52,6 +52,35 @@ def fail(message: str) -> None:
     raise RuntimeError("063 GEMINI GATE: " + message)
 
 
+class NoAudio(RuntimeError):
+    """Gemini answered without audio (e.g. finishReason OTHER) - worth a retry or a reworded request."""
+
+
+_ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+_TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+
+
+def _two(n: int) -> str:
+    return _ONES[n] if n < 20 else _TENS[n // 10] + ("" if n % 10 == 0 else "-" + _ONES[n % 10])
+
+
+def year_words(y: int) -> str:
+    """How a narrator says a year: 2015 -> twenty fifteen, 2005 -> two thousand five, 1900 -> nineteen hundred."""
+    hi, lo = divmod(y, 100)
+    if 2000 <= y <= 2009:
+        return "two thousand" + ("" if lo == 0 else " " + _ONES[lo])
+    if lo == 0:
+        return _two(hi) + " hundred"
+    return _two(hi) + " " + ("oh " + _ONES[lo] if lo < 10 else _two(lo))
+
+
+def spoken_variant(text: str) -> str:
+    """Fallback wording for a request Gemini refuses: years written out. Same words when spoken,
+    so the clip still belongs to the ORIGINAL script text (cache key unchanged)."""
+    return re.sub(r"\b(1[5-9]\d\d|20\d\d)\b", lambda m: year_words(int(m.group(1))), text)
+
+
 def units() -> list:
     """The exact spoken units of script V2 (sentences, long ones split once)."""
     spec = importlib.util.spec_from_file_location("tts063", ROOT / "scripts/generate-tts-063.py")
@@ -90,10 +119,29 @@ def parse_audio(payload: dict) -> tuple:
                 rate = int(re.search(r"rate=(\d+)", mime).group(1)) if "rate=" in mime else 24000
                 return base64.b64decode(data["data"]), rate
     reason = [c.get("finishReason") for c in payload.get("candidates", [])]
-    fail(f"response without audio (finishReason {reason}); model or request format may have changed")
+    raise NoAudio(f"response without audio (finishReason {reason})")
 
 
 def fetch_one(text: str, voice: str, key: str, timeout: int = 120) -> tuple:
+    """One clip. A response without audio is retried a few times, then with the spoken variant."""
+    wait = float(os.environ.get("BDA_GEMINI_RETRY_SECONDS", "10"))
+    tries = int(os.environ.get("BDA_GEMINI_NO_AUDIO_TRIES", "3"))
+    candidates = [text] + ([spoken_variant(text)] if spoken_variant(text) != text else [])
+    last = None
+    for spoken in candidates:
+        for attempt in range(tries):
+            try:
+                pcm, rate = _request(spoken, voice, key, timeout)
+                return pcm, rate, spoken
+            except NoAudio as err:
+                last = err
+                print(f"063 GEMINI NO AUDIO (try {attempt + 1}/{tries}{', reworded' if spoken != text else ''}): {text[:50]}",
+                      file=sys.stderr, flush=True)
+                time.sleep(wait * (attempt + 1))
+    raise last
+
+
+def _request(text: str, voice: str, key: str, timeout: int) -> tuple:
     req = urllib.request.Request(
         f"{API}/models/{MODEL}:generateContent", method="POST",
         data=json.dumps(request_body(text, voice)).encode("utf-8"),
@@ -138,19 +186,32 @@ def run(mode: str, cache: Path) -> dict:
     pause = float(os.environ.get("BDA_GEMINI_PAUSE_SECONDS", "7"))  # free tier: few requests per minute
     cache.mkdir(parents=True, exist_ok=True)
     fetched = skipped = 0
-    for t in todo:
+    missing = []
+    for i, t in enumerate(todo, 1):
         k = cache_key(t["text"], t["voice"])
         if (cache / f"{k}.pcm").exists():
             skipped += 1
             continue
         if fetched >= cap:
             fail(f"request cap {cap} reached; rerun to continue (cached clips are kept)")
-        pcm, rate = fetch_one(t["text"], t["voice"], key)
-        store(cache, k, pcm, rate, {"text": t["text"], "voice": t["voice"], "model": MODEL, "style": STYLE})
+        try:
+            pcm, rate, spoken = fetch_one(t["text"], t["voice"], key)
+        except NoAudio as err:
+            # One stubborn sentence must not block all the others: report it and go on.
+            missing.append(f"{i}: {t['text']}")
+            print(f"063 GEMINI SKIPPED {i}/{len(todo)} ({err}): {t['text'][:60]}", file=sys.stderr, flush=True)
+            continue
+        meta = {"text": t["text"], "voice": t["voice"], "model": MODEL, "style": STYLE}
+        if spoken != t["text"]:
+            meta["spokenAs"] = spoken
+        store(cache, k, pcm, rate, meta)
         fetched += 1
-        print(f"063 GEMINI {fetched + skipped}/{len(todo)}: {t['voice']} {len(pcm) / 2 / rate:.1f}s", flush=True)
+        print(f"063 GEMINI {i}/{len(todo)}: {t['voice']} {len(pcm) / 2 / rate:.1f}s"
+              + (" (years spoken as words)" if spoken != t["text"] else ""), flush=True)
         time.sleep(pause)
-    plan.update(fetched=fetched, cached=skipped)
+    plan.update(fetched=fetched, cached=skipped, missing=len(missing))
+    if missing:
+        fail(f"{len(missing)} unit(s) without audio after retries (all others cached): " + " | ".join(missing)[:600])
     print(f"063 GEMINI PASS: {fetched} fetched, {skipped} already cached, {len(todo)} units ({mode})")
     return plan
 

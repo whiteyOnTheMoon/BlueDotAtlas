@@ -55,3 +55,12 @@ Die Datei liegt im git- und docker-ignorierten `.private-046/`. Wegen ihres Name
 - **Vor jeder Veröffentlichung** prüfen wir die Nutzungsbedingungen von Google für erzeugte Stimmen und halten das Ergebnis im Decision-Log fest.
 - Das API-Format ist im Wandel (neue Modellnamen, Feldnamen). Das Modell lässt sich über `BDA_GEMINI_TTS_MODEL` umstellen. Kommt keine Audiodaten zurück, bricht der Abruf mit einer klaren Meldung ab, ohne Kosten für Wiederholungen.
 - **Nachweis ohne echten Key:** Ein simulierter Gemini-Server im Test (`check-film-063.test.mjs`) prüft Abruf, Zwischenspeicher, Anfragelimit, Export und dass der Key nie ausgegeben wird. In der Sandbox wurde zusätzlich eine komplette `v2g`-Sprachspur aus dem Zwischenspeicher gebaut.
+
+## Antworten ohne Ton (finishReason OTHER, 07.12.2026)
+
+Beim ersten bezahlten `--all`-Lauf lieferte Gemini für den Satz „Only Hurricane Patricia, in 2015, went lower.“ zweimal eine Antwort ohne Ton. Der Abruf brach dort ab, die Clips 60–102 fehlten. Seitdem gilt:
+
+- Eine Antwort ohne Ton wird bis zu dreimal wiederholt, mit wachsender Pause (`BDA_GEMINI_RETRY_SECONDS`, `BDA_GEMINI_NO_AUDIO_TRIES`).
+- Danach wird derselbe Satz mit **ausgeschriebenen Jahreszahlen** angefragt („in twenty fifteen“). Gesprochen ist das derselbe Text. Der Clip gehört weiter zum unveränderten Skriptsatz, der Cache-Schlüssel bleibt gleich, die Metadaten vermerken `spokenAs`.
+- Klappt auch das nicht, wird der Satz gemeldet und **übersprungen**; alle anderen Sätze werden trotzdem geholt. Der Lauf endet dann mit Fehler und listet die fehlenden Sätze. Ein erneuter Lauf holt nur diese.
+
