@@ -256,3 +256,10 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-073 | Der V2-Film (af_heart) ist auf dem VPS gerendert und gesichtet; filmisch ist der Betreiber „langsam einverstanden“. Die nächste Fassung **v2g** nutzt die Gemini-Stimme **Kore** (Upgrade nach DEC-070, Kostenrahmen laut Plan ≈ 0,11 USD für alle 102 Sätze). Der gemeldete Glitch an den Übergängen war ein Renderfehler: Der letzte Frame jedes Crossfades bzw. jeder Abblende wurde übersteuert (FFmpeg-6.1-Blend zählt Frames ab 1). Behoben in [`scene-render-v1-plan.mjs`](../../scripts/scene-render-v1-plan.mjs) mit Regressionstest gegen echtes FFmpeg; der Renderer verwendet keine alten Blend-Teile wieder. | Entschieden | Betreiber 07.12.2026: „ich will die stimme von "Kore". filmisch bin ich langsam auh einverstanden, leider glitcht es etwas zwischen den übergängen bei den videos.“ | Privater Test, keine Veröffentlichung. Der Gemini-Abruf (`--all`) und jeder VPS-Schritt brauchen weiterhin einzelne Freigabe. |
+
+## Betreiberentscheidung DEC-074 – Langfilme im geschützten Admin-Player ansehen (07.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-074 | Fertig gerenderte 063-Filme werden nach dem Render einmalig in die private Medienablage importiert und als **unveröffentlichtes** Video eines Projekts im Admin-Player (047) angezeigt ([Ablauf](../film/hurricanes-9min-production.md#film-im-browser-ansehen-import-in-den-admin-player-dec-074)). Der Render selbst läuft weiter über die Kommandozeile (`run-film-063.sh`). | Entschieden | Betreiber 07.12.2026: „können wir das aber so machen, dass wir es gleich im browser testen können?“; Empfehlung (Kore-Fassung weiter über die Kommandozeile, Import parallel) mit „ok“ bestätigt. | Nur privat (`unreviewed`, kein öffentlicher Link). Höchstens 512 MiB pro Film. Import und Web-Rebuild auf dem VPS brauchen jeweils eine Freigabe. |
+
