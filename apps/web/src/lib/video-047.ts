@@ -2,13 +2,14 @@ import { Readable } from 'node:stream';
 import { NextResponse, type NextRequest } from 'next/server';
 import { RENDER_046_FILM_MANIFEST, RENDER_046_MANIFEST } from '@bluedotatlas/db/queue-046';
 import { parseApiUuid } from '@bluedotatlas/db/api';
+import { FILM_063_IMPORT_MANIFEST } from '@bluedotatlas/db/film-063';
 import { LocalStorage } from '@bluedotatlas/storage';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
 import { render046Enabled } from './render-046';
 
 /**
  * Roadmap 047: protected admin preview, original download and technical
- * metadata of privately stored 046 renders. Read-only; never publishes.
+ * metadata of privately stored 046 renders and imported 063 long films. Read-only; never publishes.
  */
 export function videoPreviewEnabled() {
   return render046Enabled('pilot_film') || render046Enabled('synthetic');
@@ -50,8 +51,13 @@ const VIDEO_SQL = `
   JOIN video_projects p ON p.id = vd.project_id
   WHERE vd.deleted_at IS NULL AND a.deleted_at IS NULL AND p.deleted_at IS NULL
     AND r.deleted_at IS NULL AND a.storage_key LIKE 'rendered/jobs/%'
-    AND (r.manifest = $2::jsonb OR r.manifest = $3::jsonb)`;
-const manifests = [JSON.stringify(RENDER_046_MANIFEST), JSON.stringify(RENDER_046_FILM_MANIFEST)];
+    AND (r.manifest = $2::jsonb OR r.manifest = $3::jsonb OR r.manifest = $4::jsonb)`;
+// 046 queue renders plus privately imported 063 long films (same private storage).
+const manifests = [
+  JSON.stringify(RENDER_046_MANIFEST),
+  JSON.stringify(RENDER_046_FILM_MANIFEST),
+  JSON.stringify(FILM_063_IMPORT_MANIFEST),
+];
 
 export async function getProjectVideos(request: NextRequest, params: Promise<{ id: string }>) {
   const denied = await adminGate();

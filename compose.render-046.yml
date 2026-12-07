@@ -48,6 +48,47 @@ services:
     networks:
       - private_db
 
+  # Roadmap 063: one-off import of a privately CLI-rendered long film into the
+  # private media root, so the protected 047 admin player can show it. Never a
+  # long-running service (profile + `compose run --rm` only), never publishes.
+  # Same image as renderer046film; film folder mounted READ-ONLY.
+  import063:
+    profiles: [film-063-import]
+    image: bluedotatlas-renderer046film:local
+    pull_policy: never
+    entrypoint: ["node", "apps/worker/dist/run-import-063.js"]
+    env_file:
+      - ${BDA_WORKER_ENV_FILE:?Specify existing private BlueDotAtlas worker DB configuration}
+    environment:
+      BDA_RENDER_046_VPS_PILOT_FILM: "TRUE"
+      BDA_FILM_063_IMPORT: "TRUE"
+    restart: "no"
+    cpus: 0.5
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 64
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m
+    volumes:
+      - type: bind
+        source: ${BDA_046_MEDIA_HOST:?Specify existing private operator-owned media directory}
+        target: /bda-media
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BDA_FILM_063_IMPORT_DIR:-./.private-046/film-063v2g-01}
+        target: /film
+        read_only: true
+        bind:
+          create_host_path: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - private_db
+
   # M03 / 046 – private 60s pilot film worker for admin-queued jobs (FFmpeg/SVG, no Chromium).
   # Separate profile; consumes ONLY `private_pilot_film_046` jobs, one at a time, no retry.
   # Inputs read-only from the project-local, git-/docker-ignored .private-046/stage.

@@ -92,3 +92,24 @@ Aus [Skript V1](hurricanes-9min-script-v1.md) (freigegeben), den freigegebenen C
 
 **VPS:** wie V1, aber mit `BDA_FILM_063_VARIANT=v2`. Ausgabe in `.private-046/film-063v2-tts-01/` und `.private-046/film-063v2-01/`; der V1-Film bleibt unangetastet.
 
+
+## Film im Browser ansehen (Import in den Admin-Player, DEC-074)
+
+Ein fertig gerenderter Film (`run-film-063.sh --film`) liegt nur als Datei in `.private-046/film-063…-01/`. Damit er im geschützten Admin-Player (`/admin/projects/<Projekt-ID>/video`, Roadmap 047) läuft, wird er einmalig importiert:
+
+- **`scripts/run-import-063.sh --check <Projekt-ID>`**: nur lesend. Prüft, ob Film und Receipt vorhanden sind, ob die Datei höchstens 512 MiB hat (Grenze der privaten Ablage), ob die Image-Revision stimmt und ob die Compose-Konfiguration vollständig ist.
+- **`BDA_FILM_063_IMPORT=TRUE scripts/run-import-063.sh --import <Projekt-ID>`**: einmaliger `compose run --rm` des Dienstes `import063`. Er nutzt das Image von `renderer046film` und bindet den Filmordner nur lesend ein.
+  - Der Dienst prüft den Film gegen seine Receipt: SHA-256, Größe, Bildanzahl und `publicationAuthorized: false`. Dazu prüft er mit ffprobe H.264 1920×1080 bei 30/1 plus AAC und eine Länge von 1 bis 12 Minuten.
+  - Er kopiert die Datei gestreamt nach `.private-046/media/rendered/jobs/<id>.mp4`.
+  - In einer Transaktion legt er dann an: Artefakt (`unreviewed`), Video (`rendered`, unveröffentlicht) und einen bereits erledigten Auftrag mit eigenem Manifest `private_film_import_063`. Kein Queue-Worker greift diesen Auftrag je an.
+  - Ein zweiter Lauf mit demselben Film und Projekt ändert nichts.
+- Die Variante wählt `BDA_FILM_063_VARIANT` (Standard `v2g`).
+- `db`, `web`, `cloudflared` und die Worker werden nicht neu gestartet. Damit der Player den neuen Videotyp zeigt, muss `web` einmal mit dem neuen Stand gebaut werden, wie bei 047.
+- Keine Veröffentlichung, kein öffentlicher Link.
+
+## Regel: letzte 3 Sekunden fremder Clips gesperrt (DEC-075)
+
+- Der v2g-Shotplan [`hurricanes-9min-v2g-shots.json`](hurricanes-9min-v2g-shots.json) enthält `tailGuard: 3`. Kein Shot darf samt seiner ausgehenden Blende in die letzten 3 s seines Clips reichen, denn dort kann ein fremdes Logo stehen. Ausgenommen sind die eigenen Brand-Clips.
+- `build-scene-063.mjs` bricht mit `063 SCENE NO-GO: sources too short (last 3 s of each clip excluded)` ab, wenn ein Shot dagegen verstößt. Der Test `check-film-063-scene.test.mjs` prüft dieselbe Regel.
+- Änderungen gegenüber V2: GPM statt CIRA in Kapitel 1, El-Niño-Karten getauscht in Kapitel 4, Perpetual Ocean 2 statt NOAA-Wellen am Ende von Kapitel 2.
+- Sobald die gemessene Kore-Sprachspur vorliegt, wird der Plan damit erneut gebaut und bei Bedarf nachjustiert.

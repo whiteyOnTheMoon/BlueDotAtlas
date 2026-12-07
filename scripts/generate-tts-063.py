@@ -270,7 +270,7 @@ def generate(out_dir: Path) -> dict:
         "meanWordsPerSecond": round(words_total / speech_seconds, 2),
         **plan, "ownerAuditoryReviewRequired": True,
     }
-    if VARIANT == "v2":
+    if VARIANT in ("v2", "v2g"):  # v2g: same music bed under the Gemini voice
         # DEC-071: own synthesized music bed of exactly the film length (no third-party material).
         spec = importlib.util.spec_from_file_location("music063", ROOT / "scripts/generate-music-063.py")
         music = importlib.util.module_from_spec(spec)
