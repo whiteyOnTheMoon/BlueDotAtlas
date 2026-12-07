@@ -53,7 +53,7 @@ Die Datei liegt im git- und docker-ignorierten `.private-046/`. Wegen ihres Name
 
 - Gesendet wird nur der öffentliche Sprechtext aus Skript V2, mit einer Stilanweisung („warm, engaging documentary narrator …“, änderbar über `BDA_GEMINI_STYLE`).
 - **Vor jeder Veröffentlichung** prüfen wir die Nutzungsbedingungen von Google für erzeugte Stimmen und halten das Ergebnis im Decision-Log fest.
-- Das API-Format ist im Wandel (neue Modellnamen, Feldnamen). Das Modell lässt sich über `BDA_GEMINI_TTS_MODEL` umstellen. Kommt keine Audiodaten zurück, bricht der Abruf mit einer klaren Meldung ab, ohne Kosten für Wiederholungen.
+- Das API-Format ist im Wandel (neue Modellnamen, Feldnamen). Das Modell lässt sich über `BDA_GEMINI_TTS_MODEL` umstellen. Kommen keine Audiodaten zurück, wird die Anfrage wiederholt und dann umformuliert (siehe [Antworten ohne Ton](#antworten-ohne-ton-finishreason-other-07122026)).
 - **Nachweis ohne echten Key:** Ein simulierter Gemini-Server im Test (`check-film-063.test.mjs`) prüft Abruf, Zwischenspeicher, Anfragelimit, Export und dass der Key nie ausgegeben wird. In der Sandbox wurde zusätzlich eine komplette `v2g`-Sprachspur aus dem Zwischenspeicher gebaut.
 
 ## Antworten ohne Ton (finishReason OTHER, 07.12.2026)
