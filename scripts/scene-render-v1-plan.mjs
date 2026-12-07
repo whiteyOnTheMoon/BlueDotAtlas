@@ -149,7 +149,11 @@ export function infographicSvg(shot, dataRefs, frame) {
 
 /** Blend expression for an N-frame transition between A (outgoing) and B (incoming). */
 export function blendExpr(type, n) {
-  const k = `((N+1)/${n})`;
+  // Frame index from the timestamp (inputs are setpts=PTS-STARTPTS), NOT from N:
+  // FFmpeg 6.1's blend counts N from 1, which pushed the last frame to k = (n+1)/n
+  // and wrapped 8-bit values (one garbage frame per transition, 063 review 2).
+  // Clamped to [0, 1] so no FFmpeg build can overshoot.
+  const k = `clip((round(T*${FPS})+1)/${n},0,1)`;
   if (type === 'crossfade') return `A*(1-${k})+B*${k}`;
   const black = type === 'dip_to_white' ? 255 : 0;
   // First half fades A to black/white, second half fades B in from it.

@@ -17,7 +17,7 @@ Der Renderer erzeugt einen Film direkt aus einem gültigen [Szenendokument V1](.
      - Sichtbar nur in ihrem Frame-Fenster.
 3. **Exakte Teile**, die den Film lückenlos genau einmal abdecken:
    - **Body:** Shot ohne seinen Übergangsanfang.
-   - **Blend:** Tail des vorigen Shots plus Anfang des nächsten Shots. Der `crossfade` ist linear; `dip_to_black` bzw. `dip_to_white` blendet in der ersten Hälfte aus und in der zweiten Hälfte ein. Gerechnet wird in RGB (`gbrp`), damit Schwarz wirklich schwarz bleibt.
+   - **Blend:** Tail des vorigen Shots plus Anfang des nächsten Shots. Der `crossfade` ist linear; `dip_to_black` bzw. `dip_to_white` blendet in der ersten Hälfte aus und in der zweiten Hälfte ein. Gerechnet wird in RGB (`gbrp`), damit Schwarz wirklich schwarz bleibt. Die Position im Übergang wird aus dem Zeitstempel berechnet (`round(T*30)`) und auf 0–1 begrenzt. Der Frame-Zähler `N` wird bewusst nicht verwendet: FFmpeg 6.1 zählt ihn ab 1, dadurch lag der letzte Übergangsframe bei 108 % und die 8-Bit-Farbwerte liefen über – ein sichtbarer Störframe pro Übergang (gefunden im V2-Hurrikanfilm, 07.12.2026; Renderer-Version `scene-v1.2-blend-index`, alte Blend-Teile werden nicht wiederverwendet).
 4. **Zusammenfügen per Copy-Concat** mit exakten Zeitstempeln (`JOIN_TIMESTAMPS046`, sicher für FFmpeg 5.1). Das Ausgabeprofil verzichtet bewusst auf B-Frames (`-bf 0`), weil PTS = DTS = Framenummer gilt.
 5. **Ein Tonmix:** Sprachspur (0,78) plus Ton des Brand-Intros, im letzten 9-Frame-Teil des Intros ausgeblendet, `amix normalize=0`, AAC 48 kHz Stereo. Das Musikbett folgt später.
 6. **Prüfungen:**
