@@ -191,3 +191,11 @@ test('063 v2g: tailGuard keeps every shot out of the last 3 s of its clip; brand
   // Brand clips are ours: never shortened by the guard.
   assert.ok((await sourceFit(v2doc, 3)).filter((f) => f.asset.startsWith('brand-')).every((f) => f.ok));
 });
+
+test('063 v2g: the narration step also writes the music bed the v2g film requires', async () => {
+  const { VARIANTS_063 } = await import('./render-film-063.mjs');
+  assert.equal(VARIANTS_063.v2g.music, true);
+  assert.equal(VARIANTS_063.v2g.shots, 'docs/film/hurricanes-9min-v2g-shots.json');
+  const tts = readFileSync(new URL('./generate-tts-063.py', import.meta.url), 'utf8');
+  assert.match(tts, /if VARIANT in \("v2", "v2g"\):.*\n.*music bed/);
+});
