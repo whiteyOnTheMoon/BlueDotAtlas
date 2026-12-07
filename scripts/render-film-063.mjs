@@ -20,7 +20,7 @@ export const VARIANTS_063 = Object.freeze({
   v1: { scene: 'docs/film/hurricanes-9min.scene.json', timing: 'docs/film/hurricanes-9min.narration-timing.json', shots: 'docs/film/hurricanes-9min-shots.json', grade: false, music: false },
   v2: { scene: 'docs/film/hurricanes-9min-v2.scene.json', timing: 'docs/film/hurricanes-9min-v2.narration-timing.json', shots: 'docs/film/hurricanes-9min-v2-shots.json', grade: true, music: true },
   // Gemini voice: its timing/scene are committed once the measured Gemini narration exists (lengths differ from Kokoro).
-  v2g: { scene: 'docs/film/hurricanes-9min-v2g.scene.json', timing: 'docs/film/hurricanes-9min-v2g.narration-timing.json', shots: 'docs/film/hurricanes-9min-v2-shots.json', grade: true, music: true },
+  v2g: { scene: 'docs/film/hurricanes-9min-v2g.scene.json', timing: 'docs/film/hurricanes-9min-v2g.narration-timing.json', shots: 'docs/film/hurricanes-9min-v2g-shots.json', grade: true, music: true },
 });
 export function variant063(name = process.env.BDA_FILM_063_VARIANT ?? 'v1') {
   assert.ok(VARIANTS_063[name], 'unknown variant ' + name);

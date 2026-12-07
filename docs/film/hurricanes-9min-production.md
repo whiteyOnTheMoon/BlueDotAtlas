@@ -106,3 +106,10 @@ Ein fertig gerenderter Film (`run-film-063.sh --film`) liegt nur als Datei in `.
 - Die Variante wählt `BDA_FILM_063_VARIANT` (Standard `v2g`).
 - `db`, `web`, `cloudflared` und die Worker werden nicht neu gestartet. Damit der Player den neuen Videotyp zeigt, muss `web` einmal mit dem neuen Stand gebaut werden, wie bei 047.
 - Keine Veröffentlichung, kein öffentlicher Link.
+
+## Regel: letzte 3 Sekunden fremder Clips gesperrt (DEC-075)
+
+- Der v2g-Shotplan [`hurricanes-9min-v2g-shots.json`](hurricanes-9min-v2g-shots.json) enthält `tailGuard: 3`. Kein Shot darf samt seiner ausgehenden Blende in die letzten 3 s seines Clips reichen, denn dort kann ein fremdes Logo stehen. Ausgenommen sind die eigenen Brand-Clips.
+- `build-scene-063.mjs` bricht mit `063 SCENE NO-GO: sources too short (last 3 s of each clip excluded)` ab, wenn ein Shot dagegen verstößt. Der Test `check-film-063-scene.test.mjs` prüft dieselbe Regel.
+- Änderungen gegenüber V2: GPM statt CIRA in Kapitel 1, El-Niño-Karten getauscht in Kapitel 4, Perpetual Ocean 2 statt NOAA-Wellen am Ende von Kapitel 2.
+- Sobald die gemessene Kore-Sprachspur vorliegt, wird der Plan damit erneut gebaut und bei Bedarf nachjustiert.

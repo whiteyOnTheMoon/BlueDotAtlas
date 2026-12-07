@@ -25,6 +25,12 @@ export const SOURCE_SECONDS = Object.freeze({
 });
 /** Assets whose opening needs no skipping under `minIn` (checked on the contact sheet: no title card). */
 export const EARLY_OK = Object.freeze(new Set(['V2-VID-CIRA-POLO-RI']));
+/**
+ * Owner rule (07.12.2026): the last seconds of an external clip may carry a foreign
+ * logo/end card, so they are never used. Shot plans opt in with `tailGuard`
+ * (seconds); brand clips are ours and exempt.
+ */
+export const TAIL_GUARD_S = 3;
 /** Earliest usable second per source (manifest `usable_from_s`, e.g. K1 CIRA opening). */
 export const USABLE_FROM = Object.freeze({ 'F063-K1-SVS5131-IAN': 5 });
 
@@ -180,11 +186,16 @@ export function buildScene063(plan, timing) {
       ...(r.pin_policy ? {} : { sha256: r.technical.sha256 }), credit: r.credits.slice(0, 200), sourceIds: [`nasa-svs-${n}`],
     };
   });
+  const rework = plan.variant === 'v2' || plan.variant === 'v2g';
+  const titles = {
+    v2: 'Hurricanes: Powered by the Ocean (reworked film V2, private test)',
+    v2g: 'Hurricanes: Powered by the Ocean (film V2, Gemini voice, private test)',
+  };
   return {
-    schemaVersion: 1, id: plan.variant === 'v2' ? 'hurricanes-9min-v2' : 'hurricanes-9min-v1',
-    title: plan.variant === 'v2' ? 'Hurricanes: Powered by the Ocean (reworked film V2, private test)' : 'Hurricanes: Powered by the Ocean (9-minute film, private test)',
+    schemaVersion: 1, id: rework ? `hurricanes-9min-${plan.variant}` : 'hurricanes-9min-v1',
+    title: titles[plan.variant] ?? 'Hurricanes: Powered by the Ocean (9-minute film, private test)',
     language: 'en', fps: 30, width: 1920, height: 1080, durationFrames: timing.durationFrames,
-    sources: [...v2.sources, ...EXTRA_SOURCES, ...(plan.variant === 'v2' ? V2_SOURCES : [])], assets, dataRefs: [...v2.dataRefs, ...EXTRA_DATA], scenes,
+    sources: [...v2.sources, ...EXTRA_SOURCES, ...(rework ? V2_SOURCES : [])], assets, dataRefs: [...v2.dataRefs, ...EXTRA_DATA], scenes,
     publicationAuthorized: false,
   };
 }
@@ -201,13 +212,17 @@ export async function segmentOverlaps(doc) {
   return out;
 }
 
-/** Every shot fits its private source: in-point + duration + outgoing blend. */
-export async function sourceFit(doc) {
+/**
+ * Every shot fits its private source: in-point + duration + outgoing blend, and
+ * (with `tailGuard`) never reaches into the last `tailGuard` seconds of a foreign clip.
+ */
+export async function sourceFit(doc, tailGuard = 0) {
   const { timeline } = await import('./scene-render-v1-plan.mjs');
   return timeline(doc).filter((s) => s.assetIds.length).map((s) => {
     const id = s.assetIds[0];
     const needs = s.kind === 'brand_intro' ? s.frames : (s.assetInFrame ?? 0) + s.renderFrames;
-    return { id: s.id, asset: id, needSeconds: needs / 30, haveSeconds: SOURCE_SECONDS[id], ok: needs / 30 <= SOURCE_SECONDS[id] + 1e-3 };
+    const have = SOURCE_SECONDS[id] - (id.startsWith('brand-') ? 0 : tailGuard);
+    return { id: s.id, asset: id, needSeconds: needs / 30, haveSeconds: have, ok: needs / 30 <= have + 1e-3 };
   });
 }
 
@@ -216,13 +231,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     assert.ok([4, 5].includes(process.argv.length), 'usage: build-scene-063.mjs TIMING.json OUT.scene.json [SHOTS.json]');
     const timing = JSON.parse(readFileSync(process.argv[2], 'utf8'));
     const shotsFile = process.argv[4] ? resolve(process.argv[4]) : `${repo}docs/film/hurricanes-9min-shots.json`;
-    const doc = buildScene063(JSON.parse(readFileSync(shotsFile, 'utf8')), timing);
+    const plan = JSON.parse(readFileSync(shotsFile, 'utf8'));
+    const doc = buildScene063(plan, timing);
     const { validateSceneDocument } = await import('../packages/core/dist/scene-schema/v1.js');
     const v = validateSceneDocument(doc);
     assert.ok(v.ok, v.ok ? '' : v.errors.slice(0, 8).join('\n'));
-    const bad = (await sourceFit(doc)).filter((f) => !f.ok);
-    assert.equal(bad.length, 0, 'sources too short: ' + bad.map((b) => `${b.id} ${b.asset} needs ${b.needSeconds.toFixed(2)} s of ${b.haveSeconds}`).join('; '));
-    if (doc.id === 'hurricanes-9min-v2') {
+    const bad = (await sourceFit(doc, plan.tailGuard ?? 0)).filter((f) => !f.ok);
+    assert.equal(bad.length, 0, `sources too short${plan.tailGuard ? ` (last ${plan.tailGuard} s of each clip excluded)` : ''}: ` + bad.map((b) => `${b.id} ${b.asset} needs ${b.needSeconds.toFixed(2)} s of ${b.haveSeconds}`).join('; '));
+    if (doc.id.startsWith('hurricanes-9min-v2')) {
       const overlaps = await segmentOverlaps(doc);
       assert.equal(overlaps.length, 0, 'source segments used twice: ' + overlaps.join('; '));
     }

@@ -169,3 +169,25 @@ test('063 V1 + V2: bottom-left text boxes never overlap in time, no clip with bu
   }
   assert.ok(!v2doc.scenes.some((s) => s.shots.some((x) => x.assetIds.includes('F063-K17-SVS5394-GULFDIVE'))), 'K17 carries burned-in stats');
 });
+
+// ---- Owner rule 07.12.2026: never the last 3 s of a foreign clip (logo / end card) ----
+test('063 v2g: tailGuard keeps every shot out of the last 3 s of its clip; brand clips exempt', async () => {
+  const { TAIL_GUARD_S, sourceFit, segmentOverlaps } = await import('./build-scene-063.mjs');
+  const plan = read('../docs/film/hurricanes-9min-v2g-shots.json');
+  assert.equal(plan.variant, 'v2g');
+  assert.equal(plan.tailGuard, TAIL_GUARD_S);
+  assert.equal(TAIL_GUARD_S, 3);
+  // Until the measured Kore timing is committed, the V2 timing is the stand-in; the
+  // builder CLI enforces the same rule again on the real v2g timing.
+  const g = buildScene063(plan, v2timing);
+  assert.equal(g.id, 'hurricanes-9min-v2g');
+  for (const f of await sourceFit(g, plan.tailGuard)) assert.ok(f.ok, `${f.id} ${f.asset} reaches into the last 3 s: needs ${f.needSeconds.toFixed(2)} s of ${f.haveSeconds.toFixed(2)}`);
+  assert.deepEqual(await segmentOverlaps(g), []);
+  const shots = g.scenes.flatMap((s) => s.shots);
+  assert.ok(!shots.some((s) => s.assetIds.includes('V2-VID-CIRA-POLO-RI')), 'CIRA (7.6 s) cannot fit its sentence under tailGuard');
+  for (const s of shots.filter((x) => x.assetIds.length && !x.kind.startsWith('brand_'))) assert.ok(s.assetInFrame >= 90, `${s.id} starts before 3 s`);
+  // The rule really bites: the already rendered V2 film used the last 3 s three times.
+  assert.equal((await sourceFit(v2doc, 3)).filter((f) => !f.ok).length, 3);
+  // Brand clips are ours: never shortened by the guard.
+  assert.ok((await sourceFit(v2doc, 3)).filter((f) => f.asset.startsWith('brand-')).every((f) => f.ok));
+});
