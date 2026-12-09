@@ -8,7 +8,7 @@ const valid = (mode = 'base') => {
     networks: { edge: {}, private_db: { internal: true } },
     services: {
       db: { networks: { private_db: {} }, mem_limit: 512 * 1024 ** 2,
-        cpus: 0.25, volumes: [{ type: 'volume', target: '/var/lib/postgresql/data' }] },
+        cpus: 0.25, volumes: [{ type: 'bind', source: '/home/ap/www/blueDotAtlas/.data/pgdata', target: '/var/lib/postgresql/data' }] },
       web: { networks: { edge: {}, private_db: {} }, mem_limit: 384 * 1024 ** 2,
         cpus: 0.25, read_only: true, cap_drop: ['ALL'],
         depends_on: { db: { condition: 'service_healthy' } } },
@@ -77,4 +77,12 @@ test('tunnel file secret must be accessible only under a reviewed nonroot UID:GI
 
 test('tunnel service cannot be implicitly enabled in plain base', () => {
   assert.ok(reviewCompose(valid('tunnel'), 'base').length >= 1);
+});
+
+test('DB data must stay in the project-local ./.data/pgdata bind mount (DEC-077)', () => {
+  const x = valid('base');
+  x.services.db.volumes = [{ type: 'volume', source: 'bda_pgdata', target: '/var/lib/postgresql/data' }];
+  assert.ok(reviewCompose(x, 'base').some(error => error.includes('.data/pgdata')));
+  x.services.db.volumes = [{ type: 'bind', source: '/srv/elsewhere', target: '/var/lib/postgresql/data' }];
+  assert.ok(reviewCompose(x, 'base').some(error => error.includes('.data/pgdata')));
 });

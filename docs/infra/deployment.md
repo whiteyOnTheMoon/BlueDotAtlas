@@ -173,3 +173,21 @@ Der Betreiber hat per Smartphone auf **`check-host.net` → `TCP port`** eine IP
 **Abnahmeentscheidung DEC-043:** Der Betreiber hat nach erfolgreichem echten Live-HTTPS-, Web-/Connector-Recovery-, lokalem Docker-Isolations- und externem TCP-5432-Negativtest das **Roadmap-029-Ergebnis für die öffentliche, absichtlich noch nicht-adminfähige Web/DB/Tunnel-Vorschau** und den **Merge von PR #194 bei grüner finaler CI** ausdrücklich genehmigt. Worker- und Rendererprofile bleiben aus; ein vollständiger Studio-/Admin-Produktiv-Go wurde **nicht** erteilt. Diese dokumentierte Scopegrenze ersetzt keinen späteren Admin-/Secret-/Restore-Betriebsreview.
 
 Verbindlich: [Roadmap](../project/master-roadmap-v01-text.md), [Arbeitsvereinbarung](../project/working-agreement.md), [VPS-Audit](vps-audit.md), [Admin-Auth](../development/admin-auth.md), [Worker](../development/worker-queue.md), [Storage](../development/storage.md), [Kosten](../operations/budget-policy.md), [Rechte](../legal/rights-matrix.md).
+
+## Neuer VPS – Einrichtung mit `scripts/setup-vps.sh` (DEC-077, 09.12.2026)
+
+Der Altserver ist nicht mehr erreichbar. Auf dem neuen VPS wird BlueDotAtlas frisch eingerichtet; **alles** des Projekts liegt in `~/www/blueDotAtlas`.
+
+1. **Cloudflare:** neuen Tunnel `bluedotatlas` anlegen, Route `studio.ap-pixels.com` → HTTP `web:3000`. Den bestehenden `studio`-DNS-Eintrag auf `<neue-Tunnel-ID>.cfargotunnel.com` umstellen (Cloudflare überschreibt vorhandene Einträge nicht). Alten BlueDotAtlas-Tunnel löschen, damit ein noch laufender Altserver keine Anfragen mehr erhält.
+2. **Server (als `ap`):**
+
+   ```bash
+   git clone https://github.com/whiteyOnTheMoon/BlueDotAtlas.git ~/www/blueDotAtlas
+   (cd "$HOME/www/blueDotAtlas" || exit 1; bash scripts/setup-vps.sh)
+   ```
+
+Das Skript prüft Benutzer, Ordner, Remote, Branch `main` und sauberen Git-Stand; legt einmalig `.env.bda.db`, `.env.bda.web` (zufälliges DB-Passwort, **kein** Admin) und `.env.bda.tunnel.token` (verdeckte Eingabe) mit `0600` an; schreibt die nicht geheimen Compose-Einstellungen nach `.env` (`COMPOSE_FILE=compose.yml:compose.cloudflare.yml`, `COMPOSE_PROFILES=future-tunnel`, Pfade, UID/GID, gepinntes `cloudflare/cloudflared:2026.11.1`); legt `.data/pgdata` an; baut `web` und `migrate`; startet `db` und `web` mit Healthcheck, führt die Migration aus und startet `cloudflared`. Bei erneutem Aufruf bleiben vorhandene Dateien und Daten unverändert; nichts wird gelöscht oder überschrieben. Danach genügen im Ordner `docker compose ps`, `docker compose logs web` usw.
+
+**Datenbank im Projektordner:** `compose.yml` bindet `./.data/pgdata` statt des Volumes `bluedotatlas_bda_pgdata` ein. Der Ordner ist in `.gitignore` und `.dockerignore` ausgeschlossen (sonst würde der Docker-Build an den PostgreSQL-Dateien scheitern). Gehört nach dem ersten Start dem PostgreSQL-Benutzer des Containers; nicht von Hand ändern.
+
+**Nicht Teil dieses Schritts:** Admin-Zugang, Renderer (046/063), Medien-Staging, Gemini-Key, Backups. `scripts/verify-live-029.sh` und `scripts/start-public-preview.sh` beziehen sich auf den Altserver (Volume-Name, 029-Branch) und gelten für den neuen VPS nicht. Die Renderer-Skripte prüfen bisher UID 1000; auf dem neuen VPS hat `ap` UID 1001 – das wird im Renderer-Schritt angepasst.

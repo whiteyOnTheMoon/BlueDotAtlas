@@ -64,3 +64,6 @@ assets/pilot/.private-039/
 
 # Python bytecode caches
 __pycache__/
+
+# DEC-077: project-local PostgreSQL data (bind mount) and local compose settings — NEVER commit
+.data/

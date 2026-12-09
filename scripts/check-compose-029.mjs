@@ -60,9 +60,11 @@ export function reviewCompose(config, mode = 'base') {
   if (db.depends_on?.web || db.depends_on?.worker) fail('DB startup must not depend on applications');
   if (web.depends_on?.db?.condition !== 'service_healthy') fail('web must wait for DB health');
   const dbVolumes = db.volumes || [];
-  if (dbVolumes.length !== 1 || dbVolumes[0]?.type !== 'volume'
+  // DEC-077: exactly one bind mount of the project-local ./.data/pgdata folder.
+  if (dbVolumes.length !== 1 || dbVolumes[0]?.type !== 'bind'
+      || !/\/\.data\/pgdata$/.test(dbVolumes[0]?.source || '')
       || dbVolumes[0]?.target !== '/var/lib/postgresql/data') {
-    fail('DB must use one dedicated named volume');
+    fail('DB must use one dedicated project-local ./.data/pgdata bind mount');
   }
   for (const name of ['web', 'db', 'worker', 'migrate', 'cloudflared']) {
     const s = services[name];
