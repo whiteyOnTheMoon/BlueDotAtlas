@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { revokeAdminSession } from '@bluedotatlas/db/auth';
 import { adminCookieName, sameOrigin } from '../../../../lib/admin-auth';
+import { appUrl } from '../../../../lib/app-origin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
     // Server check remains fail-closed. Do not falsely claim DB revocation.
     return NextResponse.json({ error: 'logout_unavailable' }, { status: 503 });
   }
-  const response = NextResponse.redirect(new URL('/admin/login', request.url), 303);
+  const response = NextResponse.redirect(appUrl('/admin/login', request), 303);
   response.cookies.set(cookie, '', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

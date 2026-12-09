@@ -191,3 +191,17 @@ Das Skript prüft Benutzer, Ordner, Remote, Branch `main` und sauberen Git-Stand
 **Datenbank im Projektordner:** `compose.yml` bindet `./.data/pgdata` statt des Volumes `bluedotatlas_bda_pgdata` ein. Der Ordner ist in `.gitignore` und `.dockerignore` ausgeschlossen (sonst würde der Docker-Build an den PostgreSQL-Dateien scheitern). Gehört nach dem ersten Start dem PostgreSQL-Benutzer des Containers; nicht von Hand ändern.
 
 **Nicht Teil dieses Schritts:** Admin-Zugang, Renderer (046/063), Medien-Staging, Gemini-Key, Backups. `scripts/verify-live-029.sh` und `scripts/start-public-preview.sh` beziehen sich auf den Altserver (Volume-Name, 029-Branch) und gelten für den neuen VPS nicht. Die Renderer-Skripte prüfen bisher UID 1000; auf dem neuen VPS hat `ap` UID 1001 – das wird im Renderer-Schritt angepasst.
+
+## Admin anlegen und Auth-Weiterleitungen hinter dem Tunnel (DEC-078, 09.12.2026)
+
+**Fehler:** Hinter dem Cloudflare-Tunnel sieht der Next.js-Standalone-Server nur seine interne Adresse (`0.0.0.0:3000`, HTTP). Login, Logout und die Weiterleitung anonymer `/admin`-Aufrufe bauten ihre absoluten `Location`-Adressen aus `request.url` und schickten den Browser dadurch an eine unerreichbare Adresse.
+
+**Behebung:** `apps/web/src/lib/app-origin.ts` liest die serverseitige `APP_ORIGIN` (nur reine `http(s)`-Origin ohne Pfad/Zugangsdaten); `proxy.ts`, `/api/auth/login` und `/api/auth/logout` bauen ihre Weiterleitungen daraus. Fehlt `APP_ORIGIN`, bleibt das bisherige Verhalten (lokale Entwicklung, CI). Ist `APP_ORIGIN` gesetzt, muss der Browser-`Origin` aller geschützten Formular-/API-Mutationen **exakt** dieser Origin entsprechen; der `Host`-Header wird dann nicht herangezogen. Im Produktionsmodus bleibt HTTPS Pflicht (Ausnahme nur Loopback). Die CI `compose-029` prüft im Produktions-Container mit internem `Host: web:3000`, dass `/admin` auf `APP_ORIGIN/admin/login` weiterleitet, ein Login-POST mit passender Origin nicht mit 403 abgelehnt wird und eine fremde Origin weiterhin 403 erhält.
+
+**Admin anlegen:**
+
+```bash
+(cd "$HOME/www/blueDotAtlas" || exit 1; bash scripts/setup-admin.sh)
+```
+
+Das Skript fragt E-Mail und Passwort (12–256 Zeichen, verdeckt, doppelt) ab, berechnet den scrypt-Hash im vorhandenen `bluedotatlas-migrate`-Image (Passwort nur über stdin, nie als Argument oder Datei), schreibt `BDA_ADMIN_EMAIL` und `BDA_ADMIN_PASSWORD_HASH` (in einfachen Anführungszeichen, damit Compose die `$` nicht ersetzt) in `.env.bda.web` (0600) und erstellt **nur** den `web`-Container neu. Ein vorhandener Admin wird nur nach Rückfrage ersetzt. Datenbank, Tunnel und andere Projekte bleiben unberührt.

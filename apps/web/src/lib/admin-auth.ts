@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { hasAdminSession } from '@bluedotatlas/db/auth';
 import type { NextRequest } from 'next/server';
+import { configuredAppOrigin } from './app-origin';
 
 /** Production requires HTTPS to receive __Host- cookie; no insecure fallback. */
 export function adminCookieName() {
@@ -20,6 +21,19 @@ export async function signedInAdmin() {
 /** Never trust forwarding headers or unverified cross-origin form submissions. */
 export function sameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin');
+  // With a configured public APP_ORIGIN, the browser Origin must match it exactly.
+  // The Host header behind the tunnel is not needed (and not trusted) then.
+  const appOrigin = configuredAppOrigin();
+  if (appOrigin) {
+    if (origin !== appOrigin) return false;
+    const url = new URL(appOrigin);
+    return (
+      url.protocol === 'https:' ||
+      process.env.NODE_ENV !== 'production' ||
+      url.hostname === '127.0.0.1' ||
+      url.hostname === 'localhost'
+    );
+  }
   const host = request.headers.get('host');
   if (!origin || !host) return false;
   try {

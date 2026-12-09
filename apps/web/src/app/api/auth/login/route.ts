@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { loginAdmin, ADMIN_SESSION_SECONDS } from '@bluedotatlas/db/auth';
 import { adminCookieName, sameOrigin } from '../../../../lib/admin-auth';
+import { appUrl } from '../../../../lib/app-origin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,11 +43,11 @@ export async function POST(request: NextRequest) {
     );
   }
   if (!authenticated) {
-    const denied = NextResponse.redirect(new URL('/admin/login?error=invalid', request.url), 303);
+    const denied = NextResponse.redirect(appUrl('/admin/login?error=invalid', request), 303);
     denied.headers.set('Cache-Control', 'no-store');
     return denied;
   }
-  const response = NextResponse.redirect(new URL('/admin', request.url), 303);
+  const response = NextResponse.redirect(appUrl('/admin', request), 303);
   response.cookies.set(adminCookieName(), authenticated.token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

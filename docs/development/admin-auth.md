@@ -34,6 +34,10 @@ unset BDA_PASSWORD
 
 Eine **wegwerfbare** PostgreSQL-Service-DB `localhost/bda_test` und nur synthetische Admin-Testzugangsdaten. Prüfung: `0002`-Migration neu und erneut, Hash/Lockout, DB-Expiry/Revocation, falscher Cookie, CSRF-Cross-Origin, echtes Browser-Login mit Screenshots (Desktop/Mobil), Logout und bestehende 022–024-Regressionen; `pnpm --frozen-lockfile` und Drizzle-Kit-Drift. **Keine** echte Betreiberadresse, kein Passwort und kein Auth-Token wird eingecheckt.
 
+## Betrieb hinter dem Tunnel (DEC-078)
+
+Weiterleitungen und Origin-Prüfung verwenden die serverseitige `APP_ORIGIN` (siehe [Deployment, DEC-078](../infra/deployment.md#admin-anlegen-und-auth-weiterleitungen-hinter-dem-tunnel-dec-078-09122026)). Admin auf dem VPS anlegen: `scripts/setup-admin.sh`.
+
 ## Offene Produktionsgates
 
 Noch keine reale Admin-URL, kein TLS-Reverse-Proxy, kein Secret-Manager und kein produktiver DB-Deploy. Aufgaben 029–030 konfigurieren HTTPS, Secret-Rotation und Zugangsschutz. Aufgabe 034 prüft Restore. M02 ist bis dahin nicht produktiv abgenommen.
