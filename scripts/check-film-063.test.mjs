@@ -181,7 +181,7 @@ s = HTTPServer(('127.0.0.1', 0), H); print(s.server_address[1], flush=True); s.s
 
 test('063 Gemini runner keeps the key private and the network to the fetch only', () => {
   const sh = readFileSync(new URL('./run-gemini-063.sh', import.meta.url), 'utf8');
-  for (const needle of ['.env.gemini', '600:1000', '--env-file "$keyfile"', 'BDA_GEMINI_FETCH=TRUE', 'BDA_GEMINI_MAX_REQUESTS', '--read-only', '--cap-drop ALL']) {
+  for (const needle of ['.env.gemini', '600:$uid', '--env-file "$keyfile"', 'BDA_GEMINI_FETCH=TRUE', 'BDA_GEMINI_MAX_REQUESTS', '--read-only', '--cap-drop ALL', '--user "$uid:$gid"']) {
     assert.ok(sh.includes(needle), needle);
   }
   assert.ok(!/cat "\$keyfile"|echo .*GEMINI_API_KEY|set -x/.test(sh), 'never print the key');
@@ -234,6 +234,61 @@ s = HTTPServer(('127.0.0.1', 0), H); print(s.server_address[1], flush=True); s.s
     assert.ok(!(r.stdout + r.stderr).includes('k-secret-123'));
   } finally {
     srv.kill();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- DEC-079: new server (user `ap` has UID 1001, not 1000) ----
+test('063 runners work for any server UID and start every container as that user', () => {
+  for (const f of ['run-film-063.sh', 'run-gemini-063.sh', 'run-film-063-candidates.sh', 'run-import-063.sh', 'restore-film-063.sh']) {
+    const sh = readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+    assert.ok(!/\b1000\b/.test(sh), f + ' still hard-codes UID 1000');
+    assert.ok(/uid="\$\(id -u\)"/.test(sh), f + ' must read the real UID');
+    const runs = sh.match(/docker run\b[^\n]*/g) ?? [];
+    for (const r of runs) assert.ok(r.includes('--user "$uid:$gid"') || r.includes('"${common[@]}"'), `${f}: container not started as the server user: ${r.slice(0, 80)}`);
+  }
+  const compose = readFileSync(new URL('../compose.render-046.yml', import.meta.url), 'utf8');
+  assert.ok(compose.includes('user: "${BDA_MEDIA_UID:-1000}:${BDA_MEDIA_GID:-1000}"'));
+});
+
+test('063 restore plan: pinned official sources for the v2g film, brand from Git, no CIRA', async () => {
+  const { basePlan, BASE_IDS } = await import('./restore-media-063.mjs');
+  const plan = basePlan();
+  assert.deepEqual(plan.map((p) => p.id), [...BASE_IDS]);
+  for (const p of plan) {
+    assert.match(p.sha256, /^[a-f0-9]{64}$/);
+    assert.ok(p.url.startsWith('https://'));
+    assert.ok(!p.file.startsWith('/') && !p.file.includes('..'));
+  }
+  assert.ok(!BASE_IDS.includes('V2-VID-CIRA-POLO-RI'), 'v2g no longer uses CIRA (DEC-075)');
+  const v2g = JSON.parse(readFileSync(new URL('../docs/film/hurricanes-9min-v2g-shots.json', import.meta.url), 'utf8'));
+  const used = new Set(v2g.chapters.flatMap((c) => [...c.shots.map((s) => s.asset), c.breath?.asset]).filter(Boolean));
+  for (const id of used) {
+    assert.ok(id.startsWith('F063-') || BASE_IDS.includes(id) || id.startsWith('brand-'), id + ' would not be restored');
+  }
+  const sh = readFileSync(new URL('./restore-film-063.sh', import.meta.url), 'utf8');
+  for (const needle of ['BDA_FILM_063_RESTORE=TRUE', 'cmp -s', 'P60-VID-003-hd.mp4', '--network none', 'mv -n']) assert.ok(sh.includes(needle), needle);
+});
+
+test('063 restore: a verified file is kept, a wrong download is rejected and leaves nothing behind', async () => {
+  const { restoreBase } = await import('./restore-media-063.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'restore063-'));
+  try {
+    mkdirSync(join(dir, '.private-046', 'stage'), { recursive: true, mode: 0o700 });
+    const body = Buffer.from('fake video bytes');
+    const sha = createHash('sha256').update(body).digest('hex');
+    const plan = [
+      { id: 'A', url: 'https://svs.gsfc.nasa.gov/a.mp4', bytes: body.length, sha256: sha, file: 'pilot/.private-v2/A.mp4' },
+      { id: 'B', url: 'https://svs.gsfc.nasa.gov/b.mp4', bytes: body.length, sha256: 'f'.repeat(64), file: 'pilot/.private-v2/B.mp4' },
+    ];
+    const fetchImpl = async () => new Response(body, { status: 200 });
+    let r = await restoreBase({ root: dir, plan, fetchImpl });
+    assert.deepEqual(r.map((x) => x.status), ['staged', 'failed']);
+    assert.ok(existsSync(join(dir, '.private-046/stage/pilot/.private-v2/A.mp4')));
+    assert.ok(!existsSync(join(dir, '.private-046/stage/pilot/.private-v2/B.mp4')) && !existsSync(join(dir, '.private-046/stage/pilot/.private-v2/B.mp4.part')));
+    r = await restoreBase({ root: dir, plan: [plan[0]], fetchImpl: async () => { throw new Error('must not download again'); } });
+    assert.deepEqual(r.map((x) => x.status), ['kept']);
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

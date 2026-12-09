@@ -113,3 +113,13 @@ Ein fertig gerenderter Film (`run-film-063.sh --film`) liegt nur als Datei in `.
 - `build-scene-063.mjs` bricht mit `063 SCENE NO-GO: sources too short (last 3 s of each clip excluded)` ab, wenn ein Shot dagegen verstößt. Der Test `check-film-063-scene.test.mjs` prüft dieselbe Regel.
 - Änderungen gegenüber V2: GPM statt CIRA in Kapitel 1, El-Niño-Karten getauscht in Kapitel 4, Perpetual Ocean 2 statt NOAA-Wellen am Ende von Kapitel 2.
 - Sobald die gemessene Kore-Sprachspur vorliegt, wird der Plan damit erneut gebaut und bei Bedarf nachjustiert.
+
+## Neuer VPS: Film v2g fortsetzen (DEC-079)
+
+Nach dem Umzug (DEC-077) fehlen auf dem neuen Server alle privaten Dateien. So geht es weiter, jeder Schritt mit Freigabe:
+
+1. `git pull` auf `main`, dann beide privaten Images bauen (`pilotv2tts`, `pilot046ffmpeg`, wie bisher mit `git archive HEAD | docker build …`).
+2. `bash scripts/restore-film-063.sh --check`, danach `BDA_FILM_063_RESTORE=TRUE bash scripts/restore-film-063.sh --restore`. Das Skript legt `.private-046/` an (0700), kopiert die Brand-Clips aus Git, lädt alle Quellen mit festem SHA-256 (rund 1,3 GB) und erzeugt den Helene-Proxy. Nach einem Abbruch setzt derselbe Befehl fort.
+3. Neuen Gemini-Key erzeugen (den alten widerrufen) und selbst in `.private-046/secrets/.env.gemini` eintragen (`GEMINI_API_KEY=…`, Rechte 0600, Ordner `secrets` 0700). Claude öffnet die Datei nie.
+4. `BDA_GEMINI_FETCH=TRUE BDA_GEMINI_VOICE=Kore bash scripts/run-gemini-063.sh --all`. Bei HTTP 429 (Tageslimit) am nächsten Tag nach 09:00 MEZ denselben Befehl wiederholen; er holt nur die fehlenden Sätze.
+5. `--tts` (v2g), Zeitachse an die Cloud-Session; dann Szene, `--film`.

@@ -56,6 +56,8 @@ services:
     profiles: [film-063-import]
     image: bluedotatlas-renderer046film:local
     pull_policy: never
+    # DEC-079: run as the server user that owns .private-046 (any UID).
+    user: "${BDA_MEDIA_UID:-1000}:${BDA_MEDIA_GID:-1000}"
     entrypoint: ["node", "apps/worker/dist/run-import-063.js"]
     env_file:
       - ${BDA_WORKER_ENV_FILE:?Specify existing private BlueDotAtlas worker DB configuration}
