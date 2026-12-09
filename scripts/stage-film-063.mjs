@@ -40,7 +40,7 @@ export function stagePlan(doc) {
   });
 }
 
-function privateDirectory(path) {
+export function privateDirectory(path) {
   const stat = lstatSync(path);
   assert.ok(stat.isDirectory() && !stat.isSymbolicLink(), path + ' must be a directory');
   assert.equal(stat.mode & 0o077, 0, path + ' must be 0700');
@@ -125,7 +125,7 @@ export function approvedPlan(doc) {
 }
 
 /** Streamed SHA-256 (clips can be close to 1 GB). */
-function fileSha(path) {
+export function fileSha(path) {
   const hash = createHash('sha256');
   const buffer = Buffer.alloc(1 << 20);
   const fd = openSync(path, 'r');

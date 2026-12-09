@@ -17,7 +17,8 @@ mode="$1"
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 test "$root" = "$HOME/www/blueDotAtlas"
 cd "$root"
-test "$(id -u)" = 1000
+uid="$(id -u)"; gid="$(id -g)"   # DEC-079: the server user (any UID), never root
+[ "$uid" != 0 ] || { echo "run as your normal user, not root" >&2; exit 1; }
 test "$(git branch --show-current)" = main
 git diff --quiet
 git diff --cached --quiet
@@ -38,7 +39,7 @@ film_name="bluedotatlas-063-film-$run_id"
 no_go() { echo "063 FILM NO-GO: $*" >&2; exit 1; }
 
 if [ ! -d "$stage" ] || [ -L "$private_root" ] || [ -L "$stage" ]; then no_go "project-local stage $stage missing"; fi
-test "$(stat -c '%a:%u' "$private_root")" = "700:1000"
+test "$(stat -c '%a:%u' "$private_root")" = "700:$uid"
 git check-ignore -q "$private_root/stage" || no_go ".private-046 not git-ignored"
 test -z "$(git ls-files -- .private-046)"
 test -d "$stage/film/.private-063" || no_go "063 clips not staged (run-film-063-candidates.sh --stage-approved)"
@@ -64,10 +65,10 @@ echo "063 FILM host: MemAvailable $(mem_mib) MiB (TTS needs $need_tts, film $nee
 preflight() {
   local voice_mount=()
   if [ -d "$voice" ]; then voice_mount=(--mount "type=bind,source=$voice,target=/voice,readonly"); fi
-  docker run --rm --init --pull never --network none \
+  docker run --user "$uid:$gid" --rm --init --pull never --network none \
     --cpus 0.5 --memory 512m --memory-swap 512m --pids-limit 100 \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --tmpfs /tmp:rw,nosuid,size=16m,uid=1000,gid=1000 \
+    --tmpfs /tmp:rw,nosuid,size=16m,uid=$uid,gid=$gid \
     --mount "type=bind,source=$stage,target=/source,readonly" \
     "${voice_mount[@]}" \
     -e BDA_FILM_063_VARIANT="$variant" \
@@ -140,14 +141,14 @@ case "$mode" in
     if [ -n "${BDA_GEMINI_STYLE:-}" ]; then gemini_mount+=(-e BDA_GEMINI_STYLE="$BDA_GEMINI_STYLE"); fi
   fi
   [ -d "$voice" ] || mkdir -m 700 "$voice"
-  test "$(stat -c '%a:%u' "$voice")" = "700:1000"
+  test "$(stat -c '%a:%u' "$voice")" = "700:$uid"
   watch_container "$tts_name"
   echo "063 TTS: variant $variant, sentence by sentence, offline (no network), 800 MiB cap"
-  if timeout --signal=TERM --kill-after=30s 3600s docker run \
+  if timeout --signal=TERM --kill-after=30s 3600s docker run --user "$uid:$gid" \
     --name "$tts_name" --pull never --init --network none \
     --cpus 0.5 --memory 800m --memory-swap 800m --pids-limit 64 \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --tmpfs /tmp:rw,nosuid,exec,size=64m,uid=1000,gid=1000 \
+    --tmpfs /tmp:rw,nosuid,exec,size=64m,uid=$uid,gid=$gid \
     -e BDA_TTS_063_PRIVATE=TRUE -e BDA_TTS_063_VARIANT="$variant" \
     "${gemini_mount[@]}" \
     --mount "type=bind,source=$voice,target=/voice" \
@@ -164,15 +165,15 @@ case "$mode" in
   preflight
   [ "$(mem_mib)" -ge "$need_film" ] || no_go "need >= $need_film MiB MemAvailable immediately before render"
   if [ ! -d "$out" ]; then mkdir -m 700 "$out"; fi
-  test ! -L "$out" && test "$(stat -c '%a:%u' "$out")" = "700:1000"
+  test ! -L "$out" && test "$(stat -c '%a:%u' "$out")" = "700:$uid"
   watch_container "$film_name"
   echo "063 FILM: private ~8.6 min streaming render (Scene-Director V1), offline, 0.5 CPU, 512 MiB; expect about 1.5-2 h"
-  if timeout --signal=TERM --kill-after=30s 21600s docker run \
+  if timeout --signal=TERM --kill-after=30s 21600s docker run --user "$uid:$gid" \
     --name "$film_name" --pull never --init --network none \
     --cpus 0.5 --memory 512m --memory-swap 512m --pids-limit 120 \
     --ulimit fsize=2147483648:2147483648 \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --tmpfs /tmp:rw,nosuid,size=64m,uid=1000,gid=1000 \
+    --tmpfs /tmp:rw,nosuid,size=64m,uid=$uid,gid=$gid \
     -e HOME=/home/node -e BDA_FILM_063_PRIVATE=TRUE -e BDA_FILM_063_VARIANT="$variant" \
     --mount "type=bind,source=$stage,target=/source,readonly" \
     --mount "type=bind,source=$voice,target=/voice,readonly" \
@@ -182,7 +183,7 @@ case "$mode" in
   then rc=0; else rc=$?; fi
   finish "$film_name" "$rc"
   test -f "$out/scene-v1.mp4" && test -f "$out/scene-v1.mp4.receipt.json"
-  docker run --rm --init --pull never --network none --cpus 0.5 --memory 512m --memory-swap 512m --pids-limit 100 \
+  docker run --user "$uid:$gid" --rm --init --pull never --network none --cpus 0.5 --memory 512m --memory-swap 512m --pids-limit 100 \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
     --mount "type=bind,source=$out,target=/review,readonly" --entrypoint /usr/bin/ffprobe "$film_image" \
     -v error -select_streams v:0 -show_entries stream=nb_frames,avg_frame_rate,width,height -of csv=p=0 /review/scene-v1.mp4

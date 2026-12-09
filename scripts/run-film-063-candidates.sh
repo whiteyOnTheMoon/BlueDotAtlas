@@ -17,7 +17,8 @@ mode="$1"
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 test "$root" = "$HOME/www/blueDotAtlas"
 cd "$root"
-test "$(id -u)" = 1000
+uid="$(id -u)"; gid="$(id -g)"   # DEC-079: the server user (any UID), never root
+[ "$uid" != 0 ] || { echo "run as your normal user, not root" >&2; exit 1; }
 test "$(git branch --show-current)" = main
 git diff --quiet
 git diff --cached --quiet
@@ -29,7 +30,7 @@ image="bluedotatlas-private-ffmpeg046:local"
 no_go() { echo "063 CANDIDATES NO-GO: $*" >&2; exit 1; }
 
 if [ ! -d "$stage" ] || [ -L "$private_root" ] || [ -L "$stage" ]; then no_go "project-local stage $stage missing"; fi
-test "$(stat -c '%a:%u' "$private_root")" = "700:1000"
+test "$(stat -c '%a:%u' "$private_root")" = "700:$uid"
 git check-ignore -q "$private_root/stage" || no_go ".private-046 not git-ignored"
 test -z "$(git ls-files -- .private-046)"
 free_gib="$(df -P -BG "$private_root" | awk 'NR==2 {gsub("G", "", $4); print $4}')"
@@ -62,10 +63,10 @@ case "$mode" in
   [ -f "$candidates/pins.json" ] || no_go "run --stage first"
   [ ! -e "$review" ] && [ ! -L "$review" ] || no_go "review folder exists; refuse overwrite"
   mkdir -m 700 "$review"
-  docker run --rm --init --pull never --network none \
+  docker run --user "$uid:$gid" --rm --init --pull never --network none \
     --cpus 0.5 --memory 512m --memory-swap 512m --pids-limit 100 \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --tmpfs /tmp:rw,nosuid,size=64m,uid=1000,gid=1000 \
+    --tmpfs /tmp:rw,nosuid,size=64m,uid=$uid,gid=$gid \
     --mount "type=bind,source=$stage,target=/source,readonly" \
     --mount "type=bind,source=$review,target=/review" \
     --workdir /app --entrypoint /usr/local/bin/node "$image" \

@@ -19,7 +19,8 @@ project="$2"
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 test "$root" = "$HOME/www/blueDotAtlas"
 cd "$root"
-test "$(id -u)" = 1000
+uid="$(id -u)"; gid="$(id -g)"   # DEC-079: the server user (any UID), never root
+[ "$uid" != 0 ] || { echo "run as your normal user, not root" >&2; exit 1; }
 test "$(git branch --show-current)" = main
 git diff --quiet
 no_go() { echo "063 IMPORT NO-GO: $*" >&2; exit 1; }
@@ -49,7 +50,7 @@ IFS=',' read -r -a list <<<"$files"
 for f in "${list[@]}"; do compose+=(-f "$f"); done
 case ",$files," in *"/compose.render-046.yml,"*) ;; *) compose+=(-f "$root/compose.render-046.yml") ;; esac
 compose+=(--profile film-063-import)
-export BDA_046_MEDIA_HOST="$media" BDA_FILM_063_IMPORT_DIR="$film" BDA_PILOT_046_GIT_SHA="$expected"
+export BDA_MEDIA_UID="$uid" BDA_MEDIA_GID="$gid" BDA_046_MEDIA_HOST="$media" BDA_FILM_063_IMPORT_DIR="$film" BDA_PILOT_046_GIT_SHA="$expected"
 "${compose[@]}" config --quiet || no_go "compose configuration incomplete (export the same BDA_*_ENV_FILE variables as for renderer046film)"
 echo "063 IMPORT: variant $variant, $((size / 1048576)) MiB, project $project"
 
