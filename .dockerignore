@@ -32,3 +32,7 @@ bda-*.sha256
 
 # 046 private pilot media/renders inside the project folder: NEVER commit or bake into images
 **/.private-046
+
+# DEC-077: project-local PostgreSQL data must never enter the build context
+.data
+**/.data

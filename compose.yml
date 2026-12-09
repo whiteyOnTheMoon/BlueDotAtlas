@@ -17,7 +17,11 @@ services:
       retries: 6
       start_period: 30s
     volumes:
-      - bda_pgdata:/var/lib/postgresql/data
+      # DEC-077: database lives INSIDE the project folder (./.data/pgdata),
+      # Git- and Docker-build-ignored; one folder holds everything of the project.
+      - type: bind
+        source: ./.data/pgdata
+        target: /var/lib/postgresql/data
     networks:
       - private_db
   web:
@@ -97,6 +101,3 @@ networks:
     driver: bridge
   private_db:
     internal: true
-volumes:
-  bda_pgdata:
-    # Compose creates this dedicated volume under the permanent bluedotatlas project.
