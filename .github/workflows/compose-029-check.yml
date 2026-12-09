@@ -9,6 +9,11 @@ on:
       - 'deploy/**'
       - 'scripts/start-public-preview.sh'
       - 'scripts/setup-vps.sh'
+      - 'scripts/setup-admin.sh'
+      - 'apps/web/src/proxy.ts'
+      - 'apps/web/src/lib/app-origin.ts'
+      - 'apps/web/src/lib/admin-auth.ts'
+      - 'apps/web/src/app/api/auth/**'
       - 'scripts/verify-live-029*'
       - 'scripts/verify-web-recovery-029.sh'
       - 'scripts/check-web-recovery-029.mjs'
@@ -51,6 +56,7 @@ jobs:
           bash -n scripts/audit-deploy-029.sh
           bash -n scripts/start-public-preview.sh
           bash -n scripts/setup-vps.sh
+          bash -n scripts/setup-admin.sh
           bash -n scripts/verify-live-029.sh
           bash -n scripts/verify-web-recovery-029.sh
           node scripts/check-web-recovery-029.mjs
@@ -94,6 +100,20 @@ jobs:
             exit 1
           fi
           node scripts/check-secrets-030-http.mjs http://127.0.0.1:18029/
+          # DEC-078: behind a proxy/tunnel the container sees an internal Host. Redirects must
+          # still point to APP_ORIGIN, and same-origin form posts must not be rejected.
+          loc="$(curl -s -o /dev/null -w '%{redirect_url}' -H 'Host: web:3000' http://127.0.0.1:18029/admin)"
+          echo "anonymous /admin redirect -> $loc"
+          test "$loc" = 'http://127.0.0.1:18029/admin/login'
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Host: web:3000' -H 'Origin: http://127.0.0.1:18029' \
+            -H 'content-type: application/x-www-form-urlencoded' --data 'email=nobody%40example.invalid&password=not-a-real-password' \
+            http://127.0.0.1:18029/api/auth/login)"
+          echo "same-origin login POST behind internal Host -> $code"
+          test "$code" != 403
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://other.invalid' \
+            -H 'content-type: application/x-www-form-urlencoded' --data 'email=a%40b.invalid&password=x' \
+            http://127.0.0.1:18029/api/auth/login)"
+          test "$code" = 403
       - name: Diagnose synthetic CI containers after failure
         if: failure()
         env:

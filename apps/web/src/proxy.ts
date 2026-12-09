@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { appUrl } from './lib/app-origin';
 
 const COOKIE = process.env.NODE_ENV === 'production' ? '__Host-bda-session' : 'bda-session-dev';
 
@@ -14,7 +15,7 @@ export function proxy(request: NextRequest) {
         { status: 401, headers: { 'Cache-Control': 'no-store' } },
       );
     }
-    return NextResponse.redirect(new URL('/admin/login', request.url));
+    return NextResponse.redirect(appUrl('/admin/login', request));
   }
   return NextResponse.next();
 }
