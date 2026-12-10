@@ -112,7 +112,7 @@ Ein fertig gerenderter Film (`run-film-063.sh --film`) liegt nur als Datei in `.
 - Der v2g-Shotplan [`hurricanes-9min-v2g-shots.json`](hurricanes-9min-v2g-shots.json) enthält `tailGuard: 3`. Kein Shot darf samt seiner ausgehenden Blende in die letzten 3 s seines Clips reichen, denn dort kann ein fremdes Logo stehen. Ausgenommen sind die eigenen Brand-Clips.
 - `build-scene-063.mjs` bricht mit `063 SCENE NO-GO: sources too short (last 3 s of each clip excluded)` ab, wenn ein Shot dagegen verstößt. Der Test `check-film-063-scene.test.mjs` prüft dieselbe Regel.
 - Änderungen gegenüber V2: GPM statt CIRA in Kapitel 1, El-Niño-Karten getauscht in Kapitel 4, Perpetual Ocean 2 statt NOAA-Wellen am Ende von Kapitel 2.
-- Sobald die gemessene Kore-Sprachspur vorliegt, wird der Plan damit erneut gebaut und bei Bedarf nachjustiert.
+- Mit der gemessenen Kore-Sprachspur (10.12.2026, DEC-080) ist der Plan nachjustiert; siehe unten.
 
 ## Neuer VPS: Film v2g fortsetzen (DEC-079)
 
@@ -123,3 +123,15 @@ Nach dem Umzug (DEC-077) fehlen auf dem neuen Server alle privaten Dateien. So g
 3. Neuen Gemini-Key erzeugen (den alten widerrufen) und selbst in `.private-046/secrets/.env.gemini` eintragen (`GEMINI_API_KEY=…`, Rechte 0600, Ordner `secrets` 0700). Claude öffnet die Datei nie.
 4. `BDA_GEMINI_FETCH=TRUE BDA_GEMINI_VOICE=Kore bash scripts/run-gemini-063.sh --all`. Bei HTTP 429 (Tageslimit) am nächsten Tag nach 09:00 MEZ denselben Befehl wiederholen; er holt nur die fehlenden Sätze.
 5. `--tts` (v2g), Zeitachse an die Cloud-Session; dann Szene, `--film`.
+
+## v2g-Szene aus der gemessenen Kore-Sprachspur (DEC-080, 10.12.2026)
+
+- Zeitachse: [`hurricanes-9min-v2g.narration-timing.json`](hurricanes-9min-v2g.narration-timing.json), gemessen auf dem neuen VPS (`--tts`, Variante v2g): 1121 Wörter, 532,95 s Sprache, Ø 2,1 Wörter/s, 18122 Frames = **10,07 min**. Gleiches Skript V2 wie die Kokoro-Fassung (gleicher `scriptSha256`).
+- Szene: [`hurricanes-9min-v2g.scene.json`](hurricanes-9min-v2g.scene.json), 9 Szenen, 59 Shots, bitgleich aus Shotplan + Zeitachse reproduzierbar.
+- Kore spricht langsamer als af_heart. Vier Shots reichten deshalb in die gesperrten letzten 3 s ihres Clips, drei Ausschnitte überschnitten sich. Nachjustiert:
+  - Polo GPM: Ausschnitte neu verteilt (Kapitel 1: 17 s und 30 s; Kapitel 4: 67 s, 81 s und als Atempause 96 s statt ISS).
+  - Kapitel 5, Absatz p31: Satellit (Helene, TROPICS) für die ersten drei Sätze, Hurricane Hunter (Helene 2024) für die Orion-Flüge, dann Milton 2024 (GPM) mit der Infobox „196 Missionen“.
+  - Kapitel 5, Sturmbahnen ab 22 s statt 20 s.
+  - Kapitel 6, Absatz p41: Meeresspiegelkarte (60 %), danach SWOT (40 %), der Satellit misst die Meereshöhe.
+  - Kapitel 7: ISS-Clip ab 15 s.
+- Auf dem VPS: die unversionierte Kopie der Zeitachse vor dem `git pull` entfernen, dann `BDA_FILM_063_VARIANT=v2g bash scripts/run-film-063.sh --check`. Der Check vergleicht die gemessene Zeitachse Frame für Frame mit der eingecheckten.

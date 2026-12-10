@@ -1,0 +1,651 @@
+{
+  "scope": "063_PRIVATE_NARRATION",
+  "variant": "v2g",
+  "provider": "gemini",
+  "published": false,
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Kore",
+  "language": "en-us",
+  "speed": 1.0,
+  "sentenceGapFrames": 12,
+  "maxWordsPerCall": 24,
+  "clauseGapFrames": 6,
+  "scriptSha256": "d294a1bbf25c77e284c34ec6fbe0f92d06397794ca209c03ff46513d4dc90931",
+  "wavSha256": "20512def4264f99218da12816211c430eda84a4bd5473d00c51a422df6b42ecb",
+  "sampleRate": 48000,
+  "channels": 2,
+  "fps": 30,
+  "words": 1121,
+  "speechSeconds": 532.95,
+  "meanWordsPerSecond": 2.1,
+  "intro": 75,
+  "chapters": [
+    {
+      "index": 1,
+      "title": "1 \u00b7 Overnight",
+      "startFrame": 75,
+      "paragraphs": [
+        {
+          "id": "p00",
+          "text": "In September 2026, a tropical storm formed off the Pacific coast of Mexico. Its name was Polo.",
+          "startFrame": 90,
+          "endFrame": 330,
+          "words": 17,
+          "speechSeconds": 7.975,
+          "wordsPerSecond": 2.13,
+          "sentencePauseFrames": [
+            266
+          ]
+        },
+        {
+          "id": "p01",
+          "text": "It looked like one of many storms that season.",
+          "startFrame": 360,
+          "endFrame": 455,
+          "words": 9,
+          "speechSeconds": 3.137,
+          "wordsPerSecond": 2.87,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p02",
+          "text": "Then it began to change. Within a single day, its strongest winds jumped by ninety knots. On infrared satellite images, its center bloomed into a deep red core \u2014 and an eye opened.",
+          "startFrame": 485,
+          "endFrame": 1003,
+          "words": 32,
+          "speechSeconds": 17.25,
+          "wordsPerSecond": 1.86,
+          "sentencePauseFrames": [
+            566,
+            775
+          ]
+        },
+        {
+          "id": "p03",
+          "text": "By the twenty-second of September, Polo was a Category Five hurricane. The highest category there is. That day, NOAA's Hurricane Hunter aircraft flew into the storm. Researchers estimated its winds at nearly one hundred eighty miles per hour.",
+          "startFrame": 1033,
+          "endFrame": 1632,
+          "words": 38,
+          "speechSeconds": 19.957,
+          "wordsPerSecond": 1.9,
+          "sentencePauseFrames": [
+            1207,
+            1302,
+            1471
+          ]
+        },
+        {
+          "id": "p04",
+          "text": "At the National Hurricane Center, forecasters who usually choose calm words called it \"truly remarkable.\" Days later, Polo reached the coast of Baja California.",
+          "startFrame": 1662,
+          "endFrame": 2034,
+          "words": 24,
+          "speechSeconds": 12.395,
+          "wordsPerSecond": 1.94,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p05",
+          "text": "How does a storm do that? How does it go from ordinary to extreme in a single day?",
+          "startFrame": 2064,
+          "endFrame": 2321,
+          "words": 18,
+          "speechSeconds": 8.558,
+          "wordsPerSecond": 2.1,
+          "sentencePauseFrames": [
+            2147
+          ]
+        },
+        {
+          "id": "p06",
+          "text": "The answer is not in the sky. It is underneath it.",
+          "startFrame": 2351,
+          "endFrame": 2487,
+          "words": 11,
+          "speechSeconds": 4.531,
+          "wordsPerSecond": 2.43,
+          "sentencePauseFrames": [
+            2426
+          ]
+        }
+      ],
+      "speechEndFrame": 2487,
+      "endFrame": 2562
+    },
+    {
+      "index": 2,
+      "title": "2 \u00b7 The engine",
+      "startFrame": 2562,
+      "paragraphs": [
+        {
+          "id": "p07",
+          "text": "Think of a hurricane as an engine. A giant one. Its fuel is warm, wet air from the tropical sea.",
+          "startFrame": 2577,
+          "endFrame": 2852,
+          "words": 20,
+          "speechSeconds": 9.166,
+          "wordsPerSecond": 2.18,
+          "sentencePauseFrames": [
+            2660,
+            2713
+          ]
+        },
+        {
+          "id": "p08",
+          "text": "Many hurricanes begin as a tropical wave: an area of low pressure drifting through the moist tropics.",
+          "startFrame": 2882,
+          "endFrame": 3112,
+          "words": 17,
+          "speechSeconds": 7.649,
+          "wordsPerSecond": 2.22,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p09",
+          "text": "The sun heats the ocean, and water evaporates. Warm, moist air rises \u2014 and as it rises, it leaves low pressure behind. More air rushes in to fill the gap.",
+          "startFrame": 3142,
+          "endFrame": 3591,
+          "words": 29,
+          "speechSeconds": 14.964,
+          "wordsPerSecond": 1.94,
+          "sentencePauseFrames": [
+            3285,
+            3494
+          ]
+        },
+        {
+          "id": "p10",
+          "text": "High above, the rising air cools. Its water vapour turns back into droplets and builds towers of cloud. And here is the trick: that change releases heat. The heat the sun once put into the ocean is set free again, high inside the storm. It warms the air, lifts it higher, and pulls in even more moist air from below.",
+          "startFrame": 3621,
+          "endFrame": 4477,
+          "words": 60,
+          "speechSeconds": 28.504,
+          "wordsPerSecond": 2.11,
+          "sentencePauseFrames": [
+            3731,
+            3919,
+            4074,
+            4266
+          ]
+        },
+        {
+          "id": "p11",
+          "text": "The engine feeds itself.",
+          "startFrame": 4507,
+          "endFrame": 4573,
+          "words": 4,
+          "speechSeconds": 2.183,
+          "wordsPerSecond": 1.83,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p12",
+          "text": "The rotation of the Earth twists the inflow into a spin. At seventy-four miles per hour, the storm becomes a hurricane.",
+          "startFrame": 4603,
+          "endFrame": 4874,
+          "words": 21,
+          "speechSeconds": 9.01,
+          "wordsPerSecond": 2.33,
+          "sentencePauseFrames": [
+            4726
+          ]
+        },
+        {
+          "id": "p13",
+          "text": "And the power is staggering. According to NOAA, the winds of a single hurricane can release about half as much energy as all the world's power plants can generate. Its clouds and rain release hundreds of times more.",
+          "startFrame": 4904,
+          "endFrame": 5398,
+          "words": 38,
+          "speechSeconds": 16.464,
+          "wordsPerSecond": 2.31,
+          "sentencePauseFrames": [
+            4991,
+            5280
+          ]
+        },
+        {
+          "id": "p14",
+          "text": "All of it begins with warm water. So how warm is warm enough?",
+          "startFrame": 5428,
+          "endFrame": 5628,
+          "words": 13,
+          "speechSeconds": 6.664,
+          "wordsPerSecond": 1.95,
+          "sentencePauseFrames": [
+            5518
+          ]
+        }
+      ],
+      "speechEndFrame": 5628,
+      "endFrame": 5703
+    },
+    {
+      "index": 3,
+      "title": "3 \u00b7 The fuel tank",
+      "startFrame": 5703,
+      "paragraphs": [
+        {
+          "id": "p15",
+          "text": "The magic number is about twenty-seven degrees Celsius \u2014 eighty degrees Fahrenheit. That is why hurricanes are born in the tropics.",
+          "startFrame": 5718,
+          "endFrame": 5997,
+          "words": 20,
+          "speechSeconds": 9.29,
+          "wordsPerSecond": 2.15,
+          "sentencePauseFrames": [
+            5888
+          ]
+        },
+        {
+          "id": "p16",
+          "text": "Beneath Polo, the sea was even warmer: up to thirty-two degrees Celsius, two to three degrees above normal for the time of year.",
+          "startFrame": 6027,
+          "endFrame": 6381,
+          "words": 23,
+          "speechSeconds": 11.793,
+          "wordsPerSecond": 1.95,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p17",
+          "text": "But there is a catch. A hurricane churns the sea beneath it. Its winds drag up cooler water from below \u2014 and that cooler water can starve the storm.",
+          "startFrame": 6411,
+          "endFrame": 6760,
+          "words": 28,
+          "speechSeconds": 11.63,
+          "wordsPerSecond": 2.41,
+          "sentencePauseFrames": [
+            6459,
+            6558
+          ]
+        },
+        {
+          "id": "p18",
+          "text": "So what really matters is not only how warm the surface is. It is how deep the warmth goes.",
+          "startFrame": 6790,
+          "endFrame": 7027,
+          "words": 19,
+          "speechSeconds": 7.888,
+          "wordsPerSecond": 2.41,
+          "sentencePauseFrames": [
+            6936
+          ]
+        },
+        {
+          "id": "p19",
+          "text": "NOAA scientists measure exactly that: the heat stored in the upper ocean, down to where the water drops below twenty-six degrees. They call it the tropical cyclone heat potential.",
+          "startFrame": 7057,
+          "endFrame": 7488,
+          "words": 29,
+          "speechSeconds": 14.366,
+          "wordsPerSecond": 2.02,
+          "sentencePauseFrames": [
+            7354
+          ]
+        },
+        {
+          "id": "p20",
+          "text": "Where warm water runs deep \u2014 in giant swirling eddies, for example \u2014 a storm can keep feeding without cooling its own fuel. And if the winds above leave it alone, that is where a storm can suddenly explode. Scientists think deep warm water also helped Polo stay so strong for so long.",
+          "startFrame": 7518,
+          "endFrame": 8222,
+          "words": 51,
+          "speechSeconds": 23.445,
+          "wordsPerSecond": 2.18,
+          "sentencePauseFrames": [
+            7811,
+            8022
+          ]
+        },
+        {
+          "id": "p21",
+          "text": "In 2026, the eastern Pacific was full of fuel.",
+          "startFrame": 8252,
+          "endFrame": 8388,
+          "words": 9,
+          "speechSeconds": 4.532,
+          "wordsPerSecond": 1.99,
+          "sentencePauseFrames": []
+        }
+      ],
+      "speechEndFrame": 8388,
+      "endFrame": 8463
+    },
+    {
+      "index": 4,
+      "title": "4 \u00b7 The record year",
+      "startFrame": 8463,
+      "paragraphs": [
+        {
+          "id": "p22",
+          "text": "The reason had a name: El Ni\u00f1o.",
+          "startFrame": 8478,
+          "endFrame": 8579,
+          "words": 7,
+          "speechSeconds": 3.354,
+          "wordsPerSecond": 2.09,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p23",
+          "text": "El Ni\u00f1o is a natural pattern of the climate. The surface of the central and eastern tropical Pacific grows warmer than normal. In 2026, NOAA says, it was one of the strongest El Ni\u00f1o events on record. On this NASA map, red means warmer than usual: 2026 above, the year before below.",
+          "startFrame": 8609,
+          "endFrame": 9338,
+          "words": 52,
+          "speechSeconds": 24.267,
+          "wordsPerSecond": 2.14,
+          "sentencePauseFrames": [
+            8716,
+            8909,
+            9101
+          ]
+        },
+        {
+          "id": "p24",
+          "text": "The result was historic. According to NOAA, it was the most active hurricane season on record in the central and eastern Pacific.",
+          "startFrame": 9368,
+          "endFrame": 9673,
+          "words": 22,
+          "speechSeconds": 10.138,
+          "wordsPerSecond": 2.17,
+          "sentencePauseFrames": [
+            9443
+          ]
+        },
+        {
+          "id": "p25",
+          "text": "Polo was not alone. Two other storms that season, Genevieve and Lowell, also exploded into Category Five. And Polo became the most intense of them all, with the second-lowest pressure ever observed in the eastern Pacific. Only Hurricane Patricia, in 2015, went lower.",
+          "startFrame": 9703,
+          "endFrame": 10363,
+          "words": 43,
+          "speechSeconds": 21.999,
+          "wordsPerSecond": 1.95,
+          "sentencePauseFrames": [
+            9778,
+            9994,
+            10232
+          ]
+        },
+        {
+          "id": "p26",
+          "text": "Scientists measure a season's total power as accumulated cyclone energy \u2014 how strong the storms became, and how long they lasted. The old record, from 2018, was three hundred eighteen. In 2026, it reached three hundred fifty-nine.",
+          "startFrame": 10393,
+          "endFrame": 10961,
+          "words": 36,
+          "speechSeconds": 18.927,
+          "wordsPerSecond": 1.9,
+          "sentencePauseFrames": [
+            10666,
+            10825
+          ]
+        },
+        {
+          "id": "p27",
+          "text": "On the other side of the continent, the same El Ni\u00f1o did the opposite. The Atlantic saw only ten named storms, and just one hurricane. An average season brings fourteen named storms and seven hurricanes.",
+          "startFrame": 10991,
+          "endFrame": 11484,
+          "words": 35,
+          "speechSeconds": 16.425,
+          "wordsPerSecond": 2.13,
+          "sentencePauseFrames": [
+            11141,
+            11327
+          ]
+        },
+        {
+          "id": "p28",
+          "text": "One thing matters here: NOAA links this record to El Ni\u00f1o \u2014 not directly to global warming.",
+          "startFrame": 11514,
+          "endFrame": 11743,
+          "words": 16,
+          "speechSeconds": 7.622,
+          "wordsPerSecond": 2.1,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p29",
+          "text": "Which leaves a question. If we know where the fuel is, why are storms like Polo still so hard to predict?",
+          "startFrame": 11773,
+          "endFrame": 12036,
+          "words": 21,
+          "speechSeconds": 8.755,
+          "wordsPerSecond": 2.4,
+          "sentencePauseFrames": [
+            11845
+          ]
+        }
+      ],
+      "speechEndFrame": 12036,
+      "endFrame": 12111
+    },
+    {
+      "index": 5,
+      "title": "5 \u00b7 Inside the storm",
+      "startFrame": 12111,
+      "paragraphs": [
+        {
+          "id": "p30",
+          "text": "To find out, you have to go inside.",
+          "startFrame": 12126,
+          "endFrame": 12210,
+          "words": 8,
+          "speechSeconds": 2.797,
+          "wordsPerSecond": 2.86,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p31",
+          "text": "Satellites watch every storm, day and night. But some measurements can only be taken from within. So NOAA sends its Hurricane Hunters: aircraft built to fly straight into the storm. Two WP-3D Orion planes fly through the storm itself, while a jet cruises forty-five thousand feet above and around it. In 2024 alone, NOAA and Air Force Hurricane Hunters flew one hundred ninety-six missions.",
+          "startFrame": 12240,
+          "endFrame": 13259,
+          "words": 64,
+          "speechSeconds": 33.934,
+          "wordsPerSecond": 1.89,
+          "sentencePauseFrames": [
+            12382,
+            12512,
+            12720,
+            13041
+          ]
+        },
+        {
+          "id": "p32",
+          "text": "They drop instruments that fall through the storm, measuring its core and its surroundings. That data flows straight into NOAA's computer models \u2014 and it has helped make hurricane track forecasts about twenty percent better.",
+          "startFrame": 13289,
+          "endFrame": 13737,
+          "words": 34,
+          "speechSeconds": 14.921,
+          "wordsPerSecond": 2.28,
+          "sentencePauseFrames": [
+            13474
+          ]
+        },
+        {
+          "id": "p33",
+          "text": "Where a storm will go, forecasters can predict better than ever.",
+          "startFrame": 13767,
+          "endFrame": 13918,
+          "words": 11,
+          "speechSeconds": 5.017,
+          "wordsPerSecond": 2.19,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p34",
+          "text": "How strong it will get is another matter. Rapid intensification \u2014 like Polo's \u2014 is still one of the hardest problems in forecasting. NOAA calls it the largest source of error in intensity forecasts.",
+          "startFrame": 13948,
+          "endFrame": 14397,
+          "words": 32,
+          "speechSeconds": 14.958,
+          "wordsPerSecond": 2.14,
+          "sentencePauseFrames": [
+            14044,
+            14252
+          ]
+        },
+        {
+          "id": "p35",
+          "text": "And that question becomes more important in a warming world.",
+          "startFrame": 14427,
+          "endFrame": 14566,
+          "words": 10,
+          "speechSeconds": 4.632,
+          "wordsPerSecond": 2.16,
+          "sentencePauseFrames": []
+        }
+      ],
+      "speechEndFrame": 14566,
+      "endFrame": 14641
+    },
+    {
+      "index": 6,
+      "title": "6 \u00b7 What comes next",
+      "startFrame": 14641,
+      "paragraphs": [
+        {
+          "id": "p36",
+          "text": "So what happens as the planet keeps warming? Here, scientists choose their words carefully \u2014 and so will we.",
+          "startFrame": 14656,
+          "endFrame": 14950,
+          "words": 18,
+          "speechSeconds": 9.787,
+          "wordsPerSecond": 1.84,
+          "sentencePauseFrames": [
+            14788
+          ]
+        },
+        {
+          "id": "p37",
+          "text": "Climate models at NOAA's Geophysical Fluid Dynamics Laboratory project that hurricanes will become more intense on average: by about one to ten percent, for two degrees of global warming.",
+          "startFrame": 14980,
+          "endFrame": 15371,
+          "words": 29,
+          "speechSeconds": 13.006,
+          "wordsPerSecond": 2.23,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p38",
+          "text": "A larger share of storms is expected to reach Category Four and Five \u2014 the strongest kinds.",
+          "startFrame": 15401,
+          "endFrame": 15611,
+          "words": 16,
+          "speechSeconds": 6.995,
+          "wordsPerSecond": 2.29,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p39",
+          "text": "Rainfall near the storm is projected to rise by about fourteen percent. Warmer air simply holds more water.",
+          "startFrame": 15641,
+          "endFrame": 15901,
+          "words": 18,
+          "speechSeconds": 8.641,
+          "wordsPerSecond": 2.08,
+          "sentencePauseFrames": [
+            15797
+          ]
+        },
+        {
+          "id": "p40",
+          "text": "Surprisingly, the total number of storms may not increase. Many models project fewer, or about the same.",
+          "startFrame": 15931,
+          "endFrame": 16202,
+          "words": 17,
+          "speechSeconds": 9.024,
+          "wordsPerSecond": 1.88,
+          "sentencePauseFrames": [
+            16074
+          ]
+        },
+        {
+          "id": "p41",
+          "text": "And then there is the sea itself. As sea level rises, the same storm can push water higher onto the coast. All else equal, coastal flooding from hurricanes will increase.",
+          "startFrame": 16232,
+          "endFrame": 16640,
+          "words": 30,
+          "speechSeconds": 13.597,
+          "wordsPerSecond": 2.21,
+          "sentencePauseFrames": [
+            16313,
+            16511
+          ]
+        }
+      ],
+      "speechEndFrame": 16640,
+      "endFrame": 16715
+    },
+    {
+      "index": 7,
+      "title": "7 \u00b7 What to take with you",
+      "startFrame": 16715,
+      "paragraphs": [
+        {
+          "id": "p42",
+          "text": "Polo is a reminder of how fast things can change.",
+          "startFrame": 16730,
+          "endFrame": 16851,
+          "words": 10,
+          "speechSeconds": 4.008,
+          "wordsPerSecond": 2.49,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p43",
+          "text": "A hurricane is not random. It is the ocean's heat, turned into wind and rain. Where the water is warm and the air allows it, a storm can grow faster than anyone expects \u2014 sometimes within a single day.",
+          "startFrame": 16881,
+          "endFrame": 17372,
+          "words": 38,
+          "speechSeconds": 16.35,
+          "wordsPerSecond": 2.32,
+          "sentencePauseFrames": [
+            16955,
+            17092
+          ]
+        },
+        {
+          "id": "p44",
+          "text": "That is why scientists watch the ocean so closely. And why preparing early matters.",
+          "startFrame": 17402,
+          "endFrame": 17622,
+          "words": 14,
+          "speechSeconds": 7.302,
+          "wordsPerSecond": 1.92,
+          "sentencePauseFrames": [
+            17540
+          ]
+        },
+        {
+          "id": "p45",
+          "text": "The ocean powers the storm.",
+          "startFrame": 17652,
+          "endFrame": 17730,
+          "words": 5,
+          "speechSeconds": 2.596,
+          "wordsPerSecond": 1.93,
+          "sentencePauseFrames": []
+        },
+        {
+          "id": "p46",
+          "text": "And the ocean is changing.",
+          "startFrame": 17760,
+          "endFrame": 17837,
+          "words": 5,
+          "speechSeconds": 2.544,
+          "wordsPerSecond": 1.97,
+          "sentencePauseFrames": []
+        }
+      ],
+      "speechEndFrame": 17837,
+      "endFrame": 17912
+    }
+  ],
+  "outroStartFrame": 17942,
+  "durationFrames": 18122,
+  "ownerAuditoryReviewRequired": true,
+  "music": {
+    "file": "film-063-music.wav",
+    "generator": "scripts/generate-music-063.py",
+    "mood": "calm",
+    "sha256": "1a39434fc140f80d8da557243fcbc9c78fa8031af8e147c8ca080399c8c070b4"
+  }
+}

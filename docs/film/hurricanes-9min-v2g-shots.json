@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "roadmap": "063",
   "variant": "v2g",
-  "note": "Shot plan of the reworked film (script V2, DEC-071). K17 (Gulf dive) is not used: it carries burned-in simulation statistics. Rules (review 1): every clip starts at >= 3 s (minIn; CIRA has no opening title and is the only exception), no source segment is used twice (noReuse), storms other than Polo are always labelled. v2g (Gemini voice Kore, DEC-073): the last 3 s of every external clip are never used (tailGuard; possible foreign logo/end card, owner rule 07.12.2026). Because of tailGuard the 7.6 s CIRA loop no longer fits its sentence; v2g shows an unused NASA GPM segment of Polo instead (also removes the CIRA licence blocker). The NOAA wave clip (17.5 s) is kept only for the closing image; chapter 2 ends on an unused Perpetual Ocean 2 segment instead.",
+  "note": "Shot plan of the reworked film (script V2, DEC-071). K17 (Gulf dive) is not used: it carries burned-in simulation statistics. Rules (review 1): every clip starts at >= 3 s (minIn; CIRA has no opening title and is the only exception), no source segment is used twice (noReuse), storms other than Polo are always labelled. v2g (Gemini voice Kore, DEC-073): the last 3 s of every external clip are never used (tailGuard; possible foreign logo/end card, owner rule 07.12.2026). Because of tailGuard the 7.6 s CIRA loop no longer fits its sentence; v2g shows an unused NASA GPM segment of Polo instead (also removes the CIRA licence blocker). The NOAA wave clip (17.5 s) is kept only for the closing image; chapter 2 ends on an unused Perpetual Ocean 2 segment instead. Re-checked against the measured Kore timing (DEC-080, 10.12.2026): Polo GPM segments repacked, p31 split satellite -> Hurricane Hunter -> Milton 2024, p41 sea-level map -> SWOT, chapter-4 breath from Polo.",
   "minIn": 3,
   "noReuse": true,
   "chapters": [
@@ -42,7 +42,7 @@
         {
           "asset": "V2-VID-SVS5681-POLO-GPM",
           "kind": "footage_with_overlay",
-          "in": 25,
+          "in": 30,
           "anim": "push_in",
           "until": "p02",
           "share": 0.38,
@@ -59,7 +59,7 @@
         {
           "asset": "V2-VID-SVS5681-POLO-GPM",
           "kind": "footage_fullscreen",
-          "in": 16,
+          "in": 17,
           "anim": "pan_right",
           "until": "p03",
           "share": 0.45
@@ -420,7 +420,7 @@
         {
           "asset": "V2-VID-SVS5681-POLO-GPM",
           "kind": "footage_with_overlay",
-          "in": 75,
+          "in": 67,
           "anim": "push_in",
           "until": "p24",
           "overlays": [
@@ -453,7 +453,7 @@
         {
           "asset": "V2-VID-SVS5681-POLO-GPM",
           "kind": "footage_with_overlay",
-          "in": 88,
+          "in": 81,
           "anim": "pan_right",
           "until": "p25",
           "share": 0.55,
@@ -526,8 +526,8 @@
         }
       ],
       "breath": {
-        "asset": "P60-VID-001",
-        "in": 14,
+        "asset": "V2-VID-SVS5681-POLO-GPM",
+        "in": 96,
         "anim": "pan_right"
       }
     },
@@ -540,7 +540,7 @@
           "in": 3,
           "anim": "none",
           "until": "p31",
-          "share": 0.4,
+          "share": 0.47,
           "overlays": [
             {
               "style": "lower_third",
@@ -559,10 +559,10 @@
         {
           "asset": "P60-VID-003",
           "kind": "footage_with_overlay",
-          "in": 13,
+          "in": 15.5,
           "anim": "push_in",
           "until": "p31",
-          "share": 0.6,
+          "share": 0.3,
           "overlays": [
             {
               "style": "source_credit",
@@ -572,11 +572,30 @@
               "sources": [
                 "noaa-forecasting"
               ]
+            }
+          ]
+        },
+        {
+          "asset": "F063-K2-SVS5401-MILTON",
+          "kind": "footage_with_overlay",
+          "in": 20,
+          "anim": "push_in",
+          "until": "p31",
+          "share": 0.23,
+          "overlays": [
+            {
+              "style": "source_credit",
+              "text": "Hurricane Milton 2024 · NASA/JAXA GPM",
+              "start": 20,
+              "frames": 150,
+              "sources": [
+                "nasa-svs-5401"
+              ]
             },
             {
               "style": "info_box",
               "text": "2024: 196 Hurricane Hunter missions",
-              "start": 330,
+              "start": 30,
               "frames": 180,
               "sources": [
                 "noaa-forecasting"
@@ -614,7 +633,7 @@
         {
           "asset": "F063-K11-SVS5377-TRACKS",
           "kind": "footage_fullscreen",
-          "in": 20,
+          "in": 22,
           "anim": "none",
           "until": "p33"
         },
@@ -755,7 +774,16 @@
           "kind": "map",
           "in": 3,
           "anim": "none",
-          "until": "p41"
+          "until": "p41",
+          "share": 0.6
+        },
+        {
+          "asset": "F063-K6-SVS5538-SWOT",
+          "kind": "footage_fullscreen",
+          "in": 85,
+          "anim": "push_in",
+          "until": "p41",
+          "share": 0.4
         }
       ],
       "breath": {
@@ -790,7 +818,7 @@
         {
           "asset": "P60-VID-001",
           "kind": "footage_fullscreen",
-          "in": 18,
+          "in": 15,
           "anim": "pull_out",
           "until": "p44"
         },
