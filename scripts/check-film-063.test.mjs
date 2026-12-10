@@ -255,7 +255,13 @@ class H(BaseHTTPRequestHandler):
         seen.add(text)
         part = {'inlineData': {'mimeType': 'audio/L16;rate=24000', 'data': base64.b64encode(b'\\x01\\x00' * 2400).decode()}}
         b = json.dumps({'candidates': [{'content': {'parts': [part]}}]}).encode()
-        self.send_response(200); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        try:
+            self.send_response(200); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        except BrokenPipeError:
+            pass   # a queued retry whose client already timed out
+    def finish(self):
+        try: super().finish()
+        except BrokenPipeError: pass
     def log_message(self, *a): pass
 s = HTTPServer(('127.0.0.1', 0), H); print(s.server_address[1], flush=True); s.serve_forever()
 `;

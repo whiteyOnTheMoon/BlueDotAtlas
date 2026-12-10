@@ -170,6 +170,52 @@ test('063 V1 + V2: bottom-left text boxes never overlap in time, no clip with bu
   assert.ok(!v2doc.scenes.some((s) => s.shots.some((x) => x.assetIds.includes('F063-K17-SVS5394-GULFDIVE'))), 'K17 carries burned-in stats');
 });
 
+// ---- v2g: Gemini voice Kore, measured on the new VPS (DEC-073/079) ----
+const v2gDoc = read('../docs/film/hurricanes-9min-v2g.scene.json');
+const v2gTiming = read('../docs/film/hurricanes-9min-v2g.narration-timing.json');
+
+test('063 v2g: measured Kore timing, valid scene, same script as V2, calm rhythm, storms labelled', async () => {
+  const v = validateSceneDocument(v2gDoc);
+  assert.ok(v.ok, v.ok ? '' : v.errors.join('\n'));
+  assert.equal(v2gDoc.publicationAuthorized, false);
+  assert.deepEqual([v2gTiming.variant, v2gTiming.provider, v2gTiming.voice, v2gTiming.model], ['v2g', 'gemini', 'Kore', 'gemini-2.5-flash-preview-tts']);
+  assert.equal(v2gTiming.scriptSha256, v2timing.scriptSha256, 'same script V2, only the voice differs');
+  assert.equal(v2gTiming.words, v2timing.words);
+  assert.ok(checkTiming(v2gTiming, v2gTiming));
+  assert.equal(v2gDoc.durationFrames, v2gTiming.durationFrames);
+  const minutes = v2gDoc.durationFrames / 1800;
+  assert.ok(minutes >= 8 && minutes <= 10.5, 'length ' + minutes);
+  assert.ok(v2gTiming.meanWordsPerSecond <= 2.3, '050: at most 2.3 words/s');
+  // Timeline is internally consistent: chapters chain, paragraphs ordered, pauses inside their paragraph.
+  let prev = v2gTiming.intro;
+  for (const c of v2gTiming.chapters) {
+    assert.equal(c.startFrame, prev);
+    assert.equal(c.speechEndFrame, c.paragraphs.at(-1).endFrame);
+    for (const p of c.paragraphs) {
+      assert.ok(p.startFrame < p.endFrame, p.id);
+      for (const f of p.sentencePauseFrames) assert.ok(p.startFrame < f && f < p.endFrame, p.id);
+    }
+    for (let i = 1; i < c.paragraphs.length; i++) assert.ok(c.paragraphs[i].startFrame - c.paragraphs[i - 1].endFrame <= 45, `pause before ${c.paragraphs[i].id}`);
+    prev = c.endFrame;
+  }
+  const shots = timeline(v2gDoc);
+  const share = (kinds) => shots.filter((s) => kinds.includes(s.kind)).reduce((a, s) => a + s.frames, 0) / v2gDoc.durationFrames;
+  assert.ok(share(['footage_fullscreen', 'footage_with_overlay', 'breathing_video', 'map']) >= 0.5, 'footage >= 50 %');
+  assert.ok(share(['infographic', 'text_card']) <= 0.3, 'graphics <= 30 %');
+  for (const sc of v2gDoc.scenes) for (const sh of sc.shots) {
+    const bl = (sh.overlays ?? []).filter((o) => o.style === 'info_box' || o.style === 'lower_third');
+    bl.forEach((a, i) => bl.slice(i + 1).forEach((b) => assert.ok(!(a.startFrame < b.endFrame && b.startFrame < a.endFrame), `${sh.id}: "${a.text}" overlaps "${b.text}"`)));
+  }
+  const all = v2gDoc.scenes.flatMap((s) => s.shots);
+  for (const [id, label] of [['F063-K13-SVS5129-CALVIN', /Calvin 2023/], ['F063-K14-SVS5146-IDALIA', /Idalia 2023/], ['F063-K15-SVS5390-HELENE-TROPICS', /Helene 2024/],
+    ['F063-K2-SVS5401-MILTON', /Milton 2024/], ['F063-K3-SVS4933-IDA', /Ida 2021/], ['F063-K4-SVS5575-ERIN', /Erin 2025/], ['F063-K9-SVS5181-OTIS', /Otis 2023/]]) {
+    for (const s of all.filter((x) => x.assetIds[0] === id && x.kind !== 'breathing_video')) {
+      assert.ok(s.overlays.some((o) => label.test(o.text)), `${s.id} (${id}) must be labelled ${label}`);
+    }
+  }
+  assert.ok(!all.some((x) => x.assetIds.includes('F063-K17-SVS5394-GULFDIVE')), 'K17 carries burned-in stats');
+});
+
 // ---- Owner rule 07.12.2026: never the last 3 s of a foreign clip (logo / end card) ----
 test('063 v2g: tailGuard keeps every shot out of the last 3 s of its clip; brand clips exempt', async () => {
   const { TAIL_GUARD_S, sourceFit, segmentOverlaps } = await import('./build-scene-063.mjs');
@@ -177,10 +223,10 @@ test('063 v2g: tailGuard keeps every shot out of the last 3 s of its clip; brand
   assert.equal(plan.variant, 'v2g');
   assert.equal(plan.tailGuard, TAIL_GUARD_S);
   assert.equal(TAIL_GUARD_S, 3);
-  // Until the measured Kore timing is committed, the V2 timing is the stand-in; the
-  // builder CLI enforces the same rule again on the real v2g timing.
-  const g = buildScene063(plan, v2timing);
+  // Measured Kore timing (VPS 10.12.2026); the committed scene must be exactly what the builder makes.
+  const g = buildScene063(plan, v2gTiming);
   assert.equal(g.id, 'hurricanes-9min-v2g');
+  assert.deepEqual(g, v2gDoc);
   for (const f of await sourceFit(g, plan.tailGuard)) assert.ok(f.ok, `${f.id} ${f.asset} reaches into the last 3 s: needs ${f.needSeconds.toFixed(2)} s of ${f.haveSeconds.toFixed(2)}`);
   assert.deepEqual(await segmentOverlaps(g), []);
   const shots = g.scenes.flatMap((s) => s.shots);
