@@ -238,6 +238,43 @@ s = HTTPServer(('127.0.0.1', 0), H); print(s.server_address[1], flush=True); s.s
   }
 });
 
+// VPS 10.12.2026: run 02 aborted at 99/102 on "TimeoutError: The read operation timed out".
+test('063 Gemini: a read timeout is retried, not fatal for the whole run', async () => {
+  const { spawn, spawnSync } = await import('node:child_process');
+  const repo = new URL('..', import.meta.url).pathname;
+  const dir = mkdtempSync(join(tmpdir(), 'gem063t-'));
+  const server = `
+import base64, json, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+seen = set()
+class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        text = json.loads(self.rfile.read(int(self.headers['Content-Length'])))['contents'][0]['parts'][0]['text']
+        if text not in seen and len(seen) == 2:
+            seen.add(text); time.sleep(2.5); return   # third unit: first answer is too slow
+        seen.add(text)
+        part = {'inlineData': {'mimeType': 'audio/L16;rate=24000', 'data': base64.b64encode(b'\\x01\\x00' * 2400).decode()}}
+        b = json.dumps({'candidates': [{'content': {'parts': [part]}}]}).encode()
+        self.send_response(200); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    def log_message(self, *a): pass
+s = HTTPServer(('127.0.0.1', 0), H); print(s.server_address[1], flush=True); s.serve_forever()
+`;
+  const srv = spawn('python3', ['-I', '-c', server], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    const port = await new Promise((res) => srv.stdout.once('data', (d) => res(String(d).trim())));
+    const env = { PATH: process.env.PATH, GEMINI_API_KEY: 'k-secret-123', BDA_GEMINI_FETCH: 'TRUE', BDA_GEMINI_PAUSE_SECONDS: '0', BDA_GEMINI_RETRY_SECONDS: '0',
+      BDA_GEMINI_TIMEOUT_SECONDS: '1', BDA_GEMINI_API_BASE: `http://127.0.0.1:${port}/v1beta`, NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1', PYTHONDONTWRITEBYTECODE: '1' };
+    const r = spawnSync('python3', ['-I', 'scripts/fetch-tts-gemini-063.py', '--sample', join(dir, 'cache')], { cwd: repo, encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /063 GEMINI NETWORK RETRY 1\/4/);
+    assert.match(r.stdout, /063 GEMINI PASS: 15 fetched/);
+    assert.ok(!(r.stdout + r.stderr).includes('k-secret-123'));
+  } finally {
+    srv.kill();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // ---- DEC-079: new server (user `ap` has UID 1001, not 1000) ----
 test('063 runners work for any server UID and start every container as that user', () => {
   for (const f of ['run-film-063.sh', 'run-gemini-063.sh', 'run-film-063-candidates.sh', 'run-import-063.sh', 'restore-film-063.sh']) {

@@ -29,6 +29,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import sys
 import time
 import urllib.error
@@ -122,10 +123,12 @@ def parse_audio(payload: dict) -> tuple:
     raise NoAudio(f"response without audio (finishReason {reason})")
 
 
-def fetch_one(text: str, voice: str, key: str, timeout: int = 120) -> tuple:
+def fetch_one(text: str, voice: str, key: str, timeout: float = None) -> tuple:
     """One clip. A response without audio is retried a few times, then with the spoken variant."""
     wait = float(os.environ.get("BDA_GEMINI_RETRY_SECONDS", "10"))
     tries = int(os.environ.get("BDA_GEMINI_NO_AUDIO_TRIES", "3"))
+    if timeout is None:
+        timeout = float(os.environ.get("BDA_GEMINI_TIMEOUT_SECONDS", "120"))
     candidates = [text] + ([spoken_variant(text)] if spoken_variant(text) != text else [])
     last = None
     for spoken in candidates:
@@ -155,6 +158,13 @@ def _request(text: str, voice: str, key: str, timeout: int) -> tuple:
                 time.sleep(min(60, 5 * 2 ** attempt))
                 continue
             fail(f"HTTP {err.code} from Gemini ({err.reason}); key, quota or model access")
+        except (TimeoutError, socket.timeout, urllib.error.URLError, ConnectionError) as err:
+            # A slow or dropped connection is transient: retry instead of aborting the whole run.
+            if attempt < 4:
+                print(f"063 GEMINI NETWORK RETRY {attempt + 1}/4: {type(err).__name__}", file=sys.stderr, flush=True)
+                time.sleep(min(60, float(os.environ.get("BDA_GEMINI_RETRY_SECONDS", "10")) * 2 ** attempt))
+                continue
+            fail(f"no response from Gemini after retries ({type(err).__name__})")
     fail("no response after retries")
 
 
