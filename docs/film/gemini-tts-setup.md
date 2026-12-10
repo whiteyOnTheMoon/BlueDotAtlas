@@ -64,3 +64,5 @@ Beim ersten bezahlten `--all`-Lauf lieferte Gemini für den Satz „Only Hurrica
 - Danach wird derselbe Satz mit **ausgeschriebenen Jahreszahlen** angefragt („in twenty fifteen“). Gesprochen ist das derselbe Text. Der Clip gehört weiter zum unveränderten Skriptsatz, der Cache-Schlüssel bleibt gleich, die Metadaten vermerken `spokenAs`.
 - Klappt auch das nicht, wird der Satz gemeldet und **übersprungen**; alle anderen Sätze werden trotzdem geholt. Der Lauf endet dann mit Fehler und listet die fehlenden Sätze. Ein erneuter Lauf holt nur diese.
 
+**Netzwerk-Zeitüberschreitung (10.12.2026, neuer VPS):** Lauf 02 brach bei 99/102 mit `TimeoutError: The read operation timed out` ab. Zeitüberschreitungen und abgebrochene Verbindungen werden jetzt wie HTTP 429/500/503 bis zu viermal mit wachsender Pause wiederholt (`063 GEMINI NETWORK RETRY n/4`). Erst danach endet der Lauf mit Fehler; der Zwischenspeicher bleibt erhalten. Die Wartezeit pro Anfrage ist über `BDA_GEMINI_TIMEOUT_SECONDS` einstellbar (Standard 120 s).
+
