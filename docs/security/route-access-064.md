@@ -38,3 +38,9 @@ Befund am 12.12.2026: `web` lief nur mit `compose.yml` + `compose.cloudflare.yml
 5. **Einmal** nur `web` neu bauen und starten, jetzt mit `-f compose.yml -f compose.cloudflare.yml -f compose.render-046.yml` (`up -d --build --no-deps web`). `compose.render-046.yml` verlangt dabei `BDA_PILOT_046_GIT_SHA=$(git rev-parse HEAD)` in der Umgebung. `db`, `cloudflared` und Worker bleiben unberührt.
 6. Prüfen: `web` healthy, UID 1001, Medienordner nur lesend unter `/bda-media`, `/` 200, `/admin` ohne Login → Login.
 7. `run-import-063.sh --check <Projekt-UUID>`, dann `BDA_FILM_063_IMPORT=TRUE run-import-063.sh --import <Projekt-UUID>`; im Admin *Projekt → Video* öffnen.
+
+**Ergebnis 12.12.2026:** Schritte 1–7 auf dem VPS bestanden. Der v2g-Film ist bitgleich importiert (SHA-256 `c7a703670c1228ac1928eda6ca006c6c925ec15ee14b2c45127330b581b6c287`, 723 281 271 Bytes, privat, `unreviewed`). `db` und `cloudflared` liefen durchgehend weiter.
+
+**Wichtig für spätere Arbeiten an `web`:** In `.env` nennt `COMPOSE_FILE` nur `compose.yml` und `compose.cloudflare.yml`. Ein einfaches `docker compose up -d web` würde den Medienordner wieder abhängen. `web` deshalb immer mit `-f compose.yml -f compose.cloudflare.yml -f compose.render-046.yml` und gesetztem `BDA_PILOT_046_GIT_SHA` starten.
+
+**Link zum Player (DEC-084):** Importierte Langfilme haben keinen Auftrag in der 046-Warteschlange. Deshalb fehlte auf der Projektseite der Knopf *Open private video preview*. Die Projektseite fragt jetzt zusätzlich `/api/v1/projects/<id>/videos` ab und zeigt den Knopf, sobald das Projekt ein gespeichertes privates Video hat. Der Player benennt importierte Filme als *Private long film (063 import)*.

@@ -32,6 +32,25 @@ export function RenderQueuePanel({
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // DEC-084: imported 063 long films have no 046 queue job, so the preview link
+  // also appears whenever the project already has a stored private video.
+  const [hasVideo, setHasVideo] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/v1/projects/' + encodeURIComponent(projectId) + '/videos', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = (await response.json()) as { items: unknown[] };
+        if (!controller.signal.aborted) setHasVideo(data.items.length > 0);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [projectId, revision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -137,7 +156,7 @@ export function RenderQueuePanel({
           {error}
         </p>
       ) : null}
-      {jobs.some((job) => job.status === 'succeeded') ? (
+      {hasVideo || jobs.some((job) => job.status === 'succeeded') ? (
         <p>
           <a className="button button-secondary" href={'/admin/projects/' + projectId + '/video'}>
             Open private video preview

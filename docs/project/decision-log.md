@@ -318,3 +318,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-083 | Der abgenommene v2g-Film (689 MiB, ≈ 9,5 Mbit/s) wird **bitgleich** in die private Ablage übernommen; es wird nicht an der Qualität gespart. Langfilm-Import (`FILM_063_MAX_BYTES`, `run-import-063.sh`) erlaubt **1,5 GiB**, die harte Obergrenze der Speicherschicht pro Datei steigt von 512 MiB auf **2 GiB** (`MAX_SINGLE_WRITE_BYTES`). Eine kleinere Streaming-Fassung für die öffentliche Seite folgt mit 066/067; die Master-Datei bleibt privat. | Entschieden | Betreiber 12.12.2026: „ich denke wir sollten das limit erhöhen.. oder an der qualität sparen?“ → Empfehlung Limit; „ja, mach den pr so. merge freigabe hast du auch“ | Medienbudget bleibt 20 GiB, Schreiben weiter streamend; Lesen in den Speicher bleibt standardmäßig 32 MiB, Auslieferung über Range-Streaming. Einrichtung auf dem VPS nur mit Freigabe ([Anleitung](../security/route-access-064.md#neuer-vps-admin-player-einrichten-dec-082083)). |
 
+
+## Betreiberentscheidung DEC-084 – Player-Link auch für importierte Langfilme (12.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-084 | Die Projektseite zeigt *Open private video preview*, sobald das Projekt ein gespeichertes privates Video hat, nicht nur nach einem erfolgreichen 046-Auftrag. Importierte 063-Filme bekommen im Player eine eigene Bezeichnung. | Entschieden | Betreiber 12.12.2026 nach dem VPS-Import: „wo finde ich das video jetzt im browser? ich seh nix..“ → „ja mch pr, freigabe für merge hast du.“ | Nur Lesen über die bestehende, sitzungsgeprüfte Video-API; nichts wird veröffentlicht. |
