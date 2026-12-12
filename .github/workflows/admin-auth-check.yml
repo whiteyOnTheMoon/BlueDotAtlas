@@ -7,6 +7,8 @@ on:
       - 'packages/db/**'
       - 'pnpm-lock.yaml'
       - 'scripts/check-admin-auth.mjs'
+      - 'scripts/check-access-064.mjs'
+      - 'scripts/check-routes-064.test.mjs'
       - '.github/workflows/admin-auth-check.yml'
   workflow_dispatch:
 
@@ -77,6 +79,8 @@ jobs:
           echo "BDA_ADMIN_PASSWORD_HASH=$hash" >> "$GITHUB_ENV"
       - name: Production HTTPS-cookie and revocation smoke
         run: node scripts/check-auth-production.mjs
+      - name: 064 route and access separation (all admin pages and API methods, anonymous and forged)
+        run: node scripts/check-access-064.mjs
       - name: Verify Ubuntu runner's preinstalled Chrome
         run: google-chrome --version
       - name: Real Chrome browser login / logout / CSRF / cookie test

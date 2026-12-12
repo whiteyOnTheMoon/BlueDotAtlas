@@ -29,6 +29,9 @@ services:
       context: .
       dockerfile: deploy/Dockerfile
       target: web
+    # DEC-082: run as the server user that owns the private media root (any UID; default
+    # 1000 = the image's `node` user). The protected player reads only files it owns.
+    user: "${BDA_WEB_UID:-1000}:${BDA_WEB_GID:-1000}"
     env_file:
       - ${BDA_WEB_ENV_FILE:?Specify an externally stored private web env file}
     restart: unless-stopped
@@ -41,7 +44,7 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
-      - /app/apps/web/.next/cache:rw,noexec,nosuid,size=32m,uid=1000,gid=1000
+      - /app/apps/web/.next/cache:rw,noexec,nosuid,size=32m,uid=${BDA_WEB_UID:-1000},gid=${BDA_WEB_GID:-1000}
     cap_drop:
       - ALL
     security_opt:

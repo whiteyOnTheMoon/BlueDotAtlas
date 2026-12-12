@@ -114,7 +114,7 @@
 
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
-| **064** | Routen- und Zugriffstrennung prüfen | [#88](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/88) | Backlog |
+| **064** | Routen- und Zugriffstrennung prüfen | [#88](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/88) | **In Arbeit (DEC-082):** Zugriffsvertrag, statischer Routen-Test in `pnpm test` und Laufzeit-Test gegen den Produktions-Build (243 Prüfungen); Streaming-Leck der Admin-Oberfläche behoben, Proxy prüft die DB-Sitzung; Web-Container mit Server-UID ([Nachweis](../security/route-access-064.md)) |
 | **065** | Minimalistische öffentliche Startseite gestalten | [#89](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/89) | Backlog |
 | **066** | Video-Detailseite und Player bauen | [#90](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/90) | Backlog |
 | **067** | Videometadaten und Sichtbarkeit modellieren | [#91](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/91) | Backlog |
