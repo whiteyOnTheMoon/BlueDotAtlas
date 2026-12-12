@@ -17,8 +17,9 @@ export const FILM_063_IMPORT_MANIFEST = Object.freeze({
 });
 export const FILM_063_VARIANTS = Object.freeze(['v1', 'v2', 'v2g'] as const);
 export type Film063Variant = (typeof FILM_063_VARIANTS)[number];
-// The private storage layer caps one file at 512 MiB (policy MAX_SINGLE_WRITE_BYTES).
-export const FILM_063_MAX_BYTES = 512 * 1024 ** 2;
+// DEC-083: long-film masters up to 1.5 GiB (12 min 1080p with headroom); the storage layer
+// itself allows at most 2 GiB per file (policy MAX_SINGLE_WRITE_BYTES).
+export const FILM_063_MAX_BYTES = 1536 * 1024 ** 2;
 export const FILM_063_MIN_MS = 60_000;
 export const FILM_063_MAX_MS = 12 * 60_000;
 

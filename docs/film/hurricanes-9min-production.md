@@ -97,7 +97,7 @@ Aus [Skript V1](hurricanes-9min-script-v1.md) (freigegeben), den freigegebenen C
 
 Ein fertig gerenderter Film (`run-film-063.sh --film`) liegt nur als Datei in `.private-046/film-063…-01/`. Damit er im geschützten Admin-Player (`/admin/projects/<Projekt-ID>/video`, Roadmap 047) läuft, wird er einmalig importiert:
 
-- **`scripts/run-import-063.sh --check <Projekt-ID>`**: nur lesend. Prüft, ob Film und Receipt vorhanden sind, ob die Datei höchstens 512 MiB hat (Grenze der privaten Ablage), ob die Image-Revision stimmt und ob die Compose-Konfiguration vollständig ist.
+- **`scripts/run-import-063.sh --check <Projekt-ID>`**: nur lesend. Prüft, ob Film und Receipt vorhanden sind, ob die Datei höchstens 1,5 GiB hat (Langfilm-Grenze, DEC-083; der abgenommene v2g-Film hat 689 MiB), ob die Image-Revision stimmt und ob die Compose-Konfiguration vollständig ist.
 - **`BDA_FILM_063_IMPORT=TRUE scripts/run-import-063.sh --import <Projekt-ID>`**: einmaliger `compose run --rm` des Dienstes `import063`. Er nutzt das Image von `renderer046film` und bindet den Filmordner nur lesend ein.
   - Der Dienst prüft den Film gegen seine Receipt: SHA-256, Größe, Bildanzahl und `publicationAuthorized: false`. Dazu prüft er mit ffprobe H.264 1920×1080 bei 30/1 plus AAC und eine Länge von 1 bis 12 Minuten.
   - Er kopiert die Datei gestreamt nach `.private-046/media/rendered/jobs/<id>.mp4`.

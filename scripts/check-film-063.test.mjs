@@ -335,3 +335,17 @@ test('063 restore: a verified file is kept, a wrong download is rejected and lea
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ---- DEC-083: long-film masters up to 1.5 GiB (the approved v2g film is 689 MiB) ----
+test('063 import: long-film limit 1.5 GiB in runner, DB registration and worker; storage hard bound 2 GiB', async () => {
+  const sh = readFileSync(new URL('./run-import-063.sh', import.meta.url), 'utf8');
+  assert.ok(sh.includes('[ "$size" -le $((1536 * 1024 * 1024)) ]'), 'runner admits films up to 1536 MiB');
+  assert.ok(!/512 \* 1024 \* 1024/.test(sh), 'old 512 MiB limit removed');
+  const film = readFileSync(new URL('../packages/db/src/film-063.ts', import.meta.url), 'utf8');
+  assert.match(film, /FILM_063_MAX_BYTES = 1536 \* 1024 \*\* 2/);
+  const policy = readFileSync(new URL('../packages/storage/src/policy.ts', import.meta.url), 'utf8');
+  assert.match(policy, /MAX_SINGLE_WRITE_BYTES = 2 \* 1024 \*\* 3/);
+  const worker = readFileSync(new URL('../apps/worker/src/import-063.ts', import.meta.url), 'utf8');
+  assert.match(worker, /maxBytes: FILM_063_MAX_BYTES/);
+  assert.ok(689 * 1024 ** 2 <= 1536 * 1024 ** 2, 'the approved v2g master fits');
+});
