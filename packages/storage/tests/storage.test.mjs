@@ -20,6 +20,7 @@ import { afterEach, test } from 'node:test';
 import {
   FOLDER_PLAN,
   LocalStorage,
+  MAX_SINGLE_WRITE_BYTES,
   parseStorageKey,
   STORAGE_BUDGETS,
   StorageError,
@@ -164,6 +165,17 @@ test('bounded streaming: truncated/throwing/oversized writes clean stage and do 
   assert.deepEqual(await readdir(join(root, 'uploads')), []);
   await assert.rejects(storage.put('cache', 'empty.dat', new Uint8Array()), denied('invalid_key'));
   await assert.rejects(storage.put('temp', 'small.bin', new Uint8Array([1]), { maxBytes: 0 }), denied('invalid_limit'));
+});
+
+test('DEC-083: per-file hard bound is 2 GiB; a 1.5 GiB long-film bound is accepted, above 2 GiB is refused', async () => {
+  assert.equal(MAX_SINGLE_WRITE_BYTES, 2 * 1024 ** 3);
+  const { storage } = await fixture();
+  const stored = await storage.put('rendered', 'jobs/long.mp4', new Uint8Array([1, 2, 3]), { maxBytes: 1536 * 1024 ** 2 });
+  assert.equal(stored.sizeBytes, 3);
+  await assert.rejects(
+    storage.put('rendered', 'jobs/too-long.mp4', new Uint8Array([1]), { maxBytes: 2 * 1024 ** 3 + 1 }),
+    denied('invalid_limit'),
+  );
 });
 
 test('shared advisory media/scratch budgets refuse overcommit, clean stage, retain committed file', async () => {

@@ -25,12 +25,16 @@ Abnahme laut Roadmap: *Unveröffentlichte Medien und Admin-Daten können nicht a
 1. **Admin-Oberfläche vor der Weiterleitung gestreamt:** Die globale Ladeanzeige (`app/loading.tsx`) startete das Streaming, bevor das geschützte Layout die Sitzung prüfte. Mit gefälschtem Cookie kam `/admin` deshalb mit HTTP 200 und der leeren Admin-Oberfläche (ohne Daten) plus einer Client-Weiterleitung zurück. Die Ladeanzeige liegt jetzt unterhalb des geschützten Layouts.
 2. **Sitzungsprüfung vor dem Rendern:** Der Proxy prüft die Sitzung jetzt in der Datenbank statt nur das Vorhandensein des Cookies. Damit sind auch nicht exportierte Methoden (z. B. `POST /api/admin/session`, vorher 405 von Next.js) mit gefälschtem Cookie 401. Bei Datenbankausfall: APIs 503, Seiten → Login (fail closed).
 
-## Neuer VPS: Admin-Player (UID)
+## Neuer VPS: Admin-Player einrichten (DEC-082/083)
 
-Auf dem neuen VPS gehört der private Medienordner dem Server-Benutzer `ap` (UID 1001). Der Web-Container lief fest als UID 1000 und durfte die Dateien deshalb nicht lesen; die Speicherschicht liefert nur Dateien aus, die dem eigenen Prozess gehören. `compose.yml` startet `web` jetzt als `${BDA_WEB_UID:-1000}:${BDA_WEB_GID:-1000}`.
+Auf dem neuen VPS gehört der private Medienordner dem Server-Benutzer `ap` (UID 1001). Der Web-Container lief fest als UID 1000 und durfte die Dateien deshalb nicht lesen; die Speicherschicht liefert nur Dateien aus, die dem eigenen Prozess gehören. `compose.yml` startet `web` jetzt als `${BDA_WEB_UID:-1000}:${BDA_WEB_GID:-1000}`. Der abgenommene v2g-Film hat 689 MiB; Langfilme sind bis 1,5 GiB erlaubt (DEC-083).
 
-Auf dem neuen VPS, mit Freigabe des Betreibers:
+Befund am 12.12.2026: `web` lief nur mit `compose.yml` + `compose.cloudflare.yml`, ohne Medien-Anbindung und ohne `BDA_RENDER_046_VPS_PILOT_FILM`. Einmalige Einrichtung, jeder Schritt mit Freigabe:
 
-1. In `~/www/blueDotAtlas/.env` eintragen: `BDA_WEB_UID=1001` und `BDA_WEB_GID=1001` (Werte von `id -u` / `id -g` des Benutzers `ap`).
-2. `web` mit dem neuen Stand neu bauen und neu starten (betrifft nur `web`; `db` und `cloudflared` bleiben unberührt).
-3. Film mit `run-import-063.sh --import PROJECT_ID` übernehmen und im Admin unter *Projekt → Video* ansehen.
+1. `.private-046/media` anlegen (Rechte 0700, Eigentümer `ap`).
+2. In `.env`: `BDA_WEB_UID`/`BDA_WEB_GID` (= `id -u`/`id -g`), `BDA_046_MEDIA_HOST=<absoluter Pfad zu .private-046/media>`. `BDA_WORKER_ENV_FILE` ist bereits für `compose.yml` gesetzt.
+3. In der Web-Env-Datei: `BDA_RENDER_046_VPS_PILOT_FILM=TRUE`. Damit zeigt der Admin den Player; der Knopf für den 60-s-Piloten erscheint ebenfalls, ohne laufenden `renderer046film`-Worker bleibt ein solcher Auftrag aber nur in der Warteschlange.
+4. Import-Image `bluedotatlas-renderer046film:local` aus dem aktuellen `main` bauen (Ziel `pilot046ffmpeg`, Build-Argument `BDA_PILOT_046_GIT_SHA=$(git rev-parse HEAD)`).
+5. **Einmal** nur `web` neu bauen und starten, jetzt mit `-f compose.yml -f compose.cloudflare.yml -f compose.render-046.yml` (`up -d --build --no-deps web`). `compose.render-046.yml` verlangt dabei `BDA_PILOT_046_GIT_SHA=$(git rev-parse HEAD)` in der Umgebung. `db`, `cloudflared` und Worker bleiben unberührt.
+6. Prüfen: `web` healthy, UID 1001, Medienordner nur lesend unter `/bda-media`, `/` 200, `/admin` ohne Login → Login.
+7. `run-import-063.sh --check <Projekt-UUID>`, dann `BDA_FILM_063_IMPORT=TRUE run-import-063.sh --import <Projekt-UUID>`; im Admin *Projekt → Video* öffnen.

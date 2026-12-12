@@ -9,7 +9,9 @@ export const STORAGE_BUDGETS = Object.freeze({
   mediaBytes: 20 * 1024 ** 3,
   scratchBytes: 12 * 1024 ** 3,
 });
-export const MAX_SINGLE_WRITE_BYTES = 512 * 1024 ** 2;
+// DEC-083: hard bound per file 2 GiB (was 512 MiB). Long-film masters (063: 10 min 1080p ≈ 690 MiB)
+// must stay bit-identical; callers pass their own, smaller maxBytes (e.g. FILM_063_MAX_BYTES).
+export const MAX_SINGLE_WRITE_BYTES = 2 * 1024 ** 3;
 export const MAX_READ_BYTES = 32 * 1024 ** 2;
 
 export type StorageErrorCode =

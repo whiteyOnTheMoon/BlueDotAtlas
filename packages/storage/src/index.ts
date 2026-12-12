@@ -1,6 +1,7 @@
 export {
   FOLDER_PLAN,
   STORAGE_BUDGETS,
+  MAX_SINGLE_WRITE_BYTES,
   StorageError,
   assertWritableArea,
   assertCleanupArea,

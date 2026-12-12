@@ -118,7 +118,7 @@ export async function importFilm063(projectId: string, variant: string) {
     throw new Error('063 film or receipt invalid (renderer, privacy flag, size)');
   }
   if (st.size > FILM_063_MAX_BYTES)
-    throw new Error('063 film larger than the 512 MiB private storage limit');
+    throw new Error('063 film larger than the 1.5 GiB long-film limit');
   const sha256 = await sha256Of(createReadStream(file));
   if (sha256 !== receipt.sha256)
     throw new Error('063 film SHA-256 differs from its render receipt');
