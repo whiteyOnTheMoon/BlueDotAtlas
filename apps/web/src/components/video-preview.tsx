@@ -22,6 +22,7 @@ type PreviewVideo = {
 const KIND_LABEL: Record<string, string> = {
   original_synthetic_046: 'Synthetic 8s QA',
   private_pilot_film_046: 'Private 60s pilot film',
+  private_film_import_063: 'Private long film (063 import)',
 };
 
 function formatBytes(bytes: number | null) {

@@ -141,3 +141,14 @@ test('064 / DEC-082: web runs as the media owner, so the admin player works for 
   assert.match(web, /\/app\/apps\/web\/\.next\/cache:[^\n]*uid=\$\{BDA_WEB_UID:-1000\},gid=\$\{BDA_WEB_GID:-1000\}/);
   assert.doesNotMatch(web, /uid=1000/);
 });
+
+test('064 / DEC-084: the project page links to the player for imported films too', () => {
+  const panel = readFileSync(join(repo, 'apps/web/src/components/render-queue-panel.tsx'), 'utf8');
+  assert.match(panel, /'\/api\/v1\/projects\/' \+ encodeURIComponent\(projectId\) \+ '\/videos'/);
+  assert.match(panel, /setHasVideo\(data\.items\.length > 0\)/);
+  assert.match(panel, /\{hasVideo \|\| jobs\.some\(\(job\) => job\.status === 'succeeded'\) \? \(/);
+  assert.match(panel, /href=\{'\/admin\/projects\/' \+ projectId \+ '\/video'\}/);
+  const preview = readFileSync(join(repo, 'apps/web/src/components/video-preview.tsx'), 'utf8');
+  const importKind = readFileSync(join(repo, 'packages/db/src/film-063.ts'), 'utf8').match(/FILM_063_IMPORT_KIND = '([^']+)'/)[1];
+  assert.match(preview, new RegExp(importKind + ": '"));
+});
