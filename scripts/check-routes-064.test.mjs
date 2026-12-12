@@ -1,0 +1,143 @@
+// Roadmap 064: route and access separation – static inventory (runs in `pnpm test`, no DB).
+// Every page and API route must be classified here; a new, unclassified route fails the test.
+// The runtime counterpart against a real production build is scripts/check-access-064.mjs.
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import test from 'node:test';
+
+const repo = new URL('..', import.meta.url).pathname;
+const app = join(repo, 'apps/web/src/app');
+const lib = join(repo, 'apps/web/src/lib');
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+/** File path → URL path (route groups like `(protected)` are not part of the URL). */
+const urlOf = (file) => '/' + relative(app, file).split('/').slice(0, -1).filter((s) => !/^\(.*\)$/.test(s)).join('/');
+
+const files = walk(app);
+const pages = files.filter((f) => f.endsWith('/page.tsx')).map((f) => ({ file: f, url: urlOf(f).replace(/\/$/, '') || '/' }));
+const routes = files.filter((f) => f.endsWith('/route.ts')).map((f) => ({ file: f, url: urlOf(f) }));
+
+// ---- The access contract (064) ----
+export const PUBLIC_PAGES = ['/']; // later: /videos/[slug] (066) – published videos only
+export const LOGIN_PAGE = '/admin/login';
+export const DEV_ONLY_PAGES = ['/preview/admin'];
+export const PUBLIC_API = ['/api/auth/login', '/api/auth/logout']; // same-origin (CSRF) checked
+export const ADMIN_API_SENTINEL = '/api/admin/session';
+
+test('064: every page is public, the login page, dev-only, or behind the protected admin layout', () => {
+  for (const p of pages) {
+    const rel = relative(app, p.file);
+    if (PUBLIC_PAGES.includes(p.url) || p.url === LOGIN_PAGE) continue;
+    if (DEV_ONLY_PAGES.includes(p.url)) {
+      assert.match(readFileSync(p.file, 'utf8'), /NODE_ENV !== 'development'\) notFound\(\)/, `${p.url} must 404 outside next dev`);
+      continue;
+    }
+    assert.ok(rel.startsWith('admin/(protected)/'), `${p.url} (${rel}) is neither public nor protected – classify it in check-routes-064`);
+  }
+  const layout = readFileSync(join(app, 'admin/(protected)/layout.tsx'), 'utf8');
+  assert.match(layout, /if \(!\(await signedInAdmin\(\)\)\) redirect\('\/admin\/login'\)/, 'protected layout verifies the DB session');
+  assert.match(layout, /dynamic = 'force-dynamic'/, 'protected pages are never statically cached');
+  // Public pages must not read admin data.
+  for (const url of PUBLIC_PAGES) {
+    const src = readFileSync(pages.find((p) => p.url === url).file, 'utf8');
+    assert.doesNotMatch(src, /@bluedotatlas\/db|signedInAdmin|api-v1/, `${url} must not touch admin data`);
+  }
+});
+
+/** Functions in apps/web/src/lib that verify the admin session before doing anything else. */
+function gatedFunctions() {
+  const defs = {};
+  for (const f of readdirSync(lib).filter((n) => n.endsWith('.ts'))) {
+    const src = readFileSync(join(lib, f), 'utf8');
+    const re = /^(?:export )?(?:async )?function (\w+)\s*\(/gm;
+    const starts = [...src.matchAll(re)];
+    starts.forEach((m, i) => { defs[m[1]] = src.slice(m.index, starts[i + 1]?.index ?? src.length); });
+  }
+  // Body starts at the first `{` that ends a line (type annotations like `Promise<{ id: string }>` don't).
+  const firstStatement = (body) => body.slice(body.indexOf('{\n') + 1).trim();
+  const gated = new Set();
+  // Directly gated: the first statement checks the session (adminGate) – nothing runs before it.
+  for (const [name, body] of Object.entries(defs)) {
+    if (/^const denied = await adminGate\(\);\s*if \(denied\) return denied;/.test(firstStatement(body))) gated.add(name);
+  }
+  // Delegating wrappers: `return gatedFn(...)` as the only statement.
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [name, body] of Object.entries(defs)) {
+      const m = /^return (\w+)\([^;]*\);\s*\n}/.exec(firstStatement(body));
+      if (!gated.has(name) && m && gated.has(m[1])) { gated.add(name); grew = true; }
+    }
+  }
+  return gated;
+}
+
+test('064: every /api/v1 handler (all methods) verifies the admin session first', () => {
+  const gated = gatedFunctions();
+  for (const name of ['readCollection', 'readDetail', 'methodDenied', 'getVideoFile', 'getProjectVideos', 'patchWizardStepRoute']) {
+    assert.ok(gated.has(name), `${name} must start with the admin gate`);
+  }
+  const v1 = routes.filter((r) => r.url.startsWith('/api/v1/'));
+  assert.ok(v1.length >= 15, 'all API v1 routes found');
+  for (const r of v1) {
+    const src = readFileSync(r.file, 'utf8');
+    const exportsFound = [...src.matchAll(/^export const (GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) =\s*([\s\S]*?);$/gm)];
+    const methods = exportsFound.map((m) => m[1]);
+    // Every method is exported so Next.js never answers OPTIONS/405 on its own (without the gate).
+    for (const m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) assert.ok(methods.includes(m), `${r.url}: ${m} not handled explicitly`);
+    for (const [, method, value] of exportsFound) {
+      if (value.trim() === 'GET') continue; // HEAD = GET
+      const called = /^(?:\([^)]*\)\s*=>\s*)?(\w+)/.exec(value.trim().replace(/\s+/g, ' '))[1];
+      assert.ok(gated.has(called), `${r.url} ${method} → ${called} does not start with the admin gate`);
+    }
+    assert.doesNotMatch(src, /export (async )?function/, `${r.url}: handlers live in lib/ so the gate check sees them`);
+  }
+});
+
+test('064: no other API routes; auth endpoints are same-origin checked; session sentinel answers 401', () => {
+  const known = new Set([...PUBLIC_API, ADMIN_API_SENTINEL]);
+  for (const r of routes.filter((x) => !x.url.startsWith('/api/v1/'))) assert.ok(known.has(r.url), `${r.url} is unclassified`);
+  for (const url of PUBLIC_API) {
+    const src = readFileSync(routes.find((r) => r.url === url).file, 'utf8');
+    assert.match(src, /sameOrigin\(request\)/, `${url} must reject cross-origin requests`);
+  }
+  const sentinel = readFileSync(routes.find((r) => r.url === ADMIN_API_SENTINEL).file, 'utf8');
+  assert.match(sentinel, /status: valid \? 200 : 401/);
+});
+
+test('064: proxy verifies the DB session before any admin page or API renders', () => {
+  // Next.js streams pages: a redirect from the protected layout alone arrives only after the admin
+  // shell was sent (HTTP 200 + client redirect; found by check-access-064 with a forged cookie).
+  const proxy = readFileSync(join(repo, 'apps/web/src/proxy.ts'), 'utf8');
+  assert.match(proxy, /matcher: \['\/admin\/:path\*', '\/api\/admin\/:path\*', '\/api\/v1\/:path\*'\]/);
+  assert.match(proxy, /valid = await hasAdminSession\(request\.cookies\.get\(COOKIE\)\?\.value\)/);
+  assert.match(proxy, /if \(valid\) return NextResponse\.next\(\);/);
+  assert.match(proxy, /path\.startsWith\('\/api\/v1\/'\)[\s\S]*status: 401/);
+  assert.doesNotMatch(proxy, /runtime\s*[:=]\s*['"]edge['"]/, 'the proxy needs the Node.js runtime for the DB check');
+});
+
+test('064: media are never in the public web root; private media only through the gated file API', () => {
+  const pub = walk(join(repo, 'apps/web/public')).map((f) => relative(join(repo, 'apps/web/public'), f));
+  for (const f of pub) {
+    assert.ok(f.startsWith('brand/'), `public/${f}: only brand assets may be public`);
+    assert.doesNotMatch(f, /\.(mp4|mov|webm|wav|mp3|m4a)$/i, `public/${f}: no audio/video in the public root`);
+  }
+  const video = readFileSync(join(lib, 'video-047.ts'), 'utf8');
+  assert.match(video, /'Cache-Control': 'private, no-store'|Cache-Control.*private, no-store/, 'file responses are never cached by proxies');
+  const compose = readFileSync(join(repo, 'compose.render-046.yml'), 'utf8');
+  assert.match(compose, /target: \/bda-media\n\s+read_only: true/, 'web mounts the private media root read-only');
+});
+
+test('064 / DEC-082: web runs as the media owner, so the admin player works for any server UID', () => {
+  const compose = readFileSync(join(repo, 'compose.yml'), 'utf8');
+  const web = compose.slice(compose.indexOf('\n  web:'), compose.indexOf('\n  migrate:'));
+  assert.match(web, /user: "\$\{BDA_WEB_UID:-1000\}:\$\{BDA_WEB_GID:-1000\}"/);
+  assert.match(web, /\/app\/apps\/web\/\.next\/cache:[^\n]*uid=\$\{BDA_WEB_UID:-1000\},gid=\$\{BDA_WEB_GID:-1000\}/);
+  assert.doesNotMatch(web, /uid=1000/);
+});
