@@ -88,23 +88,25 @@
 
 **Abnahmetor laut Roadmap:** Eine typisierte Scene-Director-Timeline rendert unterschiedliche Szenenarten, erkennt Qualitätsmängel und kann 8–10 Minuten stabil ausgeben.
 
+**Stand 12.12.2026: Abnahmetor erfüllt** durch die 063-Abnahme (DEC-081). Offene Einzelaufgaben sind zurückgestellt (siehe Spalte Status); weiter mit M05.
+
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
 | **049** | Scene-Director-Vertrag als Version-1-Schema definieren | [#73](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/73) | **Abgeschlossen** (PR #238, Squash `66168ac`): Zod-Vertrag `@bluedotatlas/core/scene-schema/v1`, JSON Schema, V2-Strukturbeispiel und Negativtests ([README](../../packages/core/scene-schema/v1/README.md)); Issue geschlossen |
 | **050** | Visuelle Story-Regeln schriftlich festhalten | [#74](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/74) | **Abgeschlossen** (PR #239, Squash `ad073b2`): [Story-Regeln V1](../video/scene-director-rules.md) (Footage-Vorrang, Abwechslung, Blocklängen, weiche Übergänge, Sprechpausen, Informationstest, Overlay-Dichte, Ausnahmen) |
-| **051** | Szenentypen und Fallback-Hierarchie festlegen | [#75](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/75) | Backlog |
-| **052** | Shot-Planner mit Rhythmusregeln implementieren | [#76](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/76) | Backlog |
-| **053** | Tatsächliche Audiodauer als Master-Timeline nutzen | [#77](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/77) | Backlog |
-| **054** | Medien-Auswahlalgorithmus entwickeln | [#78](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/78) | Backlog |
-| **055** | Animierte Wissenschaftsdiagramme erstellen | [#79](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/79) | Backlog |
+| **051** | Szenentypen und Fallback-Hierarchie festlegen | [#75](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/75) | Teilweise durch 063: Szenenarten Footage, Karte, Infografik, Atempause, Brand-Intro/-Outro im Vertrag und im Renderer; Fallback-Hierarchie offen – zurückgestellt bis M11 |
+| **052** | Shot-Planner mit Rhythmusregeln implementieren | [#76](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/76) | Teilweise durch 063: `build-scene-063.mjs` setzt Schnitte in Sprechpausen, Mindest-Einstieg 3 s, kein Ausschnitt doppelt, letzte 3 s gesperrt; allgemeiner Shot-Planner offen – zurückgestellt bis M11 |
+| **053** | Tatsächliche Audiodauer als Master-Timeline nutzen | [#77](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/77) | **Durch 063 erfüllt:** gemessene Sprachdauer ist die Master-Zeitachse; der VPS-Check vergleicht sie Frame für Frame (DEC-080) |
+| **054** | Medien-Auswahlalgorithmus entwickeln | [#78](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/78) | Backlog (Medienwahl im 063-Film noch von Hand im Shotplan) – zurückgestellt bis M08/M11 |
+| **055** | Animierte Wissenschaftsdiagramme erstellen | [#79](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/79) | Teilweise durch 057/063: animierte `diagram_build`-Infografik im Renderer; weitere Diagramme offen |
 | **056** | Earth-/Karten-Prototyp bauen | [#80](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/80) | Backlog |
-| **057** | Filmische Übergänge und Farbkorrektur standardisieren | [#81](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/81) | In Arbeit: [Scene-Renderer V1](../video/scene-renderer-v1.md) mit Crossfade/Dip und Kamerafahrten gemergt (PR #244), damit der private V2-Film gerendert (PR #245/#246); Farbkorrektur offen; enthält Infobox-Overlays (058) und `diagram_build`-Infografik (055) |
-| **058** | Textgrafiken und Legenden begrenzen | [#82](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/82) | Backlog |
-| **059** | Scene-Director-QA-Linter hinzufügen | [#83](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/83) | Backlog |
-| **060** | Timeline-Preview und Render-Manifest erstellen | [#84](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/84) | Backlog |
+| **057** | Filmische Übergänge und Farbkorrektur standardisieren | [#81](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/81) | **Durch 063 erfüllt:** Crossfade/Dip, Kamerafahrten, einheitliche Farbkorrektur und Musik-Ducking im Scene-Renderer V1 (PR #244–#246, DEC-071); Blendenglitch behoben (PR #257) |
+| **058** | Textgrafiken und Legenden begrenzen | [#82](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/82) | Teilweise durch 063: Infoboxen ohne zeitliche Überschneidung, Grafikanteil ≤ 30 %, im Test geprüft |
+| **059** | Scene-Director-QA-Linter hinzufügen | [#83](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/83) | Backlog – zurückgestellt bis M11; Regeln aus 063 (tailGuard, noReuse, minIn, Beschriftung, Pausen) sind die Grundlage, Feinschliff-Hinweis aus [Abnahmebericht 2](../film/hurricanes-9min-review-2.md) |
+| **060** | Timeline-Preview und Render-Manifest erstellen | [#84](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/84) | Teilweise: Render-Manifest/Receipt je Film (063-Import, DEC-074); Timeline-Preview offen |
 | **061** | 8–10-Minuten-Benchmark auf VPS fahren | [#85](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/85) | **Abgeschlossen (27.11.2026):** 9,68-min-Benchmark auf dem VPS im ersten Durchlauf PASS – 115 min bei 0,5 CPU, MemAvailable min. 2771 MiB, 519 MB, kein OOM (PR #248; [Benchmark](../video/vps-benchmark-061.md)) |
 | **062** | Render-Fehlerkorrektur und Wiederaufnahme implementieren | [#86](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/86) | **Teilweise (PR #248):** Streaming-Renderer (≤ 2 Zwischenvideos), atomare Teile, Fingerabdruck-geschützte Wiederaufnahme; CI-Nachweis bitgleich nach Abbruch ([Renderer](../video/scene-renderer-v1.md)). Offen: Wiederaufnahme im Queue/Worker-Betrieb |
-| **063** | Video-Engine-Qualitätsgate abnehmen | [#87](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/87) | **In Arbeit:** 9-Minuten-Hurrikanfilm als Langfilm-Nachweis; Kapitelbogen entschieden (DEC-068), [Skript V1](../film/hurricanes-9min-script-v1.md) und Medien freigegeben (DEC-069); Sprachspur, Szenendokument (8,64 min) und VPS-Runner vorbereitet ([Produktion](../film/hurricanes-9min-production.md)) |
+| **063** | Video-Engine-Qualitätsgate abnehmen | [#87](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/87) | **Abgeschlossen (12.12.2026, DEC-081):** 10,07-min-Hurrikanfilm v2g (Gemini-Stimme Kore) auf dem neuen VPS gerendert und vom Betreiber abgenommen („gefällt mir sehr gut … sehr zufrieden“); [Abnahmebericht 2](../film/hurricanes-9min-review-2.md), [Produktion](../film/hurricanes-9min-production.md). Feinschliff (Tempo, einzelne Clip-Sekunden) später |
 
 ## M05 – Öffentliche Videothek und Admin-Grundoberfläche (064–074)
 
