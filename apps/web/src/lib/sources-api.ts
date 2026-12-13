@@ -6,7 +6,13 @@ import {
   builtInSources,
   fetchBuiltInSource,
 } from '@bluedotatlas/providers/sources';
-import { FeedError } from '@bluedotatlas/providers/rss';
+import {
+  assertPublicHost,
+  checkFeedUrl,
+  FeedError,
+  fetchCustomFeed,
+  type FeedUrlProblem,
+} from '@bluedotatlas/providers/rss';
 import {
   createSource,
   getSource,
@@ -32,7 +38,7 @@ function withWarnings(source: SourceDto) {
     builtIn: builtIn
       ? { adapter: builtIn.adapter, name: builtIn.name, topic: builtIn.topic }
       : null,
-    warnings: sourceWarnings(source, new Date(), { liveTest: !!builtIn }),
+    warnings: sourceWarnings(source, new Date(), { liveTest: !!builtIn || source.kind === 'rss' }),
   };
 }
 
@@ -95,6 +101,37 @@ function builtInInput(json: unknown): unknown {
   };
 }
 
+const URL_PROBLEMS: Record<FeedUrlProblem, string> = {
+  invalid: 'The address is not a valid URL',
+  scheme: 'Only http and https addresses are allowed',
+  credentials: 'Addresses with user name or password are not allowed',
+  port: 'Only the standard ports 80 and 443 are allowed',
+  internal_host: 'Internal host names (localhost, .local, .internal …) are not allowed',
+  private_address: 'The address points to a private or reserved network',
+};
+
+/**
+ * Roadmap 081: SSRF check for an address an administrator typed in. Built-in addresses are
+ * vetted in code. Returns a 400 problem (field baseUrl, fixed reason) or null.
+ */
+async function unsafeAddress(input: unknown): Promise<Response | null> {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const raw = (input as { baseUrl?: unknown }).baseUrl;
+  if (typeof raw !== 'string' || builtInSourceFor(raw.trim())) return null;
+  const check = checkFeedUrl(raw.trim());
+  let reason: FeedUrlProblem | null = check.ok ? null : check.problem;
+  if (check.ok) {
+    try {
+      await assertPublicHost(check.url);
+    } catch (error) {
+      if (!(error instanceof FeedError)) throw error;
+      // A name that does not resolve now is saved; every fetch checks again at connect time.
+      reason = error.code === 'private_address' ? 'private_address' : null;
+    }
+  }
+  return reason ? problem(400, 'unsafe_url', URL_PROBLEMS[reason], 'baseUrl') : null;
+}
+
 async function sourceId(params: Promise<{ id: string }>) {
   try {
     return parseApiUuid((await params).id);
@@ -132,9 +169,12 @@ export async function createSourceRoute(request: NextRequest) {
   if (denied) return denied;
   const body = await jsonBody(request);
   if ('response' in body) return body.response;
+  const input = builtInInput(body.json);
+  const unsafe = await unsafeAddress(input);
+  if (unsafe) return unsafe;
   return databaseAction(async (connection) => {
     try {
-      const source = await createSource(connection, builtInInput(body.json));
+      const source = await createSource(connection, input);
       return result(withWarnings(source), 201, { Location: '/api/v1/sources/' + source.id });
     } catch (error) {
       const answer = refusal(error);
@@ -165,6 +205,8 @@ export async function patchSourceRoute(request: NextRequest, params: Promise<{ i
   if (!id) return problem(400, 'invalid_input', 'Invalid resource identifier', 'id');
   const body = await jsonBody(request);
   if ('response' in body) return body.response;
+  const unsafe = await unsafeAddress(body.json);
+  if (unsafe) return unsafe;
   return databaseAction(async (connection) => {
     try {
       return result(withWarnings(await updateSource(connection, id, body.json)));
@@ -185,8 +227,9 @@ export function rejectSourceDetailMethod(request: NextRequest) {
 }
 
 /**
- * Roadmap 078: live test for built-in sources only. The stored address must equal the vetted
- * one; the fetch stays on the vetted hosts. Custom sources answer 409 until 081.
+ * Roadmap 078/081: live test. Built-in sources fetch their vetted address on their vetted hosts.
+ * Custom RSS sources (081) are fetched with the SSRF protection on every hop and at connect time,
+ * plus the size, time and content-type limits. API sources answer 409 until 082.
  * A successful fetch records `last_success_at`. Errors carry the fixed feed error code only.
  */
 export async function testSourceRoute(request: NextRequest, params: Promise<{ id: string }>) {
@@ -202,16 +245,18 @@ export async function testSourceRoute(request: NextRequest, params: Promise<{ id
     const source = await getSource(connection, id);
     if (!source) return problem(404, 'not_found', 'Resource not found');
     const builtIn = builtInSourceFor(source.baseUrl);
-    if (!builtIn) {
+    if (!builtIn && source.kind !== 'rss') {
       return problem(
         409,
         'live_test_unavailable',
-        'Live tests for custom sources arrive with the safe URL check (081)',
+        'Live tests for API sources arrive with the credential service (082)',
       );
     }
     const checkedAt = new Date();
     try {
-      const fetched = await fetchBuiltInSource(builtIn);
+      const fetched = builtIn
+        ? await fetchBuiltInSource(builtIn)
+        : await customFeed(source.baseUrl);
       await recordSourceSuccess(connection, id, checkedAt);
       const updated = await getSource(connection, id);
       return result({
@@ -248,6 +293,21 @@ export async function testSourceRoute(request: NextRequest, params: Promise<{ id
       throw error;
     }
   });
+}
+
+/** 081: a custom feed mapped to the same item shape as built-ins (no topic, no page filter). */
+async function customFeed(baseUrl: string) {
+  const fetched = await fetchCustomFeed(baseUrl);
+  if (fetched.status === 'not_modified') {
+    return { ...fetched, items: [], filteredOut: 0, repairs: [] };
+  }
+  return {
+    status: fetched.status,
+    finalUrl: fetched.finalUrl,
+    items: fetched.feed.entries,
+    filteredOut: 0,
+    repairs: fetched.feed.repairs,
+  };
 }
 
 export function rejectSourceTestMethod(request: NextRequest) {

@@ -36,13 +36,13 @@ Knöpfe: **Test**, **Activate/Deactivate**, **Edit**. Über der Liste steht **+ 
 | `insecure_http` | Adresse ohne https |
 | `never_fetched` | aktiv, aber noch kein erfolgreicher Abruf |
 | `overdue` | letzter Erfolg älter als drei Intervalle |
-| `fetch_not_connected` | Der Live-Test des Feeds kommt erst mit 077/081 |
+| `fetch_not_connected` | Seit 081 nur noch bei API-Quellen: ihr Live-Test kommt mit 082 |
 
 Formularfehler nennen das Feld und die Regel. Die eingegebenen Werte werden nie zurückgegeben. Ein Schlüssel im Referenzfeld erzeugt den Hinweis: „enter only the NAME of the server-side key … never the key itself“.
 
 ## Test-Knopf
 
-„Test“ lädt die Quelle neu vom Server, berechnet die Warnungen neu und meldet „Configuration checked …“. Es wird **kein Feed abgerufen** und keine externe Anfrage gesendet. Der echte Abruftest folgt mit dem RSS-Adapter (077) und der sicheren URL-Prüfung (081). Das sagt auch der Hinweis `fetch_not_connected` auf jeder Karte.
+„Test“ lädt die Quelle neu vom Server, berechnet die Warnungen neu und meldet „Configuration checked …“. Es wird **kein Feed abgerufen** und keine externe Anfrage gesendet. Der echte Abruftest folgt mit dem RSS-Adapter (077) und der sicheren URL-Prüfung (081). Das sagt auch der Hinweis `fetch_not_connected` auf jeder Karte. **Seit 081** rufen eingebaute und eigene RSS-Quellen den Feed live ab ([Doku](custom-rss-081.md)); nur API-Quellen prüfen weiter nur die Konfiguration.
 
 ## API
 

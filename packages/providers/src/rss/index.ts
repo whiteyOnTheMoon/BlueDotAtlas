@@ -8,3 +8,11 @@ export { FeedError, MAX_ENTRIES, newEntries, parseFeed, plainText } from './pars
 export type { FeedEntry, FeedErrorCode, FeedFormat, ParsedFeed } from './parse.js';
 export { FEED_DEFAULTS, fetchFeed } from './fetch.js';
 export type { FeedFetchOptions, FeedFetchResult } from './fetch.js';
+export {
+  assertPublicHost,
+  checkFeedUrl,
+  fetchCustomFeed,
+  isPublicAddress,
+  safeFeedFetch,
+} from './safe-url.js';
+export type { CustomFeedOptions, FeedUrlProblem, HostResolver } from './safe-url.js';

@@ -152,9 +152,14 @@ try {
   await rssCard.getByText('Saved.').waitFor();
   await rssCard.getByText('every 1 h').waitFor();
   await rssCard.getByRole('heading', { name: rssName + ' (edited)' }).waitFor();
+  // Since 081 a custom RSS source is fetched live; the synthetic host does not exist, so the
+  // test reports a clear failure. API sources still only check their configuration (082).
   await rssCard.getByRole('button', { name: 'Test' }).click();
-  await rssCard.getByText('Configuration checked', { exact: false }).waitFor();
-  await rssCard.locator('[data-warning="fetch_not_connected"]').waitFor();
+  await rssCard.getByText('Test failed:', { exact: false }).waitFor({ timeout: 30000 });
+  assert.equal(await rssCard.locator('[data-warning="fetch_not_connected"]').count(), 0);
+  await apiCard.getByRole('button', { name: 'Test' }).click();
+  await apiCard.getByText('Configuration checked', { exact: false }).waitFor();
+  await apiCard.locator('[data-warning="fetch_not_connected"]').waitFor();
   const stored = (await listSources(conn)).filter((s) => s.name.includes(tag));
   assert.deepEqual(
     stored.map((s) => [s.name, s.active, s.fetchIntervalMinutes, s.apiKey.ref]).sort(),
