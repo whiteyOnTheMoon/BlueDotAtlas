@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SYNTHETIC test fixture in the structure of the USGS Atom summary feed (no real events). -->
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:georss="http://www.georss.org/georss">
+  <title>USGS Significant Earthquakes, Past Month</title>
+  <updated>2026-12-13T08:15:00Z</updated>
+  <author><name>U.S. Geological Survey</name><uri>https://earthquake.usgs.gov/</uri></author>
+  <id>https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_month.atom</id>
+  <link rel="self" href="https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_month.atom"/>
+  <icon>https://earthquake.usgs.gov/favicon.ico</icon>
+  <entry>
+    <id>urn:earthquake-usgs-gov:us:7000synth1</id>
+    <title>M 6.4 - 50 km S of Testville, Exampleland</title>
+    <updated>2026-12-12T21:04:10.123Z</updated>
+    <link rel="alternate" type="text/html" href="https://earthquake.usgs.gov/earthquakes/eventpage/us7000synth1"/>
+    <summary type="html"><![CDATA[<dl><dt>Time</dt><dd>2026-12-12 18:30:00 UTC</dd><dt>Location</dt><dd>10.000&deg;S 120.000&deg;E</dd><dt>Depth</dt><dd>35.00 km (21.75 mi)</dd></dl>]]></summary>
+    <georss:point>-10.0 120.0</georss:point>
+    <georss:elev>-35000</georss:elev>
+    <category label="Age" term="Past Day"/>
+    <category label="Magnitude" term="Magnitude 6"/>
+  </entry>
+  <entry>
+    <id>urn:earthquake-usgs-gov:ak:0000synth2</id>
+    <title>M 5.1 - 12 km NW of Sample Bay, Alaska</title>
+    <updated>2026-12-08T03:11:42.000Z</updated>
+    <link rel="alternate" type="text/html" href="https://earthquake.usgs.gov/earthquakes/eventpage/ak0000synth2"/>
+    <summary type="html"><![CDATA[<dl><dt>Time</dt><dd>2026-12-07 23:50:12 UTC</dd><dt>Location</dt><dd>60.000&deg;N 150.000&deg;W</dd><dt>Depth</dt><dd>80.20 km (49.83 mi)</dd></dl>]]></summary>
+    <georss:point>60.0 -150.0</georss:point>
+    <category label="Magnitude" term="Magnitude 5"/>
+  </entry>
+  <entry>
+    <id>urn:earthquake-usgs-gov:example:offsite</id>
+    <title>Entry pointing elsewhere (must be filtered)</title>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <link rel="alternate" type="text/html" href="https://example.org/not-usgs"/>
+  </entry>
+</feed>

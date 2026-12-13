@@ -100,6 +100,19 @@ const ENTITIES: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: ' ',
+  // Common HTML entities in feed summaries (080: USGS writes coordinates as 10.000&deg;S).
+  deg: '°',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  copy: '©',
+  reg: '®',
+  micro: 'µ',
+  times: '×',
 };
 
 /** Plain text from feed HTML: tags removed, entities decoded, whitespace collapsed, bounded. */
