@@ -577,3 +577,10 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-126 | Die Topic-Auswahl friert Brief, Aussagen, Meldungen und Datenstand als `topic-snapshot.v1` mit SHA-256 über kanonisches JSON ein (Version 1). Snapshots werden nie geändert oder gelöscht, das erzwingt ein Datenbank-Trigger. Spätere Nachrichten werden nur als Änderungen gemeldet: Meldungen, Aussagen, Zahlen, Status, Review, Fakten, Datenstand. Erst „Accept updates“ friert die nächste Version ein, ohne Änderung entsteht keine. Ab *in review* ist das gesperrt. Jede Version ist auditiert. Skripte referenzieren Projekt und Version. | Zur Abnahme | Betreiber 13.12.2026: „wenn du mit m05 und m06 fertig bist, mach mit m07 weiter“ | Nur Text und Daten, keine Medien. Erster Trigger im Projekt (Migration 0014); auf dem VPS erst mit den Migrationen (freigabepflichtig). Keine Kosten ([Doku](../product/topic-snapshot-095.md)). |
+
+## Technische Entscheidung DEC-127 – Research-Validierung über Fixtures (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-127 | Die Recherche-Kette (086–094) wird mit synthetischen Fixtures unter `tests/research/` geprüft. Jede Fixture legt die redaktionell erwarteten Cluster, Ursprünge, Warnungen, Ampel und Review-Urteile exakt fest; der Test läuft in `pnpm test`. Abweichungen werden behoben oder als Grenze dokumentiert. Behoben: Der gleiche Sturmname hebt die Ortsregel auf (`cluster-086-v2`); „… ever“ wird mit bis zu zwei Wörtern Abstand erkannt (`review-092-v2`). | Zur Abnahme | Betreiber 13.12.2026: „wenn du mit m05 und m06 fertig bist, mach mit m07 weiter“ | Synthetisch und englisch. Kein Ersatz für Live-Feeds. Offene Grenzen: kleine Magnituden-Korrekturen unter 5 %, Kopien als Belege, falsche Schlüsselzahl trotz Primärquelle nur „eingeschränkt“. Keine Kosten, keine Migration ([Doku](../product/research-validation-096.md)). |
+

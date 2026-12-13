@@ -1,0 +1,116 @@
+{
+  "id": "old-report",
+  "title": "Old report: an archival series published now and a stale story",
+  "now": "2026-12-13T12:00:00Z",
+  "items": [
+    {
+      "id": "old-early",
+      "title": "Wildfire burns across hills in Greece",
+      "summary": "A wildfire burned across hills north of Athens in Greece, satellite images from ESA show the burn scar.",
+      "url": "https://fire-news.example/greece-wildfire-early",
+      "sourceId": "src-fire",
+      "sourceName": "Fire News",
+      "publishedAt": "2026-11-01T10:00:00Z"
+    },
+    {
+      "id": "old-late",
+      "title": "Wildfire burns across hills in Greece",
+      "summary": "A new wildfire burned across hills north of Athens in Greece, satellite images show a fresh burn scar.",
+      "url": "https://fire-news.example/greece-wildfire-late",
+      "sourceId": "src-fire",
+      "sourceName": "Fire News",
+      "publishedAt": "2026-11-20T10:00:00Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "old-glacier",
+      "claim": {
+        "statement": "Alpine glaciers lost about 30 % of their volume between 2001 and 2020.",
+        "kind": "measurement",
+        "keyFigure": true,
+        "value": 30,
+        "unit": "%",
+        "status": "supported",
+        "observedAt": "2001-01-01T00:00:00Z",
+        "observedUntil": "2020-12-31T00:00:00Z"
+      },
+      "evidence": [
+        {
+          "kind": "primary",
+          "stance": "supports",
+          "publisher": "Glacier Monitoring Study",
+          "publishedAt": "2026-12-08T00:00:00Z",
+          "dataAsOf": "2020-12-31T00:00:00Z",
+          "reportedValue": 30
+        }
+      ],
+      "expect": {
+        "verdict": "confirmed",
+        "reasons": ["primary_backed"],
+        "issues": [],
+        "marker": "primary_backed",
+        "statusChangeProblems": [],
+        "timing": "archival_series",
+        "timingWarnings": ["old_data_newly_published"],
+        "differences": 0
+      }
+    },
+    {
+      "id": "old-early-date",
+      "claim": {
+        "statement": "The burn scar covered 40 square kilometres.",
+        "kind": "measurement",
+        "value": 40,
+        "unit": "km²",
+        "status": "supported",
+        "observedAt": "2026-11-15T00:00:00Z"
+      },
+      "evidence": [
+        {
+          "kind": "secondary",
+          "stance": "supports",
+          "publisher": "Fire News",
+          "publishedAt": "2026-11-01T10:00:00Z",
+          "reportedValue": 40
+        }
+      ],
+      "expect": {
+        "verdict": "unclear",
+        "reasons": ["secondary_only"],
+        "issues": [],
+        "marker": "secondary_only",
+        "statusChangeProblems": [],
+        "timing": "recent_observation",
+        "timingWarnings": ["publication_before_observation"],
+        "differences": 0
+      }
+    }
+  ],
+  "expect": {
+    "clusters": [
+      {
+        "members": ["old-early"],
+        "places": ["greece"],
+        "independentOrigins": 1,
+        "dependentReports": 0,
+        "originators": ["esa"],
+        "relations": {},
+        "warnings": ["stale", "single_origin"],
+        "light": "red",
+        "keptApart": ["time_window"]
+      },
+      {
+        "members": ["old-late"],
+        "places": ["greece"],
+        "independentOrigins": 1,
+        "dependentReports": 0,
+        "originators": [null],
+        "relations": {},
+        "warnings": ["stale", "single_origin", "no_primary"],
+        "light": "red",
+        "keptApart": ["time_window"]
+      }
+    ]
+  }
+}

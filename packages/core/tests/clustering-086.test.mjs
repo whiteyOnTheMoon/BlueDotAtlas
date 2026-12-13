@@ -95,6 +95,17 @@ test('086: deterministic regardless of input order; no dates still works', () =>
   const undated = clusterNewsItems(items.map(({ publishedAt, ...rest }) => rest).filter((i) => i.id.startsWith('melissa-n')));
   assert.equal(undated.length, 1);
   assert.equal(undated[0].firstPublishedAt, null);
-  assert.equal(CLUSTERING_VERSION, 'cluster-086-v1');
+  assert.equal(CLUSTERING_VERSION, 'cluster-086-v2');
   assert.deepEqual(clusterNewsItems([]), []);
+});
+
+test('096: the same named storm over different places stays one cluster', () => {
+  const clusters = clusterNewsItems([
+    { id: 'a', title: 'Hurricane Lior makes landfall in Cuba', publishedAt: '2026-12-09T06:00:00Z' },
+    { id: 'b', title: 'Hurricane Lior brings storm surge to Florida', publishedAt: '2026-12-10T02:00:00Z' },
+    { id: 'c', title: 'Hurricane Mira strengthens near Florida', publishedAt: '2026-12-10T04:00:00Z' },
+  ]);
+  const lior = clusters.find((c) => c.members.some((m) => m.id === 'a'));
+  assert.deepEqual(lior.members.map((m) => m.id).sort(), ['a', 'b']);
+  assert.equal(clusters.length, 2);
 });

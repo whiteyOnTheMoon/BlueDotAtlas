@@ -4,7 +4,7 @@ Stand: 13.12.2026 · DEC-117 · Issue [#110](https://github.com/whiteyOnTheMoon/
 
 Abnahme: Zwei Artikel über dasselbe Ereignis werden gruppiert, aber unterschiedliche Ereignisse nicht verschmolzen.
 
-## Verfahren (`@bluedotatlas/core/clustering`, Version `cluster-086-v1`)
+## Verfahren (`@bluedotatlas/core/clustering`, Version `cluster-086-v2`)
 
 Das Verfahren ist deterministisch und nachvollziehbar. Gleiche Eingabe ergibt gleiche Cluster und Schlüssel, unabhängig von der Reihenfolge. Es läuft ohne Kosten und ohne externen Dienst.
 
@@ -32,7 +32,7 @@ Damit kann ein einzelner Brückenartikel zwei Ereignisse nicht verketten. Sonst 
 2. Verschiedene Ereignistypen.
 3. Verschiedene Sturmnamen.
 4. Magnituden mehr als 0,3 auseinander.
-5. Orte ohne Überschneidung, Oberregionen eingeschlossen. Florida und die USA passen zusammen, Kalifornien und Australien nicht.
+5. Orte ohne Überschneidung, Oberregionen eingeschlossen. Florida und die USA passen zusammen, Kalifornien und Australien nicht. **Ab v2 (096):** Teilen beide Meldungen denselben Sturmnamen, gilt diese Regel nicht, denn ein Sturm zieht weiter (Kuba → Florida → Bahamas bleibt ein Cluster).
 
 Keine Sturmnamen sind zum Beispiel „Center“ in „National Hurricane Center“, „Season“ oder „Hunters“.
 

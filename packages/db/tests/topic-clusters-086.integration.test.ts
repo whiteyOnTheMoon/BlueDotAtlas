@@ -109,7 +109,7 @@ test('086: rebuild groups the same event across sources and keeps other events a
       rebuildTopicClusters(conn),
     ]);
     assert.equal(first.clusters, second.clusters);
-    assert.equal(first.algorithmVersion, 'cluster-086-v1');
+    assert.equal(first.algorithmVersion, 'cluster-086-v2');
 
     const ours = (await listTopicClusters(conn, { limit: 200 })).filter((c) =>
       c.members.some((m) => m.title.endsWith('[' + tag + ']')),
