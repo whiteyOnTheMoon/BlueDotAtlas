@@ -1115,7 +1115,88 @@ a.wizard-step-button:focus-visible {
 .render-readiness {
   margin-top: 1.5rem;
 }
-.render-readiness button[disabled] {
+/* Roadmap 071: disabled buttons read as locked, not as a dimmed active button. */
+.button:disabled,
+.button:disabled:hover {
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--border-control);
+  opacity: 1;
   cursor: not-allowed;
-  opacity: 0.6;
+  box-shadow: none;
+}
+.button-locked {
+  gap: 0.5rem;
+}
+.locked-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* Roadmap 071: save state and kept versions */
+.studio-save-indicator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.save-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+[data-save-state='saving'] .save-dot,
+[data-save-state='unsaved'] .save-dot {
+  background: transparent;
+  border: 2px solid var(--primary);
+}
+[data-save-state='error'] .save-dot,
+[data-save-state='conflict'] .save-dot {
+  background: transparent;
+  border: 2px dashed var(--text);
+  border-radius: 2px;
+}
+[data-save-state='readonly'] .save-dot {
+  background: var(--muted);
+}
+.step-versions {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--divider);
+}
+.step-versions h3 {
+  font-size: 1rem;
+  margin: 0 0 0.35rem;
+}
+.step-version-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.step-version-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+}
+.step-version-list li > span:first-child,
+.step-version-preview {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+.step-version-preview {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.step-version-list li > button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }

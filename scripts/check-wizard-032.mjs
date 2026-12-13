@@ -220,6 +220,12 @@ try {
   await page.getByRole('heading', { name: 'Render checklist' }).waitFor();
   const renderButton = page.getByRole('button', { name: 'Start render' });
   assert.equal(await renderButton.isDisabled(), true);
+  // 071: a locked button must not look like an active primary button.
+  const lockedStyle = await renderButton.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return { border: css.borderTopStyle, background: css.backgroundColor, opacity: css.opacity };
+  });
+  assert.deepEqual(lockedStyle, { border: 'dashed', background: 'rgba(0, 0, 0, 0)', opacity: '1' });
   const reasons = page.locator('#render-blocked-reasons > li');
   assert.equal(await reasons.count(), 15, '6 inputs + 6 reviews + 3 approvals');
   assert.match(await reasons.first().innerText(), /^New Video: Add the topic in the first line of the brief/);
@@ -252,6 +258,26 @@ try {
   // A draft without a link is saved (still reachable) but still marked as missing input.
   await page.getByText('Add at least one source link (https://…)', { exact: true }).waitFor();
   assert.equal(await sidebar.locator('a').nth(1).locator('[data-gate="missing"]').count(), 1);
+  // 071: leaving right after typing saves first instead of asking (no dialog, no loss).
+  const dialogs = [];
+  const onDialog = (dialog) => { dialogs.push(dialog.message()); void dialog.dismiss(); };
+  page.on('dialog', onDialog);
+  await page.locator('#wizard-editor-notes').fill('Saved on leave https://www.noaa.gov/news');
+  await page.locator('.studio-save-indicator[data-save-state="unsaved"]').waitFor();
+  await sidebar.getByRole('link', { name: /New Video/ }).click();
+  await page.waitForURL('**/studio/new-video');
+  page.off('dialog', onDialog);
+  assert.deepEqual(dialogs, [], 'no confirmation needed when saving succeeds');
+  assert.equal((await query(
+    'select draft->>\'editorNotes\' as notes from step_progress where project_version_id in (select id from project_versions where project_id=$1) and step_number=2',
+    [id],
+  ))[0].notes, 'Saved on leave https://www.noaa.gov/news');
+  await page.locator('.studio-save-indicator[data-save-state="saved"]').getByText('All changes saved').waitFor();
+  await sidebar.getByRole('link', { name: /News Sources/ }).click();
+  await page.waitForURL('**/studio/news-sources');
+  assert.equal(await page.locator('#wizard-editor-notes').inputValue(), 'Saved on leave https://www.noaa.gov/news');
+  await sidebar.getByRole('link', { name: /New Video/ }).click();
+  await page.waitForURL('**/studio/new-video');
   await page.locator('nav[aria-label="Studio steps"]').getByRole('link', { name: /New Video/ }).click();
   await page.waitForURL('**/studio/new-video');
   assert.equal(await page.locator('#wizard-editor-notes').inputValue(), 'First step - durable verified notes');
@@ -284,10 +310,18 @@ try {
 
   await page.getByRole('button', { name: 'Submit for editorial review' }).click();
   await page.getByText('Submitted · not approved').waitFor();
+  // 071: the confirmation (review request) is kept as a version automatically.
+  await page.getByRole('heading', { name: 'Versions (1)' }).waitFor();
+  await page.locator('.step-version-list li').first().getByText(/Revision 3 · Submitted for review/).waitFor();
   assert.equal((await query('select count(*)::int as n from approvals where project_version_id=$1', [currentVersion]))[0].n, 0);
   await page.locator('#wizard-editor-notes').fill('Revised after review submission');
   await savedRevision(page, 4);
   await page.getByText('Editorial draft').waitFor();
+  await page.getByRole('button', { name: 'Save as version' }).click();
+  await page.getByRole('heading', { name: 'Versions (2)' }).waitFor();
+  await savedRevision(page, 5);
+  assert.equal(await page.getByRole('button', { name: 'Save as version' }).isDisabled(), true);
+  await page.getByText('This text is already kept as a version.', { exact: true }).waitFor();
   await page.close();
 
   // Close/reopen: only confirmed persisted notes are guaranteed; never rely on localStorage.
@@ -296,6 +330,17 @@ try {
   await reopened.waitForURL('**/studio/new-video');
   await reopened.getByRole('heading', { name: 'New Video' }).waitFor();
   assert.equal(await reopened.locator('#wizard-editor-notes').inputValue(), 'Revised after review submission');
+  // 071 acceptance: after reload the last saved state, its revision and versions are visible.
+  await reopened.getByText(/Saved to database · revision 5 · /).waitFor();
+  await reopened.locator('.studio-save-indicator[data-save-state="saved"]').getByText(/Last saved/).waitFor();
+  await reopened.getByRole('heading', { name: 'Versions (2)' }).waitFor();
+  await reopened.getByRole('button', { name: 'Restore revision 3' }).click();
+  assert.equal(await reopened.locator('#wizard-editor-notes').inputValue(), 'New notes from browser tab A');
+  await savedRevision(reopened, 6);
+  await reopened.reload();
+  await reopened.getByRole('heading', { name: 'New Video' }).waitFor();
+  assert.equal(await reopened.locator('#wizard-editor-notes').inputValue(), 'New notes from browser tab A');
+  await reopened.getByText(/Saved to database · revision 6 · /).waitFor();
   const allSteps = await reopened.locator('nav[aria-label="Studio steps"] a').count();
   assert.equal(allSteps, 7);
   await reopened.screenshot({ path: resolve(out, 'wizard-reopened-1440-dark.png'), fullPage: true });
@@ -336,9 +381,10 @@ try {
     approvals: 0,
     renderJobs: 0,
     screenshots: 6,
+    autosave071: 'save before leave without dialog, versions kept and restored, last saved state after reload',
     gating070: '15 render blockers listed, buttons disabled with reasons, no step hidden',
   }, null, 2) + '\n');
-  console.log('032/070 wizard PASS: step gating with reasons, persisted seven step notes, close/reopen, 409 two-tab conflict, review submission only, desktop/mobile Chrome and no jobs/approvals.');
+  console.log('032/070/071 wizard PASS: autosave status, save-before-leave, versions and restore, step gating with reasons, persisted seven step notes, close/reopen, 409 two-tab conflict, review submission only, desktop/mobile Chrome and no jobs/approvals.');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');

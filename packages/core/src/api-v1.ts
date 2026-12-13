@@ -132,7 +132,8 @@ export function parseApiProjectPatch(value: unknown): ApiProjectPatch {
 
 /** Bounded, single-step updates; callers cannot set approvals, job state or raw snapshots. */
 export type ApiWizardChange =
-  { expectedRevision: number; notes: string } | { expectedRevision: number; action: 'submit' };
+  | { expectedRevision: number; notes: string }
+  | { expectedRevision: number; action: 'submit' | 'checkpoint' };
 
 export function parseApiWizardStep(value: string): number {
   if (!/^[1-7]$/.test(value)) throw new ApiValidationError('step');
@@ -164,5 +165,7 @@ export function parseApiWizardChange(value: unknown): ApiWizardChange {
     return { expectedRevision, notes: data.notes };
   }
   if (data.action === 'submit') return { expectedRevision, action: 'submit' };
+  // Roadmap 071: keep the current notes as a named version (no review, no approval).
+  if (data.action === 'checkpoint') return { expectedRevision, action: 'checkpoint' };
   throw new ApiValidationError('body');
 }

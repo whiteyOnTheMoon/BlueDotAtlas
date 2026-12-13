@@ -1,5 +1,11 @@
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
-import { wizardSteps, type ApiWizardChange } from '@bluedotatlas/core';
+import {
+  appendStepVersion,
+  parseStepVersions,
+  wizardSteps,
+  type ApiWizardChange,
+  type StepVersion,
+} from '@bluedotatlas/core';
 import {
   approvals,
   artifacts,
@@ -39,6 +45,8 @@ function fromRow(row: {
     editRevision: revision as number,
     reviewState: review as ReviewState,
     updatedAt: row.updatedAt,
+    // Roadmap 071: kept versions, newest first.
+    versions: parseStepVersions(raw.versions).reverse(),
   };
 }
 
@@ -168,17 +176,34 @@ export async function changeWizardStep(
     let notes = before.notes;
     let reviewState: ReviewState = before.reviewState;
     let eventType = 'step.draft_saved';
+    const nextRevision = before.editRevision + 1;
+    const stored = parseStepVersions(step.draft.versions);
+    let versions: StepVersion[] | null = null;
+    const keep = (reason: StepVersion['reason']) =>
+      appendStepVersion(stored, {
+        revision: nextRevision,
+        notes: before.notes,
+        reason,
+        savedAt: new Date().toISOString(),
+      });
     if ('notes' in change) {
       notes = change.notes;
       if (notes !== before.notes) reviewState = 'draft';
-    } else {
+    } else if (change.action === 'submit') {
       if (!before.notes.trim()) throw new ProjectConflict();
       reviewState = 'submitted';
       eventType = 'step.review_requested';
+      // A review request is a confirmation worth keeping as a version.
+      if (before.reviewState !== 'submitted') versions = keep('submitted');
+    } else {
+      if (!before.notes.trim()) throw new ProjectConflict();
+      eventType = 'step.version_saved';
+      versions = keep('checkpoint');
+      // Same notes already kept: idempotent, no new revision.
+      if (!versions) return before;
     }
     // Repeated idempotent request is harmless; stale versions still fail above.
-    if (notes === before.notes && reviewState === before.reviewState) return before;
-    const nextRevision = before.editRevision + 1;
+    if (notes === before.notes && reviewState === before.reviewState && !versions) return before;
     const [updated] = await tx
       .update(stepProgress)
       .set({
@@ -187,6 +212,7 @@ export async function changeWizardStep(
           editorNotes: notes,
           editRevision: nextRevision,
           reviewState,
+          versions: versions ?? stored,
         },
         updatedAt: new Date(),
       })
@@ -198,7 +224,13 @@ export async function changeWizardStep(
       targetKind: 'step',
       targetId: step.id,
       eventType,
-      details: { stepNumber, editRevision: nextRevision, reviewState },
+      // Metadata only: never the notes or version contents.
+      details: {
+        stepNumber,
+        editRevision: nextRevision,
+        reviewState,
+        versionCount: (versions ?? stored).length,
+      },
     });
     return fromRow(updated);
   });

@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { stepNumberFromSlug, wizardStepSlugs } from '@bluedotatlas/core/status';
 import {
   renderBlockers,
@@ -11,6 +11,13 @@ import {
   submitBlockers,
   type GateReason,
 } from '@bluedotatlas/core/gating';
+import {
+  canLeaveWithoutLoss,
+  saveState,
+  saveStateLabels,
+  type SaveState,
+  type StepVersion,
+} from '@bluedotatlas/core/autosave';
 import { BrandMark } from './brand-mark';
 
 type Step = {
@@ -21,6 +28,7 @@ type Step = {
   editRevision: number;
   reviewState: 'draft' | 'submitted';
   updatedAt: string;
+  versions: StepVersion[];
 };
 type Wizard = {
   project: {
@@ -65,20 +73,33 @@ async function fetchWizard(path: string, init?: RequestInit): Promise<unknown> {
   return response.json() as Promise<unknown>;
 }
 
+const versionReasonLabels: Record<StepVersion['reason'], string> = {
+  submitted: 'Submitted for review',
+  checkpoint: 'Saved version',
+  regenerated: 'Regenerated content',
+};
+const timeLabel = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
+
+/** Saves pending notes now; resolves false when they could not be saved. */
+type Flush = () => Promise<boolean>;
+
 function StepEditor({
   projectId,
   step,
   readonly,
   onSaved,
-  onBusy,
+  onStatus,
   onReload,
+  registerFlush,
 }: {
   projectId: string;
   step: Step;
   readonly: boolean;
   onSaved: (next: Step) => void;
-  onBusy: (pending: boolean) => void;
+  onStatus: (state: SaveState) => void;
   onReload: () => Promise<void>;
+  registerFlush: (flush: Flush | null) => void;
 }) {
   const [notes, setNotes] = useState(step.notes);
   const [savedNotes, setSavedNotes] = useState(step.notes);
@@ -88,7 +109,21 @@ function StepEditor({
   const [conflict, setConflict] = useState(false);
   const [lastSaved, setLastSaved] = useState(step.updatedAt);
   const [reviewState, setReviewState] = useState(step.reviewState);
+  const [versions, setVersions] = useState(step.versions);
   const dirty = notes !== savedNotes;
+  const state = saveState({ readonly, conflict, failed: !!error, saving, dirty });
+  const latestVersion = versions[0];
+  const checkpointReasons = readonly
+    ? ['This project is read-only in its current status.']
+    : !notes.trim()
+      ? ['Write notes for this step first.']
+      : error || conflict
+        ? ['Resolve the save error first.']
+        : dirty || saving
+          ? ['Wait until your changes are saved.']
+          : latestVersion?.notes === notes && latestVersion.reason === 'checkpoint'
+            ? ['This text is already kept as a version.']
+            : [];
   const missing = stepMissing(step.number, notes);
   const submitReasons = submitBlockers({
     readonly,
@@ -100,9 +135,14 @@ function StepEditor({
   });
 
   useEffect(() => {
-    onBusy(dirty || saving || error !== null);
-  }, [dirty, saving, error, onBusy]);
+    onStatus(state);
+  }, [state, onStatus]);
   const path = '/api/v1/projects/' + projectId + '/wizard/steps/' + step.number;
+
+  // Latest values for flush/unload handlers that must not re-subscribe on every keystroke.
+  const live = useRef({ notes, savedNotes, revision, readonly, blocked: false });
+  live.current = { notes, savedNotes, revision, readonly, blocked: !!error || conflict };
+  const inflight = useRef<Promise<unknown> | null>(null);
 
   useEffect(() => {
     if (!dirty && !saving) return;
@@ -125,6 +165,7 @@ function StepEditor({
       setLastSaved(updated.updatedAt);
       setReviewState(updated.reviewState);
       setSavedNotes(updated.notes);
+      setVersions(updated.versions);
       onSaved(updated);
     },
     [path, onSaved],
@@ -136,17 +177,89 @@ function StepEditor({
       const capturedNotes = notes;
       const capturedRevision = revision;
       setSaving(true);
-      void patch({ expectedRevision: capturedRevision, notes: capturedNotes })
+      inflight.current = patch({ expectedRevision: capturedRevision, notes: capturedNotes })
         .catch((reason: unknown) => {
           const failure =
             reason instanceof WizardError ? reason : new WizardError('Autosave failed.', 503);
           setError(failure);
           if (failure.status === 409) setConflict(true);
         })
-        .finally(() => setSaving(false));
+        .finally(() => {
+          inflight.current = null;
+          setSaving(false);
+        });
     }, 800);
     return () => window.clearTimeout(handle);
   }, [readonly, dirty, saving, error, conflict, notes, revision, patch]);
+
+  /** Roadmap 071: save before leaving instead of only asking. */
+  const flush = useCallback<Flush>(async () => {
+    if (live.current.readonly) return true;
+    while (inflight.current) await inflight.current;
+    const now = live.current;
+    if (now.blocked) return false;
+    if (now.notes === now.savedNotes) return true;
+    setSaving(true);
+    try {
+      await patch({ expectedRevision: now.revision, notes: now.notes });
+      return true;
+    } catch (reason) {
+      const failure =
+        reason instanceof WizardError ? reason : new WizardError('Autosave failed.', 503);
+      setError(failure);
+      if (failure.status === 409) setConflict(true);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }, [patch]);
+
+  useEffect(() => {
+    registerFlush(flush);
+    return () => registerFlush(null);
+  }, [flush, registerFlush]);
+
+  // Last resort when the tab closes or the browser navigates away (back button, unmount):
+  // a keepalive request still stores pending notes; the 409 check still applies.
+  useEffect(() => {
+    const send = () => {
+      const now = live.current;
+      if (now.readonly || now.blocked || now.notes === now.savedNotes || inflight.current) return;
+      live.current = { ...now, savedNotes: now.notes };
+      void fetch(path, {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expectedRevision: now.revision, notes: now.notes }),
+      })
+        .then((response) => (response.ok ? (response.json() as Promise<Step>) : null))
+        .then((updated) => {
+          if (updated) onSaved(updated);
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener('pagehide', send);
+    return () => {
+      window.removeEventListener('pagehide', send);
+      send();
+    };
+  }, [path, onSaved]);
+
+  async function saveVersion() {
+    if (checkpointReasons.length > 0) return;
+    setSaving(true);
+    try {
+      await patch({ expectedRevision: revision, action: 'checkpoint' });
+    } catch (reason) {
+      const failure =
+        reason instanceof WizardError ? reason : new WizardError('Unable to save a version.', 503);
+      setError(failure);
+      if (failure.status === 409) setConflict(true);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function submitForReview() {
     if (submitReasons.length > 0) return;
@@ -209,7 +322,7 @@ function StepEditor({
         disabled={readonly}
         placeholder="Research questions, editorial direction or next steps…"
       />
-      <div className="wizard-save-state" role="status" aria-live="polite">
+      <div className="wizard-save-state" data-save-state={state} role="status" aria-live="polite">
         {readonly
           ? 'Read-only project'
           : conflict
@@ -220,7 +333,7 @@ function StepEditor({
                 ? 'Saving changes…'
                 : dirty
                   ? 'Unsaved changes — autosave starts shortly.'
-                  : 'Saved to database · ' + new Date(lastSaved).toLocaleTimeString('en-GB')}
+                  : 'Saved to database · revision ' + revision + ' · ' + timeLabel(lastSaved)}
       </div>
       {error ? (
         <div className="auth-error" role="alert">
@@ -282,6 +395,59 @@ function StepEditor({
           Submission records a review request, not a content, rights, render or publish approval.
         </p>
       </div>
+      <div className="step-versions" role="group" aria-labelledby="step-versions-heading">
+        <h3 id="step-versions-heading">Versions ({versions.length})</h3>
+        <p className="muted">
+          Submissions are kept automatically. Keep the current text with “Save as version”;
+          restoring copies an older text into the editor and saves it as a new revision.
+        </p>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={checkpointReasons.length > 0}
+          aria-describedby={checkpointReasons.length ? 'checkpoint-blocked-reasons' : undefined}
+          onClick={() => void saveVersion()}
+        >
+          Save as version
+        </button>
+        {checkpointReasons.length ? (
+          <ul id="checkpoint-blocked-reasons" className="gate-reasons">
+            {checkpointReasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        ) : null}
+        {versions.length ? (
+          <ol className="step-version-list">
+            {versions.map((version) => (
+              <li key={version.revision + ':' + version.reason}>
+                <span>
+                  <strong>Revision {version.revision}</strong> ·{' '}
+                  {versionReasonLabels[version.reason]} · {timeLabel(version.savedAt)}
+                </span>
+                <span className="step-version-preview">
+                  {version.notes.length > 140 ? version.notes.slice(0, 140) + '…' : version.notes}
+                </span>
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  disabled={readonly || version.notes === notes}
+                  aria-label={'Restore revision ' + version.revision}
+                  onClick={() => {
+                    if (dirty && !window.confirm('Replace your unsaved notes with this version?'))
+                      return;
+                    setNotes(version.notes);
+                  }}
+                >
+                  {version.notes === notes ? 'Current text' : 'Restore'}
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="muted">No versions kept yet.</p>
+        )}
+      </div>
     </section>
   );
 }
@@ -311,13 +477,26 @@ function RenderReadiness({
         in every step.
       </p>
       <button
-        className="button button-primary"
+        className="button button-primary button-locked"
         type="button"
         disabled
         aria-describedby="render-blocked-reasons"
       >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        >
+          <rect x="3" y="7" width="10" height="7" rx="1.5" />
+          <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+        </svg>
         Start render
       </button>
+      <p className="muted locked-note">Locked until every item below is resolved.</p>
       <ol id="render-blocked-reasons" className="gate-reasons">
         {blockers.map((reason, i) => (
           <li key={reason.code + ':' + i} data-code={reason.code}>
@@ -353,13 +532,17 @@ export const studioStepHref = (projectId: string, number: number) =>
  */
 export function StudioWorkspace({ projectId }: { projectId: string }) {
   const pathname = usePathname();
+  const router = useRouter();
   const stepFromUrl = stepNumberFromSlug(pathname.split('/').at(-1) ?? '');
   const current = stepFromUrl ?? 1;
   const [wizard, setWizard] = useState<Wizard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editorKey, setEditorKey] = useState(0);
-  const [pendingChanges, setPendingChanges] = useState(false);
+  const [status, setStatus] = useState<SaveState>('saved');
+  const [leaving, setLeaving] = useState(false);
+  const flushRef = useRef<Flush | null>(null);
+  const pendingChanges = !canLeaveWithoutLoss(status);
   const selected = wizard?.steps.find((step) => step.number === current);
   const readonly =
     wizard?.project.status === 'archived' ||
@@ -403,12 +586,28 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
       })
     : [];
 
-  const handleBusy = useCallback((pending: boolean) => setPendingChanges(pending), []);
+  const handleStatus = useCallback((next: SaveState) => setStatus(next), []);
+  const registerFlush = useCallback((flush: Flush | null) => {
+    flushRef.current = flush;
+  }, []);
+  const lastSavedMs = wizard ? Math.max(0, ...wizard.steps.map((s) => Date.parse(s.updatedAt))) : 0;
+  const lastSavedAt = lastSavedMs > 0 ? new Date(lastSavedMs).toISOString() : '';
 
-  /** Unsaved or failed notes: ask before any navigation away from the current step. */
+  /**
+   * Roadmap 071: pending notes are saved before any in-app navigation. Only if saving
+   * fails (conflict, error, expired session) does the editor ask before leaving.
+   */
   const guard = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (pendingChanges && !window.confirm('You have unsaved notes. Leave this step?'))
-      event.preventDefault();
+    if (!pendingChanges || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0)
+      return;
+    event.preventDefault();
+    const target = new URL(event.currentTarget.href);
+    setLeaving(true);
+    void (flushRef.current?.() ?? Promise.resolve(true)).then((saved) => {
+      setLeaving(false);
+      if (!saved && !window.confirm('Your notes could not be saved. Leave and lose them?')) return;
+      router.push(target.pathname + target.search, { scroll: false });
+    });
   };
 
   async function reloadStep() {
@@ -417,7 +616,7 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
       const refreshed = (await fetchWizard('/api/v1/projects/' + projectId + '/wizard')) as Wizard;
       setWizard(refreshed);
       setEditorKey((value) => value + 1);
-      setPendingChanges(false);
+      setStatus('saved');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to reload wizard.');
     }
@@ -472,6 +671,11 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                 Project revision {wizard.project.currentVersion}
               </span>
             </div>
+            <p className="studio-save-indicator" data-save-state={leaving ? 'saving' : status}>
+              <span className="save-dot" aria-hidden="true" />
+              <strong>{leaving ? 'Saving before leaving…' : saveStateLabels[status]}</strong>
+              {lastSavedAt ? <span> · Last saved {timeLabel(lastSavedAt)}</span> : null}
+            </p>
             <p className="render-readiness-summary" role="status">
               {blockers.length === 0
                 ? 'Before render: nothing is missing.'
@@ -531,8 +735,9 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                     projectId={projectId}
                     readonly={!!readonly}
                     onSaved={handleSaved}
-                    onBusy={handleBusy}
+                    onStatus={handleStatus}
                     onReload={reloadStep}
+                    registerFlush={registerFlush}
                   />
                   <nav className="studio-pager" aria-label="Previous and next step">
                     {current > 1 ? (
