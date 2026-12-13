@@ -10,7 +10,8 @@
   },
   "exports": {
     ".": "./dist/index.js",
-    "./scene-schema/v1": "./dist/scene-schema/v1.js"
+    "./scene-schema/v1": "./dist/scene-schema/v1.js",
+    "./status": "./dist/status.js"
   },
   "dependencies": {
     "zod": "4.6.7"

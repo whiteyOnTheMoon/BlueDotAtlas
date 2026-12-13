@@ -30,7 +30,7 @@ export type DashboardCard = {
   renderTempo: RenderTempo;
   approvalLevel: ApprovalLevel;
   approvalLabel: string;
-  links: { open: string; wizard: string; video: string | null };
+  links: { open: string; studio: string; video: string | null };
 };
 
 /**
@@ -151,7 +151,7 @@ export async function listDashboard(
       approvalLabel: approvalLevelLabels[level],
       links: {
         open: `/admin/projects/${id}`,
-        wizard: `/admin/projects/${id}/wizard`,
+        studio: `/admin/projects/${id}/studio/new-video`,
         video: myVideos.some((v) => v.finalArtifactId) ? `/admin/projects/${id}/video` : null,
       },
     };

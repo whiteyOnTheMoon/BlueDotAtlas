@@ -15,7 +15,7 @@ Stand: 13.12.2026 · Entscheidung: DEC-099 · Seite: `/admin` (nur angemeldete A
 | Zuletzt geändert | jüngster Zeitpunkt aus Projekt, Wizard-Schritten, letztem Render-Job und Videos (in UTC) |
 | Rendertempo | letzter Render-Job der aktuellen Version: „No render yet“, „Render queued“, „Rendering · 42 %“, „Render failed at 67 %“ oder nach Erfolg „11.5 min per film minute“ (Einheit wie im 061-Benchmark) |
 | Freigabestufe | höchste Stufe ohne Lücke: Script approved → Rights cleared → Render approved → Cleared to publish; ein veröffentlichtes Video zeigt „Published“ |
-| Schnellzugriff | Open (Projekt), Wizard und Video; „Video“ erscheint nur, wenn ein fertiger Film existiert |
+| Schnellzugriff | Open (Projekt), Studio (seit 069, vorher Wizard) und Video; „Video“ erscheint nur, wenn ein fertiger Film existiert |
 
 Die Freigabestufen gelten als Leiter. Eine „publish“-Freigabe ohne Rechteprüfung und ohne Render-Freigabe wird **nicht** als „Cleared to publish“ angezeigt.
 

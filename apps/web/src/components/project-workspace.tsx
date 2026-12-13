@@ -276,10 +276,10 @@ export function ProjectWorkspace({
                 )}
                 <div className="project-wizard-note">
                   <Link
-                    href={'/admin/projects/' + project.id + '/wizard'}
+                    href={'/admin/projects/' + project.id + '/studio/new-video'}
                     className="button button-primary"
                   >
-                    Open seven-step wizard
+                    Open seven-step studio
                   </Link>
                   <p className="muted">
                     Editorial step notes autosave in your private project. No render job is started.

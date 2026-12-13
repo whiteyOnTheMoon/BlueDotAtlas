@@ -1050,3 +1050,27 @@ h3 {
     flex-direction: column;
   }
 }
+
+/* Roadmap 069: studio stepper and pager */
+.studio-step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+a.wizard-step-button {
+  text-decoration: none;
+}
+a.wizard-step-button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.studio-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}

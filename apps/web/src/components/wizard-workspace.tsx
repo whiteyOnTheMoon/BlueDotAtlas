@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { stepNumberFromSlug, wizardStepSlugs } from '@bluedotatlas/core/status';
 import { BrandMark } from './brand-mark';
 
 type Step = {
@@ -253,9 +255,19 @@ function StepEditor({
   );
 }
 
-export function WizardWorkspace({ projectId }: { projectId: string }) {
+/** URL of one studio step; the studio layout keeps this component mounted across steps. */
+export const studioStepHref = (projectId: string, number: number) =>
+  '/admin/projects/' + encodeURIComponent(projectId) + '/studio/' + wizardStepSlugs[number - 1];
+
+/**
+ * Roadmap 069 studio (built on the 032 wizard): sidebar stepper with the seven steps,
+ * one URL per step, previous/next links. All step changes are client-side navigations.
+ */
+export function StudioWorkspace({ projectId }: { projectId: string }) {
+  const pathname = usePathname();
+  const stepFromUrl = stepNumberFromSlug(pathname.split('/').at(-1) ?? '');
+  const current = stepFromUrl ?? 1;
   const [wizard, setWizard] = useState<Wizard | null>(null);
-  const [current, setCurrent] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editorKey, setEditorKey] = useState(0);
@@ -295,6 +307,12 @@ export function WizardWorkspace({ projectId }: { projectId: string }) {
 
   const handleBusy = useCallback((pending: boolean) => setPendingChanges(pending), []);
 
+  /** Unsaved or failed notes: ask before any navigation away from the current step. */
+  const guard = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (pendingChanges && !window.confirm('You have unsaved notes. Leave this step?'))
+      event.preventDefault();
+  };
+
   async function reloadStep() {
     try {
       setError('');
@@ -307,47 +325,32 @@ export function WizardWorkspace({ projectId }: { projectId: string }) {
     }
   }
 
+  // Unknown step URL: render nothing so only the not-found page is shown.
+  if (stepFromUrl === null) return null;
+
   return (
     <>
       <header className="site-header">
         <div className="container header-inner">
           <BrandMark />
-          <span className="studio-tag">Admin studio · Seven-step wizard</span>
+          <span className="studio-tag">Admin studio · Seven-step studio</span>
         </div>
       </header>
       <main className="container admin-view project-workspace">
-        <p className="eyebrow">Production workspace · Roadmap 032</p>
-        <h1>Video wizard</h1>
+        <p className="eyebrow">Production workspace</p>
+        <h1>Video studio</h1>
         <p className="muted">
           Drafts are private and never trigger video generation or publishing.
         </p>
         <div className="project-navigation">
           <nav aria-label="Studio navigation">
-            <Link
-              href="/admin"
-              onClick={(event) => {
-                if (pendingChanges && !window.confirm('You have unsaved notes. Leave this page?'))
-                  event.preventDefault();
-              }}
-            >
+            <Link href="/admin" onClick={guard}>
               Dashboard
             </Link>
-            <Link
-              href="/admin/projects"
-              onClick={(event) => {
-                if (pendingChanges && !window.confirm('You have unsaved notes. Leave this page?'))
-                  event.preventDefault();
-              }}
-            >
+            <Link href="/admin/projects" onClick={guard}>
               Projects
             </Link>
-            <Link
-              href={'/admin/projects/' + projectId}
-              onClick={(event) => {
-                if (pendingChanges && !window.confirm('You have unsaved notes. Leave this page?'))
-                  event.preventDefault();
-              }}
-            >
+            <Link href={'/admin/projects/' + projectId} onClick={guard}>
               Project details
             </Link>
           </nav>
@@ -372,27 +375,32 @@ export function WizardWorkspace({ projectId }: { projectId: string }) {
               </span>
             </div>
             <div className="wizard-content">
-              <nav aria-label="Wizard steps" className="wizard-steps">
-                {wizard.steps.map((step) => (
-                  <button
-                    type="button"
-                    key={step.number}
-                    className={'wizard-step-button' + (step.number === current ? ' selected' : '')}
-                    aria-current={step.number === current ? 'step' : undefined}
-                    onClick={() => setCurrent(step.number)}
-                    disabled={step.number === current || pendingChanges}
-                  >
-                    <span className="wizard-step-numeral">
-                      {String(step.number).padStart(2, '0')}
-                    </span>
-                    <span>
-                      <strong>{step.label}</strong>
-                      <small>
-                        {step.reviewState === 'submitted' ? 'Review requested' : step.status}
-                      </small>
-                    </span>
-                  </button>
-                ))}
+              <nav aria-label="Studio steps" className="wizard-steps">
+                <ol className="studio-step-list">
+                  {wizard.steps.map((step) => (
+                    <li key={step.number}>
+                      <Link
+                        href={studioStepHref(projectId, step.number)}
+                        className={
+                          'wizard-step-button' + (step.number === current ? ' selected' : '')
+                        }
+                        aria-current={step.number === current ? 'step' : undefined}
+                        onClick={guard}
+                        scroll={false}
+                      >
+                        <span className="wizard-step-numeral">
+                          {String(step.number).padStart(2, '0')}
+                        </span>
+                        <span>
+                          <strong>{step.label}</strong>
+                          <small>
+                            {step.reviewState === 'submitted' ? 'Review requested' : step.status}
+                          </small>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
               </nav>
               {selected ? (
                 <div>
@@ -405,6 +413,35 @@ export function WizardWorkspace({ projectId }: { projectId: string }) {
                     onBusy={handleBusy}
                     onReload={reloadStep}
                   />
+                  <nav className="studio-pager" aria-label="Previous and next step">
+                    {current > 1 ? (
+                      <Link
+                        className="button button-secondary"
+                        href={studioStepHref(projectId, current - 1)}
+                        onClick={guard}
+                        rel="prev"
+                      >
+                        ← {wizard.steps[current - 2]?.label}
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+                    <span className="muted">
+                      Step {current} of {wizard.steps.length}
+                    </span>
+                    {current < wizard.steps.length ? (
+                      <Link
+                        className="button button-primary"
+                        href={studioStepHref(projectId, current + 1)}
+                        onClick={guard}
+                        rel="next"
+                      >
+                        {wizard.steps[current]?.label} →
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+                  </nav>
                   <div className="wizard-reload">
                     <button
                       className="button button-secondary"
@@ -430,3 +467,6 @@ export function WizardWorkspace({ projectId }: { projectId: string }) {
     </>
   );
 }
+
+/** 032 name kept for existing imports. */
+export const WizardWorkspace = StudioWorkspace;

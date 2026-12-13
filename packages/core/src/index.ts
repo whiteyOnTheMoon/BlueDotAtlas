@@ -9,6 +9,8 @@ export {
   assetRightsStatuses,
   auditTargetKinds,
   wizardSteps,
+  wizardStepSlugs,
+  stepNumberFromSlug,
   InvalidStatusTransition,
   canTransitionProject,
   assertProjectTransition,
@@ -24,6 +26,7 @@ export type {
   StepStatus,
   ApprovalStatus,
   ArtifactRightsStatus,
+  WizardStepSlug,
 } from './status.js';
 
 export {
