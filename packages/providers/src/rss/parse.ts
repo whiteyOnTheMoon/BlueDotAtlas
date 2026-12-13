@@ -1,6 +1,6 @@
 // Roadmap 077: RSS 2.0, RSS 1.0 (RDF) and Atom 1.0 to one normalised entry shape.
 import { createHash } from 'node:crypto';
-import { XMLParser } from 'fast-xml-parser';
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { parseFeedDate } from './dates.js';
 import { canonicalUrl } from './url.js';
 
@@ -21,11 +21,15 @@ export type FeedEntry = {
   dateAssumedUtc: boolean;
 };
 
+export type FeedRepair = 'attribute_spacing';
+
 export type ParsedFeed = {
   format: FeedFormat;
   title: string | null;
   siteUrl: string | null;
   entries: FeedEntry[];
+  /** Narrow repairs applied to an otherwise invalid document (reported to monitoring, 084). */
+  repairs: FeedRepair[];
   /** Entries left out (no usable link or title), with the reason. */
   skipped: { reason: 'no_link' | 'no_title'; index: number }[];
 };
@@ -151,9 +155,24 @@ function author(value: unknown): string | null {
  */
 export function parseFeed(xml: string, feedUrl: string): ParsedFeed {
   if (/<!ENTITY/i.test(xml)) throw new FeedError('entity_declaration');
+  const repairs: FeedRepair[] = [];
+  let source = xml;
+  if (XMLValidator.validate(source) !== true) {
+    // Known publisher defect (seen on science.nasa.gov, 12/2026): two attributes without the
+    // separating space, e.g. `xmlns:a="…"xmlns:b="…"`. Repaired inside tags only; anything
+    // else that is not well-formed is refused.
+    const repaired = source.replace(/<[A-Za-z][^<>]*>/g, (tag) =>
+      tag.replace(/(=\s*"[^"]*"|=\s*'[^']*')(?=[A-Za-z_][\w.:-]*\s*=)/g, '$1 '),
+    );
+    if (repaired === source || XMLValidator.validate(repaired) !== true) {
+      throw new FeedError('parse_error');
+    }
+    source = repaired;
+    repairs.push('attribute_spacing');
+  }
   let doc: Node;
   try {
-    doc = parser.parse(xml, true) as Node;
+    doc = parser.parse(source) as Node;
   } catch {
     throw new FeedError('parse_error');
   }
@@ -252,7 +271,7 @@ export function parseFeed(xml: string, feedUrl: string): ParsedFeed {
   } else {
     throw new FeedError('not_a_feed');
   }
-  return { format, title, siteUrl, entries, skipped };
+  return { format, title, siteUrl, entries, repairs, skipped };
 }
 
 /** Entries not seen before, in feed order. Re-fetching the same feed adds nothing. */

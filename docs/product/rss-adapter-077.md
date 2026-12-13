@@ -46,6 +46,7 @@ Die Reihenfolge ist: Byte-Order-Mark, `charset` im Content-Type, `encoding` der 
   - `entity_declaration`
   - `too_many_entries`
 - Fehlermeldungen enthalten nur Code und HTTP-Status, nie Adresse oder Inhalt.
+- **Reparatur:** Nicht wohlgeformtes XML wird abgewiesen, mit genau einer Ausnahme: Fehlt zwischen zwei Attributen das Leerzeichen, wird es eingesetzt. Das betrifft nur das Innere von Tags; danach wird erneut validiert. Der Fehler kommt real im offiziellen science.nasa.gov-Feed vor (`xmlns:apod="…"xmlns:media="…"`, Stand 13.12.2026). Jede Reparatur steht in `repairs` und ist damit fürs Monitoring (084) sichtbar.
 - **XML-Sicherheit:** Dokumente mit `<!ENTITY`-Deklaration werden abgewiesen (Schutz vor Entity-Expansion). Externe Entities werden nie aufgelöst.
 - **Hook für 081:** `assertUrl(url)` wird für die Startadresse und jedes Redirect-Ziel aufgerufen. Hier setzt der SSRF-Schutz (private Netze, interne IPs) an.
 
@@ -61,7 +62,7 @@ Die dauerhafte Sperre (eindeutiger Index auf Quelle + `dedupeKey`) kommt mit dem
 
 ## Tests
 
-`packages/providers/tests/rss-077.test.mjs` (10 Tests, in `pnpm test` und damit in der Pflicht-CI). Sie decken ab:
+`packages/providers/tests/rss-077.test.mjs` (11 Tests, in `pnpm test` und damit in der Pflicht-CI). Sie decken ab:
 
 - Testfeeds RSS 2.0, Atom und RDF
 - kaputtes XML, HTML und Entity-Expansion

@@ -70,6 +70,19 @@ test('077: broken XML, HTML pages and entity declarations are refused', () => {
   assert.throws(() => parseFeed(many, 'https://x.example.org/'), code('too_many_entries'));
 });
 
+test('077: a missing space between attributes (real science.nasa.gov defect) is repaired and reported', () => {
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"\n xmlns:apod="https://science.nasa.gov/apod/"xmlns:media="http://search.yahoo.com/mrss/" >' +
+    '<channel><title>NASA Science</title><item><title>Twin cyclones</title>' +
+    '<link>https://science.example.org/eo/twin</link><pubDate>Fri, 11 Dec 2026 05:00:00 +0000</pubDate></item></channel></rss>';
+  const feed = parseFeed(xml, 'https://science.example.org/feed/');
+  assert.deepEqual(feed.repairs, ['attribute_spacing']);
+  assert.equal(feed.entries[0].publishedAt, '2026-12-11T05:00:00.000Z');
+  assert.deepEqual(parseFeed(fixture('rss1.xml').toString('utf8'), 'https://rdf.example.org/').repairs, []);
+  // other defects are still refused
+  assert.throws(() => parseFeed('<rss version="2.0"><channel><title>a</channel></rss>', 'https://x.example.org/'), code('parse_error'));
+});
+
 test('077: character sets from BOM, header and XML declaration', () => {
   const latin = Buffer.concat([
     Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><rss version="2.0"><channel><title>', 'latin1'),
