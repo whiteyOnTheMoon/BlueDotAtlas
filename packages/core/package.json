@@ -17,7 +17,8 @@
     "./ui-states": "./dist/ui-states.js",
     "./sources": "./dist/sources.js",
     "./clustering": "./dist/clustering.js",
-    "./independence": "./dist/independence.js"
+    "./independence": "./dist/independence.js",
+    "./taxonomy": "./dist/taxonomy.js"
   },
   "dependencies": {
     "zod": "4.6.7"

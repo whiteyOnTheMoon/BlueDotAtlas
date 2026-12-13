@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -486,6 +487,19 @@ export const topicClusters = pgTable(
     firstPublishedAt: timestamp('first_published_at', { withTimezone: true }),
     lastPublishedAt: timestamp('last_published_at', { withTimezone: true }),
     itemCount: integer('item_count').notNull(),
+    // Roadmap 088: taxonomy and map reference.
+    categories: jsonb('categories').$type<string[]>().default([]).notNull(),
+    primaryCategory: text('primary_category'),
+    categoryReasons: jsonb('category_reasons')
+      .$type<{ id: string; score: number; reasons: string[] }[]>()
+      .default([])
+      .notNull(),
+    placeChain: jsonb('place_chain').$type<string[]>().default([]).notNull(),
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    pointSource: text('point_source'),
+    bbox: jsonb('bbox').$type<[number, number, number, number] | null>(),
+    taxonomyVersion: text('taxonomy_version'),
     algorithmVersion: text('algorithm_version').notNull(),
     builtAt: timestamp('built_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -496,6 +510,12 @@ export const topicClusters = pgTable(
       sql`length(${table.clusterKey}) <= 200 AND length(btrim(${table.label})) > 0 AND length(${table.label}) <= 200 AND ${table.itemCount} > 0`,
     ),
     index('topic_clusters_last_published_idx').on(table.lastPublishedAt),
+    index('topic_clusters_categories_idx').using('gin', table.categories),
+    index('topic_clusters_place_chain_idx').using('gin', table.placeChain),
+    check(
+      'topic_clusters_point_valid',
+      sql`(${table.latitude} IS NULL AND ${table.longitude} IS NULL) OR (${table.latitude} BETWEEN -90 AND 90 AND ${table.longitude} BETWEEN -180 AND 180 AND ${table.pointSource} IN ('text', 'place'))`,
+    ),
   ],
 );
 

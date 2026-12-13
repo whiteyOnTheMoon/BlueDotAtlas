@@ -75,4 +75,5 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 - `topic_clusters` hält ein Ereignis-Cluster: Schlüssel, Label, Typ, benanntes Ereignis, Orte, Institutionen, Begriffe, Fast-Treffer, Zeitraum und Algorithmus-Version.
 - `topic_cluster_members` verknüpft genau einen NewsItem mit einem Cluster, mit Wert, Verknüpfung und Begründungen.
 - Beide Tabellen sind abgeleitete Daten, die der Worker neu aufbaut. Details: [086](../product/topic-clustering-086.md).
+- 088 (Migration `0009_topic_taxonomy_088`) ergänzt `topic_clusters` um Kategorien, Primärkategorie mit Begründungen, Ortskette (GIN-Indizes), Kartenpunkt und Ausdehnung. Details: [088](../product/topic-taxonomy-088.md).
 

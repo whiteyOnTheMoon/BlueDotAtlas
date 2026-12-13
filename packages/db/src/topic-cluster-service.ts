@@ -1,5 +1,12 @@
 import { CLUSTERING_VERSION, clusterNewsItems } from '@bluedotatlas/core/clustering';
 import { sourceIndependence, type IndependenceReport } from '@bluedotatlas/core/independence';
+import {
+  classifyTopic,
+  placeLocation,
+  TAXONOMY_VERSION,
+  type TopicCategory,
+  type TopicPlace,
+} from '@bluedotatlas/core/taxonomy';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
 
 /**
@@ -62,13 +69,25 @@ export async function rebuildTopicClusters(
       { windowDays: options.windowDays, threshold: options.threshold },
     );
     await client.query('DELETE FROM topic_clusters');
+    const texts = new Map(rows.rows.map((r) => [r.id, r.title + '. ' + (r.summary ?? '')]));
     for (const c of clusters) {
+      // Roadmap 088: categories and map reference from the members' titles and summaries.
+      const taxonomy = classifyTopic({
+        texts: c.members.map((m) => texts.get(m.id) ?? ''),
+        eventType: c.eventType,
+        places: c.places,
+        firstPublishedAt: c.firstPublishedAt,
+        lastPublishedAt: c.lastPublishedAt,
+      });
+      const point = taxonomy.location.point;
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO topic_clusters (cluster_key, label, event_type, named_event, places,
            institutions, top_terms, kept_apart_from, first_published_at, last_published_at,
-           item_count, algorithm_version)
+           item_count, algorithm_version, categories, primary_category, category_reasons,
+           place_chain, latitude, longitude, point_source, bbox, taxonomy_version)
          VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9, $10,
-           $11::integer, $12)
+           $11::integer, $12, $13::jsonb, $14, $15::jsonb, $16::jsonb, $17, $18, $19,
+           $20::jsonb, $21)
          RETURNING id`,
         [
           c.key,
@@ -83,6 +102,15 @@ export async function rebuildTopicClusters(
           c.lastPublishedAt,
           c.members.length,
           CLUSTERING_VERSION,
+          JSON.stringify(taxonomy.categories.map((x) => x.id)),
+          taxonomy.primaryCategory,
+          JSON.stringify(taxonomy.categories),
+          JSON.stringify(taxonomy.location.placeChain),
+          point?.lat ?? null,
+          point?.lon ?? null,
+          point?.source ?? null,
+          taxonomy.location.bbox ? JSON.stringify(taxonomy.location.bbox) : null,
+          TAXONOMY_VERSION,
         ],
       );
       await client.query(
@@ -134,6 +162,16 @@ export type TopicClusterDto = {
   /** Roadmap 087: reposts and same-publisher updates count once. */
   independentOrigins: number;
   independence: IndependenceReport;
+  /** Roadmap 088: categories (primary first) and map reference. */
+  taxonomy: {
+    version: string | null;
+    categories: { id: TopicCategory; score: number; reasons: string[] }[];
+    primaryCategory: TopicCategory | null;
+    places: TopicPlace[];
+    placeChain: string[];
+    point: { lat: number; lon: number; source: 'text' | 'place' } | null;
+    bbox: [number, number, number, number] | null;
+  };
   algorithmVersion: string;
   builtAt: string;
   members: {
@@ -149,7 +187,15 @@ export type TopicClusterDto = {
   }[];
 };
 
-export type TopicClusterQuery = { minItems?: number; limit?: number; offset?: number };
+export type TopicClusterQuery = {
+  minItems?: number;
+  limit?: number;
+  offset?: number;
+  /** Roadmap 088: only topics with this category (primary or secondary). */
+  category?: TopicCategory;
+  /** Roadmap 088: only topics at this place or inside it ("caribbean" finds Jamaica). */
+  place?: string;
+};
 
 type ClusterRow = {
   id: string;
@@ -166,6 +212,14 @@ type ClusterRow = {
   item_count: number;
   algorithm_version: string;
   built_at: Date;
+  category_reasons: { id: TopicCategory; score: number; reasons: string[] }[];
+  primary_category: TopicCategory | null;
+  place_chain: string[];
+  latitude: number | null;
+  longitude: number | null;
+  point_source: 'text' | 'place' | null;
+  bbox: [number, number, number, number] | null;
+  taxonomy_version: string | null;
   members: {
     newsItemId: string;
     title: string;
@@ -227,6 +281,18 @@ function dto(r: ClusterRow): TopicClusterDto {
     sourceCount: new Set(r.members.map((m) => m.sourceId)).size,
     independentOrigins: independence.independentOrigins,
     independence,
+    taxonomy: {
+      version: r.taxonomy_version,
+      categories: r.category_reasons,
+      primaryCategory: r.primary_category,
+      places: placeLocation(r.places).places,
+      placeChain: r.place_chain,
+      point:
+        r.latitude !== null && r.longitude !== null && r.point_source
+          ? { lat: r.latitude, lon: r.longitude, source: r.point_source }
+          : null,
+      bbox: r.bbox,
+    },
     algorithmVersion: r.algorithm_version,
     builtAt: r.built_at.toISOString(),
     members: r.members.map((m) => ({
@@ -254,9 +320,11 @@ export async function listTopicClusters(
   const result = await pool.query<ClusterRow>(
     `${SELECT}
      WHERE jsonb_array_length(COALESCE(m.members, '[]'::jsonb)) >= $1::integer
+       AND ($4::text IS NULL OR c.categories ? $4::text)
+       AND ($5::text IS NULL OR c.place_chain ? $5::text)
      ORDER BY c.last_published_at DESC NULLS LAST, c.cluster_key
      LIMIT $2::integer OFFSET $3::integer`,
-    [minItems, limit, offset],
+    [minItems, limit, offset, query.category ?? null, query.place ?? null],
   );
   return result.rows.map(dto);
 }
