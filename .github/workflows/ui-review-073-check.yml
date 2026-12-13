@@ -16,6 +16,7 @@ on:
       - 'scripts/check-source-health-084.mjs'
       - 'scripts/check-news-items-085.mjs'
       - 'scripts/check-topic-clusters-086.mjs'
+      - 'scripts/check-independence-087.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -94,6 +95,8 @@ jobs:
         run: node scripts/check-news-items-085.mjs
       - name: 086 topic clustering API (same event grouped, different events kept apart)
         run: node scripts/check-topic-clusters-086.mjs
+      - name: 087 source independence report (reposts of one NASA release count once)
+        run: node scripts/check-independence-087.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -120,6 +123,7 @@ jobs:
             .tmp-source-health-084-qa/
             .tmp-news-items-085-qa/
             .tmp-topic-clusters-086-qa/
+            .tmp-independence-087-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
