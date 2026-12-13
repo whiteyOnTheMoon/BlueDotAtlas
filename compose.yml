@@ -34,6 +34,10 @@ services:
     user: "${BDA_WEB_UID:-1000}:${BDA_WEB_GID:-1000}"
     env_file:
       - ${BDA_WEB_ENV_FILE:?Specify an externally stored private web env file}
+      # Roadmap 122/DEC-150: the Gemini key stays in its single private file inside the
+      # project folder (0600, Git- and Docker-ignored); read only when present.
+      - path: ./.private-046/secrets/.env.gemini
+        required: false
     restart: unless-stopped
     depends_on:
       db:
