@@ -13,7 +13,8 @@
     "./rss": "./dist/rss/index.js",
     "./sources": "./dist/sources/index.js",
     "./credentials": "./dist/credentials/index.js",
-    "./media": "./dist/media/index.js"
+    "./media": "./dist/media/index.js",
+    "./llm": "./dist/llm/index.js"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",

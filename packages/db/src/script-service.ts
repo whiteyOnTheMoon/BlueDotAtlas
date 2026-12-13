@@ -31,6 +31,13 @@ export class ScriptSnapshotMismatch extends Error {
   }
 }
 
+export class ScriptGenerationMissing extends Error {
+  constructor() {
+    super('Generated versions need a successful generation of this project');
+    this.name = 'ScriptGenerationMissing';
+  }
+}
+
 export class ScriptVersionConflict extends Error {
   constructor(readonly latestVersion: number | null) {
     super('A newer script version exists; reload before saving');
@@ -45,6 +52,7 @@ export type ScriptVersionSummary = {
   note: string;
   snapshotVersion: number;
   contentHash: string;
+  generationId: string | null;
   createdBy: string;
   createdAt: string;
   seconds: number;
@@ -65,6 +73,7 @@ type Row = {
   snapshot_version: number;
   content: ScriptDocumentV1;
   content_hash: string;
+  generation_id: string | null;
   created_by: string;
   created_at: Date | string;
 };
@@ -76,6 +85,7 @@ const summary = (r: Row): ScriptVersionSummary => ({
   note: r.note,
   snapshotVersion: r.snapshot_version,
   contentHash: r.content_hash,
+  generationId: r.generation_id,
   createdBy: r.created_by,
   createdAt: new Date(r.created_at).toISOString(),
   seconds: scriptSeconds(r.content),
@@ -88,7 +98,7 @@ const toDto = (r: Row): ScriptVersionDto => ({
 });
 
 const COLUMNS =
-  'project_id, version, parent_version, origin, note, snapshot_version, content, content_hash, created_by, created_at';
+  'project_id, version, parent_version, origin, note, snapshot_version, content, content_hash, generation_id, created_by, created_at';
 
 export const scriptHash = (doc: ScriptDocumentV1) =>
   createHash('sha256').update(canonicalJson(doc)).digest('hex');
@@ -146,6 +156,8 @@ export async function saveScriptVersion(
     parentVersion: number | null;
     origin: ScriptOrigin;
     note?: string;
+    /** Required for `generated` and `regenerated` (113): the LLM generation it came from. */
+    generationId?: string | null;
     createdBy?: string;
   },
 ): Promise<{ created: boolean; version: ScriptVersionDto }> {
@@ -165,6 +177,18 @@ export async function saveScriptVersion(
     if (snapshot.rows[0]?.content_hash !== doc.basedOn.snapshotHash) {
       throw new ScriptSnapshotMismatch();
     }
+    const generationId = input.generationId ?? null;
+    if (input.origin === 'generated' || input.origin === 'regenerated' || generationId) {
+      const generation = generationId
+        ? await tx.execute<{ status: string; project_id: string | null }>(
+            sql`SELECT status, project_id FROM llm_generations WHERE id = ${generationId}::uuid`,
+          )
+        : null;
+      const g = generation?.rows[0];
+      if (!g || g.status !== 'succeeded' || g.project_id !== projectId) {
+        throw new ScriptGenerationMissing();
+      }
+    }
     const latest = await tx.execute<{ version: number; content_hash: string }>(
       sql`SELECT version, content_hash FROM script_versions WHERE project_id = ${projectId}::uuid ORDER BY version DESC LIMIT 1`,
     );
@@ -181,6 +205,7 @@ export async function saveScriptVersion(
       snapshotVersion: doc.basedOn.snapshotVersion,
       content: doc as unknown as Record<string, unknown>,
       contentHash: hash,
+      generationId,
       createdBy: input.createdBy ?? 'admin',
     });
     await tx.insert(auditEvents).values({
@@ -188,7 +213,7 @@ export async function saveScriptVersion(
       targetKind: 'project',
       targetId: projectId,
       eventType: 'project.script_version',
-      details: { version, origin: input.origin, contentHash: hash },
+      details: { version, origin: input.origin, contentHash: hash, generationId },
     });
     return true;
   });
