@@ -39,6 +39,26 @@ Für lange Filme (8–10 Minuten, Roadmap 061) rendert der Renderer gestreamt un
   - Ein erneuter Aufruf mit **denselben Eingaben** macht beim ersten fehlenden Teil weiter und rendert nur die dafür nötigen Shots neu.
   - Ein Fingerabdruck aus Szenendokument, Profil, Renderer-Version sowie Größe und Zeitstempel aller Eingabedateien verhindert, dass Teile einer anderen Fassung verwendet werden. Bei Abweichung wird abgebrochen und nichts gelöscht.
   - Der Arbeitsordner wird erst nach einem bestandenen Film entfernt.
+- **Teile-Manifest (062-Abschluss, DEC-093):**
+  - Jedes fertige Teil wird in `parts.json` mit Framezahl, Größe und SHA-256 eingetragen, unter dem Fingerabdruck des Renders.
+  - Bei der Fortsetzung zählen nur Teile, deren Datei noch genau zum Eintrag passt.
+  - Veränderte, abgeschnittene oder nicht eingetragene Teile werden gelöscht und neu gerendert.
+  - Verlustfreie Shot-Zwischenvideos und `.tmp`-Dateien stehen in keinem Manifest. Nach einer Unterbrechung werden sie nie weiterverwendet.
+- **Fehler und Wiederholung** (`scripts/render-recovery-062.mjs`):
+
+  | Fehler | Erkennung | Wiederholung | Arbeitsordner |
+  | --- | --- | --- | --- |
+  | `source_missing` | `ENOENT`, „No such file“ | nein | bleibt |
+  | `download_incomplete` | abgebrochener Download, Prüfsumme falsch | ja | bleibt |
+  | `disk_full` | `ENOSPC`, „No space left on device“ | ja | Zwischenvideos weg, Teile bleiben |
+  | `timeout` | `ETIMEDOUT` (Zeitlimit je FFmpeg-Schritt) | ja | bleibt |
+  | `stopped` | Abbruch, Signal, Lease verloren | ja | bleibt |
+  | `inputs_changed` | anderer Fingerabdruck | nein | bleibt (Diagnose) |
+  | `qa_failed` | Framezahl, Streams, Volldekodierung | nein | bleibt (Diagnose) |
+
+  - `runWithRecovery` wiederholt nur Wiederholbares, mit Pause 1 s, 2 s, … (höchstens 30 s), und wirft nie selbst.
+  - Der VPS-Filmlauf (`render-film-063.mjs --render`) nutzt das mit höchstens 2 Versuchen.
+  - **Film und Quittung entstehen erst nach den unabhängigen Prüfungen.** Ein Fehler hinterlässt nie einen als fertig markierten Film: Es gibt dann kein `scene-v1.mp4` und keine `.receipt.json`. Der Import (063) übernimmt nur Filme mit Quittung, passender SHA-256 und ffprobe-Prüfung; der Queue-Worker (046) prüft zusätzlich per Volldekodierung.
 - **Speicher:** Die SHA-256 des fertigen Films wird gestreamt berechnet, weil ein 9-Minuten-Film größer sein kann als das Containerlimit.
 - **Fortschritt:** `onProgress(fertig, gesamt)` liefert den Stand nach jedem Teil, für den späteren Worker bzw. Admin.
 - **Nachweis** (synthetischer CI-Lauf):
@@ -46,6 +66,8 @@ Für lange Filme (8–10 Minuten, Roadmap 061) rendert der Renderer gestreamt un
   - Mit geänderten Eingaben wird die Fortsetzung abgelehnt.
   - Die Fortsetzung übernimmt genau die 5 fertigen Teile und ist **bitgleich** zu einem Lauf ohne Abbruch.
   - Es liegen nie mehr als zwei Zwischenvideos gleichzeitig auf der Platte.
+  - 062: Ein danach absichtlich verändertes Teil und ein nicht eingetragenes Teil werden verworfen. Ein „disk full“ im nächsten Versuch wird wiederholt; der zweite Versuch übernimmt die 7 geprüften Teile, und der Film ist trotzdem bitgleich.
+  - Unit-Tests ohne FFmpeg: `scripts/check-render-recovery-062.test.mjs`.
   - Der Film ist bitgleich zur Fassung vor dem Umbau.
 
 ## Aufruf

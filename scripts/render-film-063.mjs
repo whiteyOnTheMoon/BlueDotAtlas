@@ -112,11 +112,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const st = statSync(out);
       assert.ok(st.isDirectory() && (st.mode & 0o077) === 0, 'output must be a private 0700 directory');
       const { renderScene } = await import('./render-scene-v1.mjs');
+      const { runWithRecovery } = await import('./render-recovery-062.mjs');
       const started = Date.now();
-      renderScene({
+      // 062: transient failures (timeout, disk full, stop) are retried with the verified parts kept;
+      // missing sources, QA failures and changed inputs stop at once. No film is written on failure.
+      const recovery = await runWithRecovery(() => renderScene({
         doc, assets, narration, introAudio: assets['brand-intro'].file, out, music, grade: variant.grade,
         onProgress: (k, n) => { if (k % 5 === 0 || k === n) console.log(`063 FILM PROGRESS ${k}/${n} parts after ${Math.round((Date.now() - started) / 60000)} min`); },
+      }), {
+        work: join(out, '.work-scene-v1'),
+        maxAttempts: 2,
+        onFailure: (f) => console.error(`063 FILM ATTEMPT ${f.attempt} FAILED (${f.code})${f.retry ? ', retrying with the verified parts' : ''}: ${f.message.slice(0, 300)}`),
+        wait: (ms) => new Promise((r) => setTimeout(r, ms)),
       });
+      if (!recovery.ok) throw new Error(`render failed (${recovery.code}) after ${recovery.attempts} attempt(s); finished parts kept in ${join(out, '.work-scene-v1')}`);
       console.log('063 FILM PRIVATE PASS: ' + join(out, 'scene-v1.mp4') + ' (not published; owner review required)');
     }
   } catch (error) {

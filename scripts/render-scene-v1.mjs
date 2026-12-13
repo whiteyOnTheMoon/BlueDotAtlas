@@ -20,6 +20,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateSceneDocument } from '../packages/core/dist/scene-schema/v1.js';
 import { JOIN_TIMESTAMPS046 } from './pilot-ffmpeg-046-plan.mjs';
+import { classifyRenderFailure, recordPart, runWithRecovery, verifiedParts } from './render-recovery-062.mjs';
 import { FPS, H, W, blendExpr, cameraFilter, infographicSvg, overlayFade, overlaySvg, segments, shotsStillNeeded, timeline } from './scene-render-v1-plan.mjs';
 
 const common = ['-nostdin', '-hide_banner', '-loglevel', 'error', '-threads', '1', '-filter_threads', '1', '-filter_complex_threads', '1'];
@@ -31,7 +32,12 @@ const sec = (frames) => (frames / FPS).toFixed(6);
 
 function run(bin, args, ms = 900_000) {
   const p = spawnSync(bin, args, { encoding: 'utf8', timeout: ms, maxBuffer: 1 << 20, env: { PATH: process.env.PATH ?? '/usr/bin:/bin' } });
-  if (p.error || p.status !== 0) throw new Error(`${bin} failed (${p.status}): ${(p.stderr ?? '').slice(-900)}`);
+  if (p.error || p.status !== 0) {
+    // Keep the errno (ETIMEDOUT, ENOENT, ENOSPC …) so 062 can classify the failure.
+    const error = new Error(`${bin} failed (${p.status}${p.error ? ', ' + p.error.code : ''}): ${(p.stderr ?? '').slice(-900)}`);
+    if (p.error?.code) error.code = p.error.code;
+    throw error;
+  }
   return p.stdout ?? '';
 }
 const probe = (file) => JSON.parse(run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], 60_000));
@@ -100,14 +106,18 @@ export function renderScene({ doc, assets, narration, introAudio, music = null, 
     assert.ok(st.isDirectory() && !st.isSymbolicLink(), 'work folder must be a real directory');
     const previous = existsSync(stampFile) ? readFileSync(stampFile, 'utf8').trim() : '';
     assert.equal(previous, fingerprint, 'work folder belongs to a different render (inputs changed); refusing to resume');
-    for (const name of readdirSync(work)) if (name.includes('.tmp')) rmSync(join(work, name), { recursive: true, force: true });
+    // Temporary files and lossless shot intermediates are not in the parts manifest:
+    // after an interruption they are never trusted (062) and are rendered again when needed.
+    for (const name of readdirSync(work)) if (name.includes('.tmp') || /^shot-\d+\.mp4$/.test(name)) rmSync(join(work, name), { recursive: true, force: true });
   } else {
     mkdirSync(work, { mode: 0o700 });
     writeFileSync(stampFile, fingerprint + '\n', { mode: 0o600 });
   }
   const partFile = (k) => join(work, `part-${String(k).padStart(4, '0')}.mp4`);
   const shotFile = (i) => join(work, `shot-${String(i).padStart(4, '0')}.mp4`);
-  const done = new Set(parts.map((_, k) => k).filter((k) => existsSync(partFile(k))));
+  // 062: reuse only parts the manifest lists with matching size and SHA-256; drop the rest.
+  const { done, dropped } = verifiedParts(work, fingerprint, partFile, parts.length);
+  for (const d of dropped) console.log(`SCENE V1 RESUME: part ${d.part} discarded (${d.reason})`);
   const resumed = done.size;
   if (resumed) console.log(`SCENE V1 RESUME: ${resumed}/${parts.length} parts already finished`);
   const need = shotsStillNeeded(parts, done);
@@ -185,6 +195,7 @@ export function renderScene({ doc, assets, narration, introAudio, music = null, 
         `[a][b]blend=all_expr='${blendExpr(part.type, part.frames)}',format=yuv420p[v]`,
         '-map', '[v]', '-frames:v', String(part.frames), ...profile], `part ${k}`);
     }
+    recordPart(work, fingerprint, k, partFile(k), part.frames);
     done.add(k);
     onProgress(done.size, parts.length);
     console.log(`SCENE V1 PART ${done.size}/${parts.length}`);
@@ -350,19 +361,39 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
           if (k === 5) throw new Error('INJECTED STOP');
         };
         assert.throws(() => renderScene({ ...base, doc: syntheticScene(), out, onProgress: watch }), /INJECTED STOP/);
+        assert.equal(classifyRenderFailure(new Error('INJECTED STOP')), 'stopped');
         // Changed inputs must never reuse the old parts.
         assert.throws(() => renderScene({ ...base, doc: { ...syntheticScene(), title: 'Changed' }, out }), /different render/);
-        const { final, receipt } = renderScene({ ...base, doc: syntheticScene(), out, onProgress: () => {
-          maxShots = Math.max(maxShots, readdirSync(join(out, '.work-scene-v1')).filter((f) => /^shot-\d+\.mp4$/.test(f)).length);
-        } });
-        assert.equal(receipt.resumedParts, 5, 'resumed after the 5 finished parts');
+        // 062: partial results only with a valid manifest. Corrupt part 2 (same size, other bytes)
+        // and plant an unlisted part 9: both are discarded and rendered again.
+        const work = join(out, '.work-scene-v1');
+        const p2 = join(work, 'part-0002.mp4');
+        const bytes = readFileSync(p2);
+        bytes[bytes.length >> 1] ^= 0xff;
+        writeFileSync(p2, bytes);
+        writeFileSync(join(work, 'part-0009.mp4'), readFileSync(join(work, 'part-0001.mp4')));
+        assert.ok(!existsSync(out + '/scene-v1.mp4'), 'no film after a failure');
+        // A disk-full failure on the next attempt is retried; finished parts are kept.
+        let attempts = 0;
+        const recovered = await runWithRecovery((attempt) => {
+          attempts = attempt;
+          return renderScene({ ...base, doc: syntheticScene(), out, onProgress: (k) => {
+            maxShots = Math.max(maxShots, readdirSync(work).filter((f) => /^shot-\d+\.mp4$/.test(f)).length);
+            if (attempt === 1 && k === 7) throw Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' });
+          } });
+        }, { work, maxAttempts: 3 });
+        assert.equal(recovered.ok, true, JSON.stringify(recovered.failures));
+        assert.deepEqual(recovered.failures.map((f) => f.code), ['disk_full']);
+        assert.equal(attempts, 2);
+        const { final, receipt } = recovered.result;
+        assert.equal(receipt.resumedParts, 7, 'second attempt resumed after the 7 verified parts');
         assert.ok(maxShots <= 2, 'at most two lossless shots on disk, saw ' + maxShots);
         assert.ok(!existsSync(join(out, '.work-scene-v1')), 'work folder removed after success');
         // A resumed film is bit-identical to an uninterrupted render.
         const clean = join(dir, 'clean');
         mkdirSync(clean, { mode: 0o700 });
         assert.equal(renderScene({ ...base, doc: syntheticScene(), out: clean }).receipt.sha256, receipt.sha256, 'resume is bit-identical');
-        console.log('SCENE V1 RESUME PASS: interrupted at part 5, refused changed inputs, resumed bit-identically, <= 2 shots on disk');
+        console.log('SCENE V1 RESUME PASS: interrupted at part 5, refused changed inputs, dropped a corrupted and an unlisted part, retried after disk full, resumed bit-identically, <= 2 shots on disk');
         // 057/043: graded footage differs from ungraded; a music bed is mixed under the narration.
         const graded = join(dir, 'graded');
         mkdirSync(graded, { mode: 0o700 });
