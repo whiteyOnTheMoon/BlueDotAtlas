@@ -70,3 +70,29 @@ export {
 export type { SaveState, StepVersion, StepVersionReason } from './autosave.js';
 export { uiState, uiStateActions, uiStateKindForStatus, uiStateKinds } from './ui-states.js';
 export type { UiStateAction, UiStateCopy, UiStateKind } from './ui-states.js';
+export {
+  isSourceKeyRef,
+  nextSourceFetch,
+  parseSourceInput,
+  parseSourceUrl,
+  SOURCE_INTERVAL_DEFAULT,
+  SOURCE_INTERVAL_MAX,
+  SOURCE_INTERVAL_MIN,
+  SOURCE_KEY_REF_MAX,
+  SOURCE_KEY_REF_PATTERN,
+  SOURCE_NAME_MAX,
+  SOURCE_TERMS_MAX,
+  SOURCE_URL_MAX,
+  sourceDto,
+  sourceKinds,
+  SourceValidationError,
+} from './sources.js';
+export type {
+  SourceDto,
+  SourceFieldError,
+  SourceInput,
+  SourceKeyStatus,
+  SourceKind,
+  SourcePatch,
+  SourceRow,
+} from './sources.js';

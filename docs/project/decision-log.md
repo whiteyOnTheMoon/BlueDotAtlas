@@ -451,3 +451,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-105 | Ein gespeichertes Demo-Projekt durchläuft in der CI Dashboard, Studio, Renderansicht, Veröffentlichung und Rückzug; der Fehlzugriff wird wiederholt geprüft (`check-ui-gate-074.mjs`). Die Admin-Renderansicht zeigt den echten Veröffentlichungsstatus nach derselben Regel wie die öffentliche Seite (`published` und `published_at <= now()`) statt eines festen „unpublished“. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m05 weiter“ | Freigaben und Veröffentlichung haben noch keine Admin-Oberfläche (M12); das Gate setzt sie über Datenbank und Dienst. Nur synthetische Medien, keine Kosten ([Gate](../quality/ui-gate.md)). |
+
+## Technische Entscheidung DEC-106 – Quellenmodell mit Schlüssel nur als Referenz (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-106 | Nachrichtenquellen stehen in `news_sources` (Migration 0005) und werden einmal für alle Videos gepflegt. Ein API-Schlüssel wird **nur über seinen Namen** referenziert (`BDA_SOURCE_…`). Der Wert bleibt nach 030 in einer privaten Serverdatei. Validierung, Datenbank-CHECK und ein feldweise gebautes DTO verhindern Klartext-Schlüssel und Zugangsdaten in URLs. Eine aktive API-Quelle braucht eine Referenz. Abrufintervall 15 min bis 7 Tage. Nutzungsauflagen sind Pflicht. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m06 weiter“ | Noch keine Oberfläche (076), kein Abruf (077 ff.) und kein SSRF-Schutz (081). Es werden keine echten Quellen angelegt. Der VPS braucht beim nächsten Update `db:migrate` ([Doku](../product/sources-075.md)). |

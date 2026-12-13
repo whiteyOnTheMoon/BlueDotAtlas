@@ -59,3 +59,16 @@ export {
 export type { PublicationRefusalReason, VideoMetadataPatch } from './publication-service.js';
 export { listDashboard } from './dashboard-service.js';
 export type { DashboardCard } from './dashboard-service.js';
+export {
+  createSource,
+  deleteSource,
+  getSource,
+  listSources,
+  recordSourceSuccess,
+  setSourceActive,
+  SourceRefused,
+  updateSource,
+} from './source-service.js';
+export type { SourceRefusalReason } from './source-service.js';
+export { SourceValidationError } from '@bluedotatlas/core';
+export type { SourceDto } from '@bluedotatlas/core';
