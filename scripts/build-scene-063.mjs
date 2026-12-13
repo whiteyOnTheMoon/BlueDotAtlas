@@ -181,7 +181,8 @@ export function buildScene063(plan, timing) {
     shots: [{ id: 'S999', kind: 'brand_outro', duration: { frames: timing.durationFrames - timing.outroStartFrame }, assetIds: ['brand-outro'], transitionIn: { type: 'crossfade', frames: 9 } }],
   });
 
-  const rework = plan.variant === 'v2' || plan.variant === 'v2g';
+  // Every named variant (v2, v2g, 052 planner output) uses the reworked V2 sources; V1 has none.
+  const rework = Boolean(plan.variant);
   const v2Assets = new Map(v2.assets.map((a) => [a.id, a]));
   const assets = [...used].sort().map((id) => {
     if (v2Assets.has(id)) {
@@ -202,7 +203,7 @@ export function buildScene063(plan, timing) {
   };
   return {
     schemaVersion: 1, id: rework ? `hurricanes-9min-${plan.variant}` : 'hurricanes-9min-v1',
-    title: titles[plan.variant] ?? 'Hurricanes: Powered by the Ocean (9-minute film, private test)',
+    title: titles[plan.variant] ?? (rework ? `Hurricanes: Powered by the Ocean (${plan.variant}, private test)` : 'Hurricanes: Powered by the Ocean (9-minute film, private test)'),
     language: 'en', fps: 30, width: 1920, height: 1080, durationFrames: timing.durationFrames,
     sources: [...v2.sources, ...EXTRA_SOURCES, ...(rework ? [...V2_SOURCES, ...Object.values(P60_SOURCES).filter((x) => assets.some((a) => a.sourceIds?.includes(x.id)))] : [])], assets, dataRefs: [...v2.dataRefs, ...EXTRA_DATA], scenes,
     publicationAuthorized: false,
