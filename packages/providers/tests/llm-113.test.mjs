@@ -153,3 +153,10 @@ test('113: configuration — off by default, key and checked prices required, fi
   assert.equal(llmAdapterFromEnv({ BDA_LLM_PROVIDER: 'gemini', BDA_LLM_MODEL: 'gemini-2.5-pro', GEMINI_API_KEY: 'k', BDA_LLM_PRICE_INPUT_USD_PER_M: '1', BDA_LLM_PRICE_OUTPUT_USD_PER_M: '1' }).model, 'gemini-2.5-pro');
   assert.throws(() => geminiAdapter({ apiKey: 'k', model: 'gemini-2.5-flash', pricing: PRICING, baseUrl: 'https://evil.example/v1beta' }), (e) => e.code === 'not_configured');
 });
+
+test('114: a test endpoint from the environment must be local', () => {
+  const env = { BDA_LLM_PROVIDER: 'gemini', GEMINI_API_KEY: 'k', BDA_LLM_PRICE_INPUT_USD_PER_M: '1', BDA_LLM_PRICE_OUTPUT_USD_PER_M: '1' };
+  assert.equal(llmAdapterFromEnv({ ...env, BDA_LLM_API_BASE: 'http://127.0.0.1:4000/v1beta' }).provider, 'gemini');
+  assert.throws(() => llmAdapterFromEnv({ ...env, BDA_LLM_API_BASE: 'https://evil.example/v1beta' }), (e) => e.code === 'not_configured');
+});
+
