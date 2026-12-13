@@ -15,6 +15,7 @@ function listQuery(request: NextRequest) {
     offset: number;
     category?: TopicCategory;
     place?: string;
+    sort?: 'recent' | 'score';
   } = { minItems: 1, limit: 50, offset: 0 };
   const seen = new Set<string>();
   for (const [field, value] of request.nextUrl.searchParams.entries()) {
@@ -24,6 +25,12 @@ function listQuery(request: NextRequest) {
     if (field === 'category') {
       if (!isTopicCategory(value)) return null;
       out.category = value;
+      continue;
+    }
+    // Roadmap 089: sort by scorecard.
+    if (field === 'sort') {
+      if (value !== 'recent' && value !== 'score') return null;
+      out.sort = value;
       continue;
     }
     if (field === 'place') {
@@ -49,7 +56,7 @@ export async function listTopicClustersRoute(request: NextRequest) {
     return problem(
       400,
       'invalid_input',
-      'Allowed: category, place, minItems 1–100, limit 1–200, offset',
+      'Allowed: category, place, sort (recent|score), minItems 1–100, limit 1–200, offset',
       'query',
     );
   }

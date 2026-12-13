@@ -1,5 +1,6 @@
 import { CLUSTERING_VERSION, clusterNewsItems } from '@bluedotatlas/core/clustering';
 import { sourceIndependence, type IndependenceReport } from '@bluedotatlas/core/independence';
+import { scoreTopic, type Scorecard } from '@bluedotatlas/core/scorecard';
 import {
   classifyTopic,
   placeLocation,
@@ -172,6 +173,8 @@ export type TopicClusterDto = {
     point: { lat: number; lon: number; source: 'text' | 'place' } | null;
     bbox: [number, number, number, number] | null;
   };
+  /** Roadmap 089: suitability for an 8–10 minute film (editorial aid, not a truth score). */
+  scorecard: Scorecard;
   algorithmVersion: string;
   builtAt: string;
   members: {
@@ -195,6 +198,8 @@ export type TopicClusterQuery = {
   category?: TopicCategory;
   /** Roadmap 088: only topics at this place or inside it ("caribbean" finds Jamaica). */
   place?: string;
+  /** Roadmap 089: `score` sorts by the scorecard (best first); default is newest first. */
+  sort?: 'recent' | 'score';
 };
 
 type ClusterRow = {
@@ -252,7 +257,10 @@ const SELECT = `
     WHERE tm.cluster_id = c.id
   ) m ON TRUE`;
 
-function dto(r: ClusterRow): TopicClusterDto {
+/** Scorecards use the current hour, so list and detail read in the same hour agree. */
+const scoringHour = () => new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000);
+
+function dto(r: ClusterRow, now = scoringHour()): TopicClusterDto {
   const independence = sourceIndependence(
     r.members.map((m) => ({
       id: m.newsItemId,
@@ -265,6 +273,26 @@ function dto(r: ClusterRow): TopicClusterDto {
       publishedAt: m.publishedAt,
     })),
   );
+  const point =
+    r.latitude !== null && r.longitude !== null && r.point_source
+      ? { lat: r.latitude, lon: r.longitude, source: r.point_source }
+      : null;
+  const places = placeLocation(r.places).places;
+  const scorecard = scoreTopic({
+    eventType: r.event_type,
+    namedEvent: r.named_event,
+    categories: r.category_reasons.map((c) => c.id),
+    institutions: r.institutions,
+    hasMapPoint: point !== null,
+    placeCount: places.length,
+    itemCount: r.members.length,
+    independentOrigins: independence.independentOrigins,
+    primaryOrigins: independence.origins.filter((o) => o.originator !== null).length,
+    firstPublishedAt: r.first_published_at?.toISOString() ?? null,
+    lastPublishedAt: r.last_published_at?.toISOString() ?? null,
+    texts: r.members.map((m) => m.title + '. ' + (m.summary ?? '')),
+    now,
+  });
   return {
     id: r.id,
     key: r.cluster_key,
@@ -285,14 +313,12 @@ function dto(r: ClusterRow): TopicClusterDto {
       version: r.taxonomy_version,
       categories: r.category_reasons,
       primaryCategory: r.primary_category,
-      places: placeLocation(r.places).places,
+      places,
       placeChain: r.place_chain,
-      point:
-        r.latitude !== null && r.longitude !== null && r.point_source
-          ? { lat: r.latitude, lon: r.longitude, source: r.point_source }
-          : null,
+      point,
       bbox: r.bbox,
     },
+    scorecard,
     algorithmVersion: r.algorithm_version,
     builtAt: r.built_at.toISOString(),
     members: r.members.map((m) => ({
@@ -317,6 +343,8 @@ export async function listTopicClusters(
   const limit = Math.min(Math.max(query.limit ?? 50, 1), 200);
   const offset = Math.min(Math.max(query.offset ?? 0, 0), 10_000);
   const minItems = Math.min(Math.max(query.minItems ?? 1, 1), 100);
+  const byScore = query.sort === 'score';
+  // Scores are computed on read, so score order reads up to 1000 candidates and pages here.
   const result = await pool.query<ClusterRow>(
     `${SELECT}
      WHERE jsonb_array_length(COALESCE(m.members, '[]'::jsonb)) >= $1::integer
@@ -324,9 +352,20 @@ export async function listTopicClusters(
        AND ($5::text IS NULL OR c.place_chain ? $5::text)
      ORDER BY c.last_published_at DESC NULLS LAST, c.cluster_key
      LIMIT $2::integer OFFSET $3::integer`,
-    [minItems, limit, offset, query.category ?? null, query.place ?? null],
+    [
+      minItems,
+      byScore ? 1000 : limit,
+      byScore ? 0 : offset,
+      query.category ?? null,
+      query.place ?? null,
+    ],
   );
-  return result.rows.map(dto);
+  const now = scoringHour();
+  const clusters = result.rows.map((r) => dto(r, now));
+  if (!byScore) return clusters;
+  return clusters
+    .sort((a, b) => b.scorecard.overall - a.scorecard.overall || a.key.localeCompare(b.key))
+    .slice(offset, offset + limit);
 }
 
 export async function getTopicCluster(
