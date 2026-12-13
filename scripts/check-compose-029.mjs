@@ -54,6 +54,27 @@ export function reviewCompose(config, mode = 'base') {
     }
   }
   if (!worker.profiles?.includes('future-renderer')) fail('synthetic worker must remain opt-in');
+  // DEC-151: optional news ingestion (083). Opt-in profile, internet + DB only, locked down.
+  const ingest = services.ingest;
+  if (ingest) {
+    if (!ingest.profiles?.includes('ingest')) fail('ingest must remain opt-in');
+    if (ingest.ports?.length) fail('ingest must not publish host ports');
+    if (!Object.hasOwn(ingest.networks || {}, 'edge') || !Object.hasOwn(ingest.networks || {}, 'private_db')) {
+      fail('ingest needs edge (feeds) and private_db (database)');
+    }
+    if (ingest.read_only !== true || !ingest.cap_drop?.includes('ALL')
+        || !ingest.security_opt?.includes('no-new-privileges:true')) {
+      fail('ingest must be read-only, without capabilities and new privileges');
+    }
+    if (!(Number(ingest.mem_limit) > 0) || Number(ingest.mem_limit) > 256 * 1024 * 1024
+        || !(Number(ingest.cpus) > 0) || Number(ingest.cpus) > 0.25) {
+      fail('ingest needs strict memory and CPU caps');
+    }
+    if (ingest.depends_on?.db?.condition !== 'service_healthy') fail('ingest must wait for DB health');
+    if (!ingest.command?.includes('apps/worker/dist/run-ingest-083.js')) {
+      fail('ingest must run only the 083 ingestion loop');
+    }
+  }
   if (!migrate.profiles?.includes('maintenance')) fail('migration must remain opt-in');
   if (web.read_only !== true || worker.read_only !== true) fail('app filesystem must be read-only');
   if (!web.cap_drop?.includes('ALL') || !worker.cap_drop?.includes('ALL')) fail('missing dropped capabilities');
@@ -66,7 +87,7 @@ export function reviewCompose(config, mode = 'base') {
       || dbVolumes[0]?.target !== '/var/lib/postgresql/data') {
     fail('DB must use one dedicated project-local ./.data/pgdata bind mount');
   }
-  for (const name of ['web', 'db', 'worker', 'migrate', 'cloudflared']) {
+  for (const name of ['web', 'db', 'worker', 'migrate', 'cloudflared', 'ingest']) {
     const s = services[name];
     if (!s) continue;
     if (s.privileged === true) fail(`${name} must never run privileged`);
