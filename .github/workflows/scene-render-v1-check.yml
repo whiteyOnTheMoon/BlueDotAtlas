@@ -25,6 +25,8 @@ on:
       - 'scripts/pilot-ffmpeg-046-plan.mjs'
       - 'packages/core/src/scene-schema/**'
       - 'packages/video/qa/**'
+      - 'packages/video/scene-director/**'
+      - 'scripts/plan-shots-052.mjs'
       - 'scripts/scene-lint-059.mjs'
       - 'docs/pilot/60s-script-v2.scene.json'
       - '.github/workflows/scene-render-v1-check.yml'
@@ -54,7 +56,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter @bluedotatlas/core build
       - name: Plan unit tests (incl. 061 benchmark plan and 062 resume planning)
-        run: node --test scripts/check-scene-render-v1.test.mjs scripts/check-bench-061.test.mjs scripts/check-film-063-scene.test.mjs packages/video/qa/scene-lint.test.mjs
+        run: node --test scripts/check-scene-render-v1.test.mjs scripts/check-bench-061.test.mjs scripts/check-film-063-scene.test.mjs packages/video/qa/scene-lint.test.mjs packages/video/scene-director/shot-planner.test.mjs
       - name: 059 scene lint of the current film (no blockers)
         run: node scripts/scene-lint-059.mjs docs/film/hurricanes-9min-v2g.scene.json --timing docs/film/hurricanes-9min-v2g.narration-timing.json
       - name: Install FFmpeg, rsvg and fonts (CI only)
