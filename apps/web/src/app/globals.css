@@ -2213,3 +2213,29 @@ a.wizard-step-button:focus-visible {
 .narration-downloads a {
   overflow-wrap: anywhere;
 }
+/* Roadmap 129: narration approval. */
+.voice-approval,
+.render-narration {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.voice-approval p,
+.render-narration p {
+  margin: 0;
+}
+.voice-approval[data-voice-approval='current'],
+.render-narration[data-render-narration='approved'] {
+  border-left: 4px solid #15803d;
+  padding-left: 10px;
+}
+.voice-approval[data-voice-approval='stale'],
+.render-narration[data-render-narration='missing'] {
+  border-left: 4px solid #d14343;
+  padding-left: 10px;
+}
+.voice-approval-history {
+  margin: 0;
+  padding-left: 22px;
+}

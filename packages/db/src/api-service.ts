@@ -175,3 +175,11 @@ export type {
   NarrationTakeDto,
   NarrationTakeSettings,
 } from './narration-service.js';
+export {
+  approvedNarration,
+  listVoiceApprovals,
+  recordVoiceApproval,
+  VoiceApprovalConflict,
+  voiceApprovalState,
+} from './voice-approval-service.js';
+export type { VoiceApprovalDto, VoiceApprovalState } from './voice-approval-service.js';

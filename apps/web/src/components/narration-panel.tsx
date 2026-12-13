@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { NarrationTiming } from './narration-timing';
+import { VoiceApprovalPanel } from './voice-approval';
 
 /**
  * Roadmap 126: narration takes in Voice Studio. A take speaks every segment of the approved
@@ -305,6 +306,13 @@ export function NarrationPanel({
             ))}
           </ol>
         </div>
+      ) : null}
+      {take ? (
+        <VoiceApprovalPanel
+          key={take.id + take.status + (qa?.createdAt ?? '')}
+          projectId={projectId}
+          readonly={readonly}
+        />
       ) : null}
     </section>
   );

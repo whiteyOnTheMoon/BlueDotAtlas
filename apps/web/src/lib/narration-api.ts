@@ -448,6 +448,28 @@ export function rejectNarrationAudioMethod(request: NextRequest) {
  * Roadmap 128: word/segment timestamps, scene timeline and subtitles of a finished take,
  * derived deterministically from its stored audio (the providers return no word timings).
  */
+/** Timing, cues and subtitle QA of a finished take, from its stored audio. */
+export async function takeTiming(
+  connection: Connection,
+  id: string,
+  takeId: string,
+  scriptVersion: number,
+) {
+  const inputs = (await narrationTakeAudio(connection, id, takeId)).map((a) => {
+    const wav = parseWav(a.wav);
+    return {
+      sectionId: a.sectionId,
+      segmentId: a.segmentId,
+      text: a.text,
+      samples: wav.samples,
+      sampleRate: wav.sampleRate,
+    };
+  });
+  const timing = buildNarrationTiming({ takeId, scriptVersion }, inputs);
+  const cues = subtitleCues(timing);
+  return { inputs, timing, cues, qa: subtitleQa(timing, cues) };
+}
+
 export type TakeTimingFile = 'timing' | 'timestamps' | 'vtt' | 'srt' | 'wav';
 
 const timingFiles: Record<Exclude<TakeTimingFile, 'timing'>, [string, string]> = {
@@ -475,19 +497,13 @@ export async function readTakeTimingRoute(
     if (!take) return problem(404, 'not_found', 'Resource not found');
     if (take.status !== 'succeeded')
       return problem(409, 'take_not_finished', 'Timestamps need a finished take');
-    const inputs = (await narrationTakeAudio(connection, id, takeId)).map((a) => {
-      const wav = parseWav(a.wav);
-      return {
-        sectionId: a.sectionId,
-        segmentId: a.segmentId,
-        text: a.text,
-        samples: wav.samples,
-        sampleRate: wav.sampleRate,
-      };
-    });
-    const timing = buildNarrationTiming({ takeId, scriptVersion: take.scriptVersion }, inputs);
-    const cues = subtitleCues(timing);
-    if (file === 'timing') return result({ timing, cues, qa: subtitleQa(timing, cues) });
+    const { inputs, timing, cues, qa } = await takeTiming(
+      connection,
+      id,
+      takeId,
+      take.scriptVersion,
+    );
+    if (file === 'timing') return result({ timing, cues, qa });
     let body: Uint8Array;
     if (file === 'wav') {
       if (timing.sampleRate === null)

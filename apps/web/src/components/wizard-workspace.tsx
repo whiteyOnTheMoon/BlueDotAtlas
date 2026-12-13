@@ -23,6 +23,7 @@ import { BrandMark } from './brand-mark';
 import { DiscoverTopics } from './discover-topics';
 import { ScriptStudio } from './script-studio';
 import { VoiceStudio } from './voice-studio';
+import { RenderNarration } from './voice-approval';
 import { SourceRegister } from './source-register';
 import { UiState } from './ui-state';
 
@@ -817,7 +818,10 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                     )}
                   </nav>
                   {current === 7 ? (
-                    <RenderReadiness projectId={projectId} blockers={blockers} guard={guard} />
+                    <>
+                      <RenderNarration projectId={projectId} />
+                      <RenderReadiness projectId={projectId} blockers={blockers} guard={guard} />
+                    </>
                   ) : null}
                   <div className="wizard-reload">
                     <button
