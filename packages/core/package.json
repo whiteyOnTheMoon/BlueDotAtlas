@@ -21,7 +21,8 @@
     "./taxonomy": "./dist/taxonomy.js",
     "./scorecard": "./dist/scorecard.js",
     "./claims": "./dist/claims.js",
-    "./research-dates": "./dist/research-dates.js"
+    "./research-dates": "./dist/research-dates.js",
+    "./research-review": "./dist/research-review.js"
   },
   "dependencies": {
     "zod": "4.6.7"

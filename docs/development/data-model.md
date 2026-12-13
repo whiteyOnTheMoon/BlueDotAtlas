@@ -91,3 +91,8 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 - `claims.observed_until` ergänzt `observed_at` zu einem Messzeitraum. Der CHECK `claims_observation_period` verlangt einen Anfang, und das Ende darf nicht davor liegen.
 - `claim_evidence.source_updated_at` (API `updatedAt`) und `claim_evidence.data_as_of` (API `dataAsOf`) stehen neben `published_at`.
 - Einordnung und Datenstand werden beim Lesen berechnet (`@bluedotatlas/core/research-dates`), nicht gespeichert. Details: [091](../product/research-dates-091.md).
+
+### Research-Review (092, Migration `0012_research_review_092`)
+
+- `claim_evidence.reported_value` (API `reportedValue`) speichert die Zahl, die die Quelle selbst nennt, in der Einheit der Aussage.
+- Die Kennzeichnung bestätigt/eingeschränkt/unklar/blockiert wird beim Lesen berechnet (`@bluedotatlas/core/research-review`), nicht gespeichert. Details: [092](../product/research-review-092.md).

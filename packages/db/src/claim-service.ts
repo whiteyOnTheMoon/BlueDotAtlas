@@ -21,6 +21,7 @@ import {
   type ClaimTiming,
   type DataStand,
 } from '@bluedotatlas/core/research-dates';
+import { reviewClaim, reviewSummary, type ClaimReview } from '@bluedotatlas/core/research-review';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
 
 /**
@@ -63,6 +64,7 @@ export type EvidenceDto = {
   publishedAt: string | null;
   updatedAt: string | null;
   dataAsOf: string | null;
+  reportedValue: number | null;
   note: string | null;
   addedAt: string;
   withdrawnAt: string | null;
@@ -88,6 +90,8 @@ export type ClaimDto = {
   assessment: ClaimAssessment;
   /** Roadmap 091: observation vs publication vs update, and how a script may date it. */
   timing: ClaimTiming;
+  /** Roadmap 092: confirmed / qualified / unclear / blocked, with reasons and differing figures. */
+  review: ClaimReview;
 };
 
 type ClaimRow = {
@@ -119,7 +123,8 @@ const SELECT = `
       'id', x.id, 'kind', x.kind, 'stance', x.stance, 'newsItemId', x.news_item_id,
       'url', x.url, 'publisher', x.publisher, 'locator', x.locator, 'excerpt', x.excerpt,
       'publishedAt', ${TS('x.published_at')},
-      'updatedAt', ${TS('x.source_updated_at')}, 'dataAsOf', ${TS('x.data_as_of')}, 'note', x.note, 'addedAt', ${TS('x.added_at')},
+      'updatedAt', ${TS('x.source_updated_at')}, 'dataAsOf', ${TS('x.data_as_of')},
+      'reportedValue', x.reported_value, 'note', x.note, 'addedAt', ${TS('x.added_at')},
       'withdrawnAt', ${TS('x.withdrawn_at')}) ORDER BY x.added_at, x.id) AS evidence
     FROM claim_evidence x WHERE x.claim_id = c.id
   ) e ON TRUE`;
@@ -163,6 +168,24 @@ function dto(r: ClaimRow): ClaimDto {
       },
       evidence.map(timingEvidence),
     ),
+    review: reviewClaim(
+      {
+        statement: r.statement,
+        keyFigure: r.key_figure,
+        value: r.value,
+        unit: r.unit,
+        status: r.status,
+        confidence: r.confidence,
+        uncertaintyNote: r.uncertainty_note,
+      },
+      evidence.map((e) => ({
+        kind: e.kind,
+        stance: e.stance,
+        publisher: e.publisher,
+        reportedValue: e.reportedValue,
+        withdrawn: e.withdrawnAt !== null,
+      })),
+    ),
   };
 }
 
@@ -194,6 +217,7 @@ export async function listClaims({ pool }: ReturnTypeOfOpenDatabase, query: Clai
   return {
     claims,
     dataStand: stand,
+    review: reviewSummary(claims),
     readiness: evidenceReadiness(
       claims.map((c) => ({ id: c.id, keyFigure: c.keyFigure, assessment: c.assessment })),
     ),
@@ -322,9 +346,9 @@ export async function addEvidence(
     }
     await db.query(
       `INSERT INTO claim_evidence (claim_id, kind, stance, news_item_id, url, publisher, locator,
-         excerpt, published_at, note, source_updated_at, data_as_of)
+         excerpt, published_at, note, source_updated_at, data_as_of, reported_value)
        VALUES ($1::uuid, $2::bda_evidence_kind, $3::bda_evidence_stance, $4::uuid, $5, $6, $7,
-         $8, $9::timestamptz, $10, $11::timestamptz, $12::timestamptz)`,
+         $8, $9::timestamptz, $10, $11::timestamptz, $12::timestamptz, $13)`,
       [
         claimId,
         input.kind,
@@ -338,6 +362,7 @@ export async function addEvidence(
         input.note,
         input.updatedAt,
         input.dataAsOf,
+        input.reportedValue,
       ],
     );
     await db.query('UPDATE claims SET updated_at = NOW() WHERE id = $1::uuid', [claimId]);
