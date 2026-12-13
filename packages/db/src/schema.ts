@@ -1274,3 +1274,33 @@ export const narrationTakeSegments = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 127: audio QA report of a narration take (loudness, clipping, clicks, pauses,
+ * sample rates, normalisation gain per segment). Append-only; the latest report of a take
+ * decides which segments are flagged before render.
+ */
+export const audioQaReports = pgTable(
+  'audio_qa_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    takeId: uuid('take_id')
+      .notNull()
+      .references(() => narrationTakes.id, { onDelete: 'restrict' }),
+    version: text('version').notNull(),
+    report: jsonb('report').$type<Record<string, unknown>>().notNull(),
+    issues: integer('issues').notNull(),
+    warnings: integer('warnings').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('audio_qa_reports_take_idx').on(table.takeId, table.createdAt),
+    check(
+      'audio_qa_reports_bounded',
+      sql`${table.issues} >= 0 AND ${table.warnings} >= 0 AND length(${table.version}) BETWEEN 1 AND 40 AND jsonb_typeof(${table.report}) = 'object'`,
+    ),
+  ],
+);

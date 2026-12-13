@@ -7,23 +7,28 @@ import {
   finishNarrationTake,
   getNarrationTake,
   getScriptVersion,
+  latestAudioQaReport,
   listNarrationTakes,
   monthAiSpendEur,
   narrationAudioBytes,
   narrationAudioId,
+  narrationTakeAudio,
   NarrationTakeRunning,
   nextNarrationSegments,
+  recordAudioQaReport,
   recordScriptDependency,
   resumeNarrationTake,
   scriptApprovalState,
   ttsGenerationStore,
   voicePreviewKey,
 } from '@bluedotatlas/db/api';
+import { audioQaReport } from '@bluedotatlas/core/audio-qa';
 import { NARRATION_STEP_SEGMENTS, planNarration } from '@bluedotatlas/core/narration-audio';
 import { normalisePreviewSettings } from '@bluedotatlas/core/voice-preview';
 import { monthlyCapFromEnv } from '@bluedotatlas/providers/llm';
 import {
   estimateTtsSeconds,
+  parseWav,
   pcmToWav,
   runTts,
   TtsError,
@@ -74,7 +79,13 @@ export async function readNarrationRoute(request: NextRequest, params: Promise<{
         approved: state.approval?.approved === true,
       },
       takes: takes.map((t) => ({ ...t, dependency: status(t.id) })),
-      latest: latest ? { ...latest, dependency: status(latest.id) } : null,
+      latest: latest
+        ? {
+            ...latest,
+            dependency: status(latest.id),
+            qa: await latestAudioQaReport(connection, id, latest.id),
+          }
+        : null,
     });
   });
 }
@@ -210,6 +221,60 @@ async function registerTake(
   }
 }
 
+/**
+ * Roadmap 127: audio QA of a finished take — loudness (BS.1770), clipping, clicks, pauses,
+ * sample rates and the normalisation gain per segment. Flagged segments are problems before
+ * render.
+ */
+async function checkTakeAudio(connection: Connection, id: string, takeId: string, speed: number) {
+  const audio = await narrationTakeAudio(connection, id, takeId);
+  const report = audioQaReport(
+    audio.map((a) => {
+      const wav = parseWav(a.wav);
+      return {
+        segmentId: a.segmentId,
+        samples: wav.samples,
+        sampleRate: wav.sampleRate,
+        words: a.text.trim().split(/\s+/).length,
+        speed,
+      };
+    }),
+  );
+  const saved = await recordAudioQaReport(connection, {
+    projectId: id,
+    takeId,
+    version: report.version,
+    report: report as unknown as Record<string, unknown>,
+    issues: report.summary.issues,
+    warnings: report.summary.warnings,
+  });
+  return { ...saved, report, issues: report.summary.issues, warnings: report.summary.warnings };
+}
+
+export async function runAudioQaRoute(
+  request: NextRequest,
+  params: Promise<{ id: string; takeId: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json) || Object.keys(json).length)
+    return problem(400, 'invalid_input', 'Expected an empty JSON object', 'body');
+  const raw = await params;
+  const id = projectId(raw.id);
+  const takeId = projectId(raw.takeId);
+  if (!id || !takeId) return problem(400, 'invalid_input', 'Invalid identifier', 'id');
+  return databaseAction(async (connection) => {
+    const take = await getNarrationTake(connection, id, takeId);
+    if (!take) return problem(404, 'not_found', 'Resource not found');
+    if (take.status !== 'succeeded')
+      return problem(409, 'take_not_finished', 'Audio QA needs a finished take');
+    return result({ qa: await checkTakeAudio(connection, id, takeId, take.speed) }, 201);
+  });
+}
+
 /** One step: speaks up to four pending segments, reusing audio that appeared meanwhile. */
 export async function runNarrationStepRoute(
   request: NextRequest,
@@ -318,7 +383,10 @@ export async function runNarrationStepRoute(
     }
     await finishNarrationTake(connection, takeId);
     take = (await getNarrationTake(connection, id, takeId))!;
-    if (take.status === 'succeeded') await registerTake(connection, id, takeId, take.scriptVersion);
+    if (take.status === 'succeeded') {
+      await registerTake(connection, id, takeId, take.scriptVersion);
+      await checkTakeAudio(connection, id, takeId, take.speed);
+    }
     return result({ take });
   });
 }
@@ -357,6 +425,10 @@ export function rejectNarrationMethod(request: NextRequest) {
 }
 
 export function rejectNarrationStepMethod(request: NextRequest) {
+  return methodDenied(request, 'POST');
+}
+
+export function rejectAudioQaMethod(request: NextRequest) {
   return methodDenied(request, 'POST');
 }
 

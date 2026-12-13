@@ -2137,3 +2137,20 @@ a.wizard-step-button:focus-visible {
 .narration-sections .script-status {
   justify-self: start;
 }
+/* Roadmap 127: audio QA. */
+.narration-qa {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.narration-qa p {
+  margin: 0;
+}
+.narration-sections li[data-qa='issue'] {
+  padding-left: 10px;
+  border-left: 4px solid #d14343;
+}
+.narration-findings {
+  margin: 0;
+  padding-left: 18px;
+}

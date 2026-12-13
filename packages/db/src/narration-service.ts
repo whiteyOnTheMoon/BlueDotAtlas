@@ -418,3 +418,84 @@ export async function narrationAudioBytes(
   );
   return r.rows[0]?.audio ?? null;
 }
+
+/** Audio of every finished segment of a take, in narration order (for QA and render). */
+export async function narrationTakeAudio(
+  conn: ReturnTypeOfOpenDatabase,
+  projectId: string,
+  takeId: string,
+) {
+  const r = await conn.pool.query<{
+    segment_id: string;
+    text: string;
+    audio_id: string;
+    audio: Buffer;
+  }>(
+    `SELECT s.segment_id, s.text, s.audio_id, a.audio
+     FROM narration_take_segments s
+     JOIN narration_takes t ON t.id = s.take_id
+     JOIN narration_audio a ON a.id = s.audio_id
+     WHERE t.project_id = $1::uuid AND s.take_id = $2::uuid ORDER BY s.position`,
+    [projectId, takeId],
+  );
+  return r.rows.map((x) => ({
+    segmentId: x.segment_id,
+    text: x.text,
+    audioId: x.audio_id,
+    wav: new Uint8Array(x.audio),
+  }));
+}
+
+export async function recordAudioQaReport(
+  conn: ReturnTypeOfOpenDatabase,
+  input: {
+    projectId: string;
+    takeId: string;
+    version: string;
+    report: Record<string, unknown>;
+    issues: number;
+    warnings: number;
+  },
+) {
+  const r = await conn.pool.query<{ id: string; created_at: Date }>(
+    `INSERT INTO audio_qa_reports (project_id, take_id, version, report, issues, warnings)
+     VALUES ($1::uuid, $2::uuid, $3, $4::jsonb, $5, $6) RETURNING id, created_at`,
+    [
+      input.projectId,
+      input.takeId,
+      input.version,
+      JSON.stringify(input.report),
+      input.issues,
+      input.warnings,
+    ],
+  );
+  return { id: r.rows[0]!.id, createdAt: new Date(r.rows[0]!.created_at).toISOString() };
+}
+
+export async function latestAudioQaReport(
+  conn: ReturnTypeOfOpenDatabase,
+  projectId: string,
+  takeId: string,
+) {
+  const r = await conn.pool.query<{
+    id: string;
+    report: Record<string, unknown>;
+    issues: number;
+    warnings: number;
+    created_at: Date;
+  }>(
+    `SELECT id, report, issues, warnings, created_at FROM audio_qa_reports
+     WHERE project_id = $1::uuid AND take_id = $2::uuid ORDER BY created_at DESC, id LIMIT 1`,
+    [projectId, takeId],
+  );
+  const row = r.rows[0];
+  return row
+    ? {
+        id: row.id,
+        report: row.report,
+        issues: row.issues,
+        warnings: row.warnings,
+        createdAt: new Date(row.created_at).toISOString(),
+      }
+    : null;
+}
