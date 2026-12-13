@@ -122,5 +122,6 @@ export {
   OutlineSnapshotMismatch,
   OutlineVersionConflict,
   saveOutline,
+  snapshotBrief,
 } from './outline-service.js';
 export type { OutlineOrigin, OutlineVersionDto } from './outline-service.js';
