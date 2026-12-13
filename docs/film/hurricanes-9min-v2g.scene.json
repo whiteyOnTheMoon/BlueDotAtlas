@@ -255,6 +255,30 @@
       "title": "Global Temperature Anomalies 1880-2025",
       "url": "https://svs.gsfc.nasa.gov/5603/",
       "checkedAt": "2026-12-05"
+    },
+    {
+      "id": "nasa-jsc-oma-iss058",
+      "kind": "web",
+      "publisher": "NASA JSC Crew Earth Observations",
+      "title": "Hurricane Oma, ISS Expedition 58 time-lapse",
+      "url": "https://eol.jsc.nasa.gov/Videos/CrewEarthObservationsVideos/Special.htm",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "id": "noaa-omao-helene-eye",
+      "kind": "web",
+      "publisher": "NOAA Office of Marine and Aviation Operations",
+      "title": "Eye of Hurricane Helene seen from NOAA WP-3D Orion Hurricane Hunter",
+      "url": "https://www.omao.noaa.gov/aircraft-operations/news-media/video/view-eye-helene-seen-noaa-wp-3d-orion-hurricane-hunter-credit-nick-underwood-noaa",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "id": "noaa-oer-waves",
+      "kind": "web",
+      "publisher": "NOAA Ocean Exploration",
+      "title": "Wind-driven North Atlantic swells (Ocean fact: waves)",
+      "url": "https://oceanexplorer.noaa.gov/ocean-fact/waves/",
+      "checkedAt": "2026-12-13"
     }
   ],
   "assets": [
@@ -451,19 +475,28 @@
       "id": "P60-VID-001",
       "kind": "footage",
       "rightsStatus": "unreviewed",
-      "credit": "NASA JSC · ISS Expedition 58"
+      "credit": "NASA JSC · ISS Expedition 58",
+      "sourceIds": [
+        "nasa-jsc-oma-iss058"
+      ]
     },
     {
       "id": "P60-VID-003",
       "kind": "footage",
       "rightsStatus": "unreviewed",
-      "credit": "Nick Underwood / NOAA OMAO"
+      "credit": "Nick Underwood / NOAA OMAO",
+      "sourceIds": [
+        "noaa-omao-helene-eye"
+      ]
     },
     {
       "id": "P60-VID-005",
       "kind": "footage",
       "rightsStatus": "unreviewed",
-      "credit": "NOAA Ocean Exploration"
+      "credit": "NOAA Ocean Exploration",
+      "sourceIds": [
+        "noaa-oer-waves"
+      ]
     },
     {
       "id": "V2-VID-SVS5681-POLO-GPM",

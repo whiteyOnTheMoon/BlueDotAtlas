@@ -21,6 +21,7 @@
 
 **Visueller Wechsel:**
 - **Nie zwei gleiche Shot-Arten hintereinander**, mit einer Ausnahme: `footage_fullscreen` → `footage_with_overlay` derselben Einstellung, weil dort nur die Infobox dazukommt.
+  - *Verfeinerung 059 (DEC-089), aus dem abgenommenen 063-Film:* Bei Footage zählt der **Clip**, nicht die Shot-Art. Zwei verschiedene Clips hintereinander sind normaler Dokumentarschnitt; derselbe Clip zweimal hintereinander ist ein Fehler. Für Infografik, Karte und Texttafel gilt die Regel unverändert.
 - **Grundmuster:** Vollbild-Video → Video mit Infobox → Atempause → Infografik/Karte → Video …
 - **Ankommen:** Direkt nach dem Intro folgt **3–5 s Vollbild-Video ohne Text und ohne Sprache**, die Musik trägt.
 - **Atempausen:** mindestens **eine `pause` (2–4 s, nur Video, keine Sprache, kein Overlay) je 20–30 s** Laufzeit. In langen Filmen zusätzlich eine an jedem Kapitelwechsel.
@@ -29,10 +30,12 @@
 
 | Shot-Art | Min | Max | Bemerkung |
 | --- | --- | --- | --- |
-| `footage_fullscreen` / `footage_with_overlay` | 3 s | 12 s | Längere Einstellungen nur mit sichtbarer Kamera- oder Motivbewegung |
+| `footage_fullscreen` / `footage_with_overlay` | 3 s | 12 s | Längere Einstellungen nur mit sichtbarer Kamera- oder Motivbewegung (Linter 059: dann bis 20 s) |
 | `breathing_video` | 2 s | 4 s | Ohne Sprache und ohne Overlay |
 | `infographic` / `map` | 4 s | 10 s | Längere Erklärungen werden in mehrere Zustände geteilt, nie ein Standbild |
 | `text_card` | 2 s | 5 s | Höchstens ein Satz |
+
+Die Grenzen sind Richtwerte: Der Linter 059 warnt erst ab 0,5 s Abweichung. In langen Filmen (ab etwa 5 min) prüft er Atempausen je Kapitel (Standard: höchstens 90 s ohne Atempause) statt alle 20–30 s.
 
 ## 3. Schnitt, Übergänge und Kamerabewegung
 
@@ -95,9 +98,10 @@ Ein Thema darf von diesen Regeln abweichen, wenn es das inhaltlich verlangt. Bei
 | Regel | Heute erzwungen | Später |
 | --- | --- | --- |
 | Atempause ohne Sprache/Overlay, Infobox nur bei Video mit Overlay, Footage braucht Asset, keine blockierten Assets | ✓ Vertrag 049 | — |
-| Anteile Footage/Grafik/Text, Blocklängen, kein gleicher Shot-Typ hintereinander, keine Wiederholung | — | Shot-Planner 052, QA-Linter 059 |
-| Weiche Übergänge zwischen Beats, 9-Frame-Brand-Übergänge, Zoom ≤ 8 % | teilweise (Transition-Länge, Skalierung ≤ 1,5) | 052 / 057 / 059 |
-| Wörter pro Sekunde, Sprechpausen | — | 053 (Audiodauer als Master-Timeline), 059 |
+| Anteile Footage/Grafik/Text, Blocklängen, kein gleicher Shot-Typ hintereinander, keine Wiederholung | ✓ QA-Linter 059 (Wiederholung: Blocker, Rest: Warnung) | Shot-Planner 052 |
+| Weiche Übergänge zwischen Beats, 9-Frame-Brand-Übergänge, Zoom ≤ 8 % | ✓ QA-Linter 059 (Warnung); Vertrag: Transition-Länge, Skalierung ≤ 1,5 | 052 / 057 |
+| Wörter pro Sekunde, Sprechpausen, Schnitt mitten im Satz | ✓ QA-Linter 059 (Warnung) | 053 (Audiodauer als Master-Timeline) |
+| Quellen, Credits, Rechte, Zahlen mit Beleg, Clip-Ende/-Anfang | ✓ QA-Linter 059 (Blocker; Rechte nur bei Veröffentlichung) | — |
 | Informationstest, Kennzeichnung, Belege | Quellen- und Datenverweise im Vertrag | Menschliches Review 011 (V05–V08) |
 
 **Abnahme 050 (Roadmap):** „Regeln unterscheiden echten Informationsgewinn von dekorativer Bewegung.“ Das leisten Abschnitt 5 und die messbaren Grenzen in den Abschnitten 1–6.
