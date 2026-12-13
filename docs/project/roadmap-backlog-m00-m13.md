@@ -149,7 +149,7 @@
 
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
-| **085** | Normalisiertes Nachrichtenmodell ergänzen | [#109](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/109) | Backlog |
+| **085** | Normalisiertes Nachrichtenmodell ergänzen | [#109](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/109) | **Zur Abnahme (13.12.2026, DEC-116):** NewsItem in `source_entries` mit Herausgeber-ID, Sprache, Update-Zeit, Credit, nur Metadaten sowie erstem und letztem Abruflauf (Migration 0007); Admin-API `GET /api/v1/news-items` und `/<id>` mit vollständiger Herkunft ([Doku](../product/news-items-085.md)) |
 | **086** | Meldungen nach Ereignis zusammenführen | [#110](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/110) | Backlog |
 | **087** | Übernommene Pressemitteilungen als gemeinsame Ursprünge erkennen | [#111](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/111) | Backlog |
 | **088** | Topic-Kategorien und Ortsbezug normalisieren | [#112](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/112) | Backlog |

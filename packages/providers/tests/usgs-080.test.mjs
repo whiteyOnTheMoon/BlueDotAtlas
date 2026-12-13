@@ -52,6 +52,9 @@ test('080: Atom entries map to event pages with stable dedupe keys; off-site lin
       author: null,
       summary: items[0].summary,
       credit: 'U.S. Geological Survey',
+      guid: 'urn:earthquake-usgs-gov:us:7000synth1',
+      updatedAt: '2026-12-12T21:04:10.000Z',
+      language: null,
     },
   );
   assert.match(items[0].summary, /2026-12-12 18:30:00 UTC/);

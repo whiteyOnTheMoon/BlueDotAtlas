@@ -35,6 +35,9 @@ test('078: field mapping keeps only Earth Observatory entries and the needed met
     summary:
       'Separated by the equator, tropical cyclones Kaani and Bertrand spun over the Indian Ocean as near-mirror images.',
     credit: 'NASA Earth Observatory',
+    guid: 'https://science.nasa.gov/?p=1536587',
+    updatedAt: null,
+    language: 'en-us',
   });
   assert.equal(items[1].publishedAt, '2026-12-10T05:01:00.000Z');
   for (const item of items) {

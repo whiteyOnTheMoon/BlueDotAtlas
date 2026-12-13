@@ -15,6 +15,10 @@ export type BuiltInItem = {
   author: string | null;
   summary: string | null;
   credit: string;
+  /** 085: publisher id, last update and language, for provenance. */
+  guid: string | null;
+  updatedAt: string | null;
+  language: string | null;
 };
 
 export type TopicFeedDefinition = {
@@ -63,6 +67,9 @@ export function mapTopicFeed(
       author: e.author,
       summary,
       credit: def.credit,
+      guid: e.guid,
+      updatedAt: e.updatedAt,
+      language: e.language,
     });
   }
   return { items, filteredOut: entries.length - items.length };

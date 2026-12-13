@@ -19,6 +19,8 @@ export type FeedEntry = {
   updatedAt: string | null;
   /** True when the feed date had no time zone and UTC was assumed. */
   dateAssumedUtc: boolean;
+  /** 085: BCP 47 language tag (lower case) of the entry, else of the feed; null if unknown. */
+  language: string | null;
 };
 
 export type FeedRepair = 'attribute_spacing';
@@ -26,6 +28,8 @@ export type FeedRepair = 'attribute_spacing';
 export type ParsedFeed = {
   format: FeedFormat;
   title: string | null;
+  /** 085: feed language (RSS `<language>`, `dc:language`, Atom `xml:lang`). */
+  language: string | null;
   siteUrl: string | null;
   entries: FeedEntry[];
   /** Narrow repairs applied to an otherwise invalid document (reported to monitoring, 084). */
@@ -140,6 +144,13 @@ export function plainText(value: string | null, max: number): string | null {
   return stripped.length > max ? stripped.slice(0, max - 1).trimEnd() + '…' : stripped;
 }
 
+/** 085: a BCP 47 language tag in lower case (`en`, `en-us`, `de-at`), or null. */
+export function normalizeLanguage(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const tag = value.trim().replace(/_/g, '-').toLowerCase();
+  return /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,3}$/.test(tag) ? tag : null;
+}
+
 function key(guid: string | null, url: string) {
   return createHash('sha256')
     .update(guid ? 'guid:' + guid : 'url:' + url)
@@ -214,12 +225,14 @@ export function parseFeed(xml: string, feedUrl: string): ParsedFeed {
   let format: FeedFormat;
   let title: string | null = null;
   let siteUrl: string | null = null;
+  let language: string | null = null;
   let items: unknown[];
 
   if (rss || rdf) {
     format = rss ? 'rss2' : 'rss1';
     const channel = asNode(rss ? rss.channel : rdf?.channel) ?? {};
     title = plainText(text(channel.title), TITLE_MAX);
+    language = normalizeLanguage(text(channel.language) ?? text(channel['dc:language']));
     siteUrl = canonicalUrl(text(list(channel.link)[0]), feedUrl);
     items = list(rss ? channel.item : rdf?.item);
     if (items.length > MAX_ENTRIES) throw new FeedError('too_many_entries');
@@ -248,6 +261,7 @@ export function parseFeed(xml: string, feedUrl: string): ParsedFeed {
           publishedAt: published?.iso ?? null,
           updatedAt: null,
           dateAssumedUtc: published?.assumedUtc ?? false,
+          language: normalizeLanguage(text(item['dc:language'])) ?? language,
         },
         index,
       );
@@ -256,6 +270,7 @@ export function parseFeed(xml: string, feedUrl: string): ParsedFeed {
     format = 'atom';
     const base = canonicalUrl(atom['@xml:base'], feedUrl) ?? feedUrl;
     title = plainText(text(atom.title), TITLE_MAX);
+    language = normalizeLanguage(atom['@xml:lang']);
     siteUrl = atomLink(list(atom.link), base);
     items = list(atom.entry);
     if (items.length > MAX_ENTRIES) throw new FeedError('too_many_entries');
@@ -278,6 +293,7 @@ export function parseFeed(xml: string, feedUrl: string): ParsedFeed {
           publishedAt: published?.iso ?? null,
           updatedAt: updated?.iso ?? null,
           dateAssumedUtc: published?.assumedUtc ?? false,
+          language: normalizeLanguage(entry['@xml:lang']) ?? language,
         },
         index,
       );
@@ -285,7 +301,7 @@ export function parseFeed(xml: string, feedUrl: string): ParsedFeed {
   } else {
     throw new FeedError('not_a_feed');
   }
-  return { format, title, siteUrl, entries, repairs, skipped };
+  return { format, title, language, siteUrl, entries, repairs, skipped };
 }
 
 /** Entries not seen before, in feed order. Re-fetching the same feed adds nothing. */

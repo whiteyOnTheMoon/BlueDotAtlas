@@ -14,6 +14,7 @@ on:
       - 'scripts/check-sources-081.mjs'
       - 'scripts/check-credentials-082.mjs'
       - 'scripts/check-source-health-084.mjs'
+      - 'scripts/check-news-items-085.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -88,6 +89,8 @@ jobs:
         run: node scripts/check-credentials-082.mjs
       - name: 084 source health page, dashboard alert and health API
         run: node scripts/check-source-health-084.mjs
+      - name: 085 news item API with provenance (list, detail, validation, deleted source)
+        run: node scripts/check-news-items-085.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -112,6 +115,7 @@ jobs:
             .tmp-sources-081-qa/
             .tmp-credentials-082-qa/
             .tmp-source-health-084-qa/
+            .tmp-news-items-085-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
