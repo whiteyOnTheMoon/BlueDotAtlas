@@ -607,3 +607,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-131 | Reguläre Filme folgen Hook → Kontext → Ereignis → wissenschaftlicher Hintergrund → Folgen → Fazit (`script-template-111-v1`). Hintergrund und Folgen sind optional, alle Abschnitte haben Zweck, Mindeststoff, Zeitbudget, erlaubte Ausnahmen und Verbote. Das Budget ergibt sich aus der Zahl geprüfter Punkte je Abschnitt (gekappt am Maximum) und dem gemessenen Sprechtempo 2,1 Wörter/s; ab 480 s Langform, 150–480 s Kurzform mit Hinweis, darunter oder ohne Pflichtstoff Ablehnung. Es wird nie auf 8 Minuten gestreckt. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Sekunden je Punkt sind Startwerte aus dem Pilotfilm und werden mit 117 und 121 kalibriert. Keine Kosten ([Doku](../editorial/script-structure.md)). |
+
+## Technische Entscheidung DEC-132 – Skriptmodell `script.v1` mit Trennung von Text und Regie (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-132 | Skripte sind `script.v1`-Dokumente: Abschnitte (Template 111) mit Sprechertext-Segmenten, Belegreferenzen auf Claims, erwarteter Dauer sowie Visual- und Animation-Intents. Der Sprechertext enthält nie Regie (wird abgelehnt), Regie steht nur in den Intents; Text zu ändern ändert keinen Rendercode. Eine Textänderung betrifft nur ihr Segment und setzt nur den eigenen Abschnitt von „approved“ auf „needs_review“. Versionen liegen append-only in `script_versions` (Migration 0016), gebunden an einen vorhandenen TopicSnapshot (Hash), mit Vorgängerversion gegen verlorene Änderungen. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Die Umsetzung der Intents in Szenen (`scene.v1`) folgt mit 116/119; VPS braucht `db:migrate` bis 0016. Keine Kosten ([Doku](../editorial/script-model.md)). |

@@ -190,7 +190,7 @@
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
 | **111** | Dokumentarische Dramaturgie als Template definieren | [#135](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/135) | **Zur Abnahme (13.12.2026, DEC-131):** Template mit sechs Abschnitten (Hook, Kontext, Ereignis, Wissenschaft, Folgen, Fazit), Zweck, Mindeststoff, Zeitbudget und erlaubten Ausnahmen; das Budget folgt dem vorhandenen Stoff (2,1 Wörter/s gemessen), dünne Themen werden Kurzform oder abgelehnt, nie gestreckt ([Doku](../editorial/script-structure.md)) |
-| **112** | Skript- und Szenenmodell implementieren | [#136](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/136) | Backlog |
+| **112** | Skript- und Szenenmodell implementieren | [#136](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/136) | **Zur Abnahme (13.12.2026, DEC-132):** `script.v1` mit Abschnitten, Sprechertext-Segmenten, Visual-/Animation-Intents, Belegreferenzen und erwarteter Dauer; Regie im Sprechertext wird abgelehnt; Textänderung betrifft nur das Segment und setzt nur dessen Abschnitt auf „neu prüfen“; Versionen append-only, an TopicSnapshot gebunden, ohne verlorene Änderungen; Admin-API ([Doku](../editorial/script-model.md)) |
 | **113** | LLM-Adapter mit Promptversionierung entwickeln | [#137](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/137) | Backlog |
 | **114** | Recherche-Brief zu Gliederung erzeugen | [#138](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/138) | Backlog |
 | **115** | Beleggebundene Sprechertexte generieren | [#139](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/139) | Backlog |

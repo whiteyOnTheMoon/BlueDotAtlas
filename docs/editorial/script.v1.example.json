@@ -1,0 +1,62 @@
+{
+  "schema": "script.v1",
+  "projectId": "00000000-0000-4000-8000-000000000112",
+  "title": "Synthetic example: a storm that intensified overnight",
+  "language": "en",
+  "basedOn": {
+    "snapshotVersion": 1,
+    "snapshotHash": "0000000000000000000000000000000000000000000000000000000000000112"
+  },
+  "templateVersion": "script-template-111-v1",
+  "wordsPerSecond": 2.1,
+  "sections": [
+    {
+      "id": "s-hook",
+      "key": "hook",
+      "title": "Overnight",
+      "thesis": "The storm changed faster than almost any before it.",
+      "status": "draft",
+      "segments": [
+        {
+          "id": "g-hook-1",
+          "text": "Within a single day, the storm's strongest winds rose by more than one hundred kilometres per hour.",
+          "sourceRefs": [{ "claimId": "claim-example-1", "kind": "fact" }],
+          "expectedDurationSeconds": 8.1,
+          "visualIntent": {
+            "kind": "footage",
+            "subject": "Satellite loop of the storm during rapid intensification",
+            "dataNeeds": [],
+            "sourceNeeds": ["claim-example-1"],
+            "tempo": "calm",
+            "variants": ["Still satellite image with wind-speed lower third"]
+          },
+          "animationIntent": { "kind": "push_in", "note": "Slow push towards the eye" }
+        }
+      ]
+    },
+    {
+      "id": "s-science",
+      "key": "science",
+      "title": "The engine",
+      "thesis": "Warm ocean water is the fuel.",
+      "status": "draft",
+      "segments": [
+        {
+          "id": "g-science-1",
+          "text": "Warm water evaporates, rises and releases its heat as it condenses into clouds.",
+          "sourceRefs": [{ "claimId": "claim-example-2", "kind": "fact" }],
+          "expectedDurationSeconds": 6.2,
+          "visualIntent": {
+            "kind": "diagram",
+            "subject": "Evaporation, rising air and condensation over the ocean",
+            "dataNeeds": [],
+            "sourceNeeds": ["claim-example-2"],
+            "tempo": "medium",
+            "variants": []
+          },
+          "animationIntent": { "kind": "diagram_build", "note": "" }
+        }
+      ]
+    }
+  ]
+}
