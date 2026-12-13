@@ -445,3 +445,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-104 | Tastaturbedienung, Layout und WCAG 2.1 A/AA werden bei jedem Web-PR automatisch geprüft (`ui-review-073-check.yml`, axe-core 4.10.3, Chrome, 1440/1024/768). Verstöße der Stufen serious/critical, Fokus-Halte ohne sichtbaren Fokus und horizontales Scrollen blockieren. Akzentfarbe als Text läuft über `--accent-text`: dunkel #37D6C4, hell die Markenfarbe cryosphere #087F74; auf getönten Flächen steht Text in Textfarbe. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m05 weiter“ | Ersetzt keine Prüfung mit einem echten Screenreader. Keine neuen Markenfarben, nur bestehende Tokens ([Review](../quality/ui-review.md)). |
+
+## Betreiberentscheidung DEC-105 – UI-Gate mit Demo-Projekt, echter Veröffentlichungsstatus im Admin (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-105 | Ein gespeichertes Demo-Projekt durchläuft in der CI Dashboard, Studio, Renderansicht, Veröffentlichung und Rückzug; der Fehlzugriff wird wiederholt geprüft (`check-ui-gate-074.mjs`). Die Admin-Renderansicht zeigt den echten Veröffentlichungsstatus nach derselben Regel wie die öffentliche Seite (`published` und `published_at <= now()`) statt eines festen „unpublished“. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m05 weiter“ | Freigaben und Veröffentlichung haben noch keine Admin-Oberfläche (M12); das Gate setzt sie über Datenbank und Dienst. Nur synthetische Medien, keine Kosten ([Gate](../quality/ui-gate.md)). |

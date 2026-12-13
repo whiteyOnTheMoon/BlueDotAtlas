@@ -20,8 +20,8 @@ export default async function ProjectVideo({ params }: { params: Promise<{ id: s
         <p className="eyebrow">Production workspace · Roadmap 047</p>
         <h1>Private video preview</h1>
         <p className="muted">
-          Rendered videos are stored privately and unpublished. Only signed-in administrators can
-          play or download them.
+          Rendered files are stored privately. Only signed-in administrators can play or download
+          them here; each video shows whether it is published.
         </p>
         <p>
           <Link href={'/admin/projects/' + encodeURIComponent(id)}>← Back to project</Link>

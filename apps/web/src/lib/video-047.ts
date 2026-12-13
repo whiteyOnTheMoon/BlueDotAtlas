@@ -27,6 +27,7 @@ type VideoRow = {
   sha256: string;
   rightsStatus: string;
   storageKey: string;
+  published: boolean;
   kind: string;
   profile: string;
 };
@@ -35,6 +36,8 @@ const VIDEO_SQL = `
   SELECT vd.id, vd.title, vd.status, vd.duration_ms AS "durationMs",
          vd.updated_at AS "renderedAt", a.checksum_sha256 AS "sha256",
          a.rights_status AS "rightsStatus", a.storage_key AS "storageKey",
+         (vd.status = 'published' AND vd.published_at IS NOT NULL AND vd.published_at <= now())
+           AS "published",
          r.manifest->>'kind' AS kind, r.manifest->>'profile' AS profile
   FROM videos vd
   JOIN artifacts a ON a.id = vd.final_artifact_id
@@ -87,7 +90,8 @@ export async function getProjectVideos(request: NextRequest, params: Promise<{ i
         kind: row.kind,
         profile: row.profile,
         status: row.status,
-        published: false,
+        // 074: the real publication state (public only once published and due).
+        published: row.published,
         rightsStatus: row.rightsStatus,
         durationMs: row.durationMs,
         sizeBytes,

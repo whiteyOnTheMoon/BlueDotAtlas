@@ -10,6 +10,7 @@ on:
       - 'scripts/check-render-046.py'
       - 'scripts/check-render-046-http.mjs'
       - 'scripts/check-video-066.mjs'
+      - 'scripts/check-ui-gate-074.mjs'
       - 'scripts/render-pilot-ffmpeg-046.mjs'
       - 'scripts/pilot-ffmpeg-046-plan.mjs'
       - 'compose.render-046.yml'
@@ -100,6 +101,16 @@ jobs:
           node scripts/check-render-046-http.mjs
       - name: 066 public video page and media routes (published only; Chrome desktop + iPhone playback, subtitles)
         run: node scripts/check-video-066.mjs
+      - name: 074 UI gate with demo project (dashboard, studio, render view, public release, wrong access)
+        run: node scripts/check-ui-gate-074.mjs
+      - name: 074 UI gate screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bda-074-ui-gate
+          path: .tmp-ui-gate-074-qa/
+          if-no-files-found: warn
+          retention-days: 14
       - name: 066 public video page screenshots
         if: always()
         uses: actions/upload-artifact@v4
