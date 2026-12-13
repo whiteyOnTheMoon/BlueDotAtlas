@@ -378,3 +378,15 @@ export async function getTopicCluster(
   );
   return result.rows[0] ? dto(result.rows[0]) : null;
 }
+
+/** Roadmap 094: a cluster by its stable key (`c-<uuid>`), as projects store it. */
+export async function getTopicClusterByKey(
+  { pool }: ReturnTypeOfOpenDatabase,
+  key: string,
+): Promise<TopicClusterDto | null> {
+  const result = await pool.query<ClusterRow>(
+    `${SELECT} WHERE c.cluster_key = $1 AND jsonb_array_length(COALESCE(m.members, '[]'::jsonb)) > 0`,
+    [key],
+  );
+  return result.rows[0] ? dto(result.rows[0]) : null;
+}

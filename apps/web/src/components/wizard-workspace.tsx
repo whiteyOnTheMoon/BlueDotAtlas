@@ -20,6 +20,7 @@ import {
   type StepVersion,
 } from '@bluedotatlas/core/autosave';
 import { BrandMark } from './brand-mark';
+import { DiscoverTopics } from './discover-topics';
 import { SourceRegister } from './source-register';
 import { UiState } from './ui-state';
 
@@ -775,6 +776,9 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                     registerFlush={registerFlush}
                   />
                   {current === 2 ? <SourceRegister /> : null}
+                  {current === 3 ? (
+                    <DiscoverTopics projectId={projectId} readonly={!!readonly} />
+                  ) : null}
                   <nav className="studio-pager" aria-label="Previous and next step">
                     {current > 1 ? (
                       <Link

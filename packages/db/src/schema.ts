@@ -77,10 +77,18 @@ export const videoProjects = pgTable(
     title: text('title').notNull(),
     status: projectStatusEnum('status').default('draft').notNull(),
     currentVersion: integer('current_version').default(1).notNull(),
+    // Roadmap 094: the topic chosen in studio step 3 (stable cluster key, label at selection).
+    topicKey: text('topic_key'),
+    topicLabel: text('topic_label'),
+    topicSelectedAt: timestamp('topic_selected_at', { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
     check('video_projects_title_not_blank', sql`length(btrim(${table.title})) > 0`),
+    check(
+      'video_projects_topic',
+      sql`(${table.topicKey} IS NULL AND ${table.topicLabel} IS NULL AND ${table.topicSelectedAt} IS NULL) OR (${table.topicKey} ~ '^c-[0-9a-f-]{36}$' AND ${table.topicLabel} IS NOT NULL AND length(${table.topicLabel}) <= 200 AND ${table.topicSelectedAt} IS NOT NULL)`,
+    ),
     check('video_projects_version_positive', sql`${table.currentVersion} > 0`),
     index('video_projects_status_idx').on(table.status),
   ],

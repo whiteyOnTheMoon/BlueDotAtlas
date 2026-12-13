@@ -50,6 +50,13 @@ export type { NewsItemDto } from './news-item-service.js';
 export { getTopicCluster, listTopicClusters } from './topic-cluster-service.js';
 export type { TopicClusterDto } from './topic-cluster-service.js';
 export {
+  getProjectTopic,
+  ProjectTopicLocked,
+  selectProjectTopic,
+  TopicNotFound,
+} from './project-topic-service.js';
+export type { ProjectTopicDto } from './project-topic-service.js';
+export {
   addEvidence,
   ClaimNotFound,
   ClaimReferenceError,

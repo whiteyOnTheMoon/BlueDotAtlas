@@ -96,3 +96,9 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 
 - `claim_evidence.reported_value` (API `reportedValue`) speichert die Zahl, die die Quelle selbst nennt, in der Einheit der Aussage.
 - Die Kennzeichnung bestätigt/eingeschränkt/unklar/blockiert wird beim Lesen berechnet (`@bluedotatlas/core/research-review`), nicht gespeichert. Details: [092](../product/research-review-092.md).
+
+### Topic des Projekts (094, Migration `0013_project_topic_094`)
+
+- `video_projects.topic_key`, `topic_label` und `topic_selected_at`: das in Studio-Schritt 3 gewählte Topic (stabiler Cluster-Schlüssel, Label zum Auswahlzeitpunkt).
+- Der CHECK `video_projects_topic` verlangt, dass alle drei Felder leer oder alle gesetzt sind.
+- Änderungen erzeugen die Audit-Ereignisse `project.topic_selected` bzw. `project.topic_cleared`. Details: [094](../product/discover-topics-094.md).
