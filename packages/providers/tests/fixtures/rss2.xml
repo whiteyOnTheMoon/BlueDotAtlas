@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Synthetic Ocean Desk</title>
+    <link>https://news.example.org/</link>
+    <description>Synthetic test feed for roadmap 077.</description>
+    <item>
+      <title>Marine heatwave &amp; coral bleaching</title>
+      <link>https://NEWS.example.org/articles/heatwave?utm_source=rss&amp;utm_medium=feed&amp;id=7#top</link>
+      <guid isPermaLink="false">ocean-desk-0007</guid>
+      <pubDate>Fri, 11 Dec 2026 09:30:00 EST</pubDate>
+      <description><![CDATA[<p>Sea surface temperatures <b>rose</b> by 1.2&nbsp;°C.</p><script>alert(1)</script>]]></description>
+      <dc:creator>Synthetic Reporter</dc:creator>
+    </item>
+    <item>
+      <title>Hurricane season summary</title>
+      <link>/articles/season-summary</link>
+      <guid>https://news.example.org/articles/season-summary</guid>
+      <pubDate>Thu, 10 Dec 2026 17:00:00 +0100</pubDate>
+      <content:encoded><![CDATA[<p>Eleven named storms.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Permalink-only item</title>
+      <guid>https://news.example.org/articles/permalink-only</guid>
+      <pubDate>10 Dec 2026 08:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Item without link</title>
+      <guid isPermaLink="false">no-link-1</guid>
+    </item>
+    <item>
+      <title>Marine heatwave &amp; coral bleaching</title>
+      <link>https://news.example.org/articles/heatwave?id=7</link>
+      <guid isPermaLink="false">ocean-desk-0007</guid>
+    </item>
+    <item>
+      <title>Date without zone</title>
+      <link>https://news.example.org/articles/nozone</link>
+      <pubDate>2026-12-09 12:00:00</pubDate>
+    </item>
+  </channel>
+</rss>

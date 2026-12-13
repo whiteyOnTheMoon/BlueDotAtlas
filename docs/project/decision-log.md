@@ -464,3 +464,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-107 | Studio-Schritt 2 zeigt das Quellenregister als Karten mit Test, Aktivieren/Deaktivieren, Bearbeiten und Hinzufügen. Das Register gilt für alle Projekte; nichts wird pro Video eingestellt. Neue Quellen starten inaktiv. Warnungen erscheinen in Klartext (inaktiv, API ohne Schlüssel-Referenz, http, nie abgerufen, überfällig, Live-Test noch nicht angebunden). API `/api/v1/sources` mit Sitzungs- und Same-Origin-Prüfung, Antworten ohne Schlüsselwert. „Test“ prüft nur die Konfiguration und ruft keinen Feed ab. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m06 weiter“ | Kein Abruf vor 077/081, kein Löschen in der Oberfläche, keine echten Quellen (078–080). Keine Kosten ([Doku](../product/sources-076.md)). |
 
+## Technische Entscheidung DEC-108 – RSS-Adapter mit Dedupe-Schlüssel und festen Fehlercodes (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-108 | RSS 2.0, RSS 1.0 und Atom werden in `@bluedotatlas/providers/rss` mit `fast-xml-parser` 5.12.1 gelesen. Normalisiert werden Canonical URL (ohne Tracking-Parameter), UTC-Datum (unbekannte Zeitzonen ergeben `null`), reiner Text und `dedupeKey` (SHA-256 über guid, sonst URL). Der Abruf folgt höchstens 5 Redirects und nie von https auf http. Grenzen: 15 s, 5 MB, nur Feed-Typen. ETag/Last-Modified werden genutzt. `<!ENTITY>` wird abgewiesen. Fehler tragen feste Codes ohne Adressen oder Inhalte. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m06 weiter“ | Noch kein Abruf aus der Oberfläche. Frei eingegebene Adressen erst nach dem SSRF-Schutz (081). Dauerhafte Dublettensperre mit 085, Retry/Back-off mit 083. Keine externen Anfragen in den Tests ([Doku](../product/rss-adapter-077.md)). |
+

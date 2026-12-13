@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://science.example.org/feeds/">
+  <title type="text">Synthetic Earth Science</title>
+  <link rel="self" href="https://science.example.org/feeds/atom.xml"/>
+  <link rel="alternate" type="text/html" href="https://science.example.org/"/>
+  <id>urn:uuid:00000000-0000-4000-8000-000000000077</id>
+  <updated>2026-12-12T08:00:00Z</updated>
+  <entry>
+    <title type="html">Glacier retreat &lt;em&gt;measured&lt;/em&gt;</title>
+    <link rel="alternate" type="text/html" href="../stories/glacier?fbclid=abc"/>
+    <link rel="enclosure" href="https://science.example.org/media/glacier.jpg"/>
+    <id>tag:science.example.org,2026:glacier</id>
+    <published>2026-12-12T07:15:00+01:00</published>
+    <updated>2026-12-12T09:00:00Z</updated>
+    <author><name>Synthetic Glaciologist</name></author>
+    <summary type="html">&lt;p&gt;Ice loss doubled.&lt;/p&gt;</summary>
+  </entry>
+  <entry>
+    <title>Aerosols and clouds</title>
+    <link href="https://science.example.org/stories/aerosols"/>
+    <id>tag:science.example.org,2026:aerosols</id>
+    <updated>2026-12-11T23:59:59-05:00</updated>
+    <content type="text">Plain content as summary fallback.</content>
+  </entry>
+</feed>
