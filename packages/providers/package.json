@@ -11,7 +11,8 @@
   "exports": {
     ".": "./dist/index.js",
     "./rss": "./dist/rss/index.js",
-    "./sources": "./dist/sources/index.js"
+    "./sources": "./dist/sources/index.js",
+    "./credentials": "./dist/credentials/index.js"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",

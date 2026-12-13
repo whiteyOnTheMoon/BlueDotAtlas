@@ -12,6 +12,7 @@ on:
       - 'scripts/check-noaa-079.mjs'
       - 'scripts/check-usgs-080.mjs'
       - 'scripts/check-sources-081.mjs'
+      - 'scripts/check-credentials-082.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -80,6 +81,10 @@ jobs:
         env:
           BDA_081_LIVE: '1'
         run: node scripts/check-sources-081.mjs
+      - name: 082 credential service (missing, invalid and NASA DEMO_KEY, no key value in JSON)
+        env:
+          BDA_082_LIVE: '1'
+        run: node scripts/check-credentials-082.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -102,6 +107,7 @@ jobs:
             .tmp-noaa-079-qa/
             .tmp-usgs-080-qa/
             .tmp-sources-081-qa/
+            .tmp-credentials-082-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

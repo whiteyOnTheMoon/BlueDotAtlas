@@ -12,6 +12,27 @@ import { UiState } from './ui-state';
 type Source = SourceDto & {
   warnings: SourceWarning[];
   builtIn: { adapter: string; name: string; topic: string } | null;
+  credential: {
+    provider: { adapter: string; name: string } | null;
+    configured: boolean;
+  } | null;
+};
+type CredentialTest = {
+  status: 'valid' | 'invalid' | 'missing' | 'rate_limited' | 'unreachable' | 'unexpected_response';
+  provider: string;
+  checkedAt: string;
+  durationMs: number;
+  httpStatus: number | null;
+  quota: { remaining: number; limit: number } | null;
+};
+const credentialText: Record<CredentialTest['status'], string> = {
+  valid: 'Key valid: the provider accepted it.',
+  invalid: 'Key invalid: the provider rejected it. Replace the value on the server.',
+  missing:
+    'Key missing: no value is set on the server for this reference. Nothing was sent to the provider.',
+  rate_limited: 'Key accepted but the request quota is used up. Try again later.',
+  unreachable: 'The provider could not be reached. The key was not judged.',
+  unexpected_response: 'The provider answered unexpectedly. The key was not judged.',
 };
 type BuiltInOffer = {
   adapter: string;
@@ -281,6 +302,7 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
   const [message, setMessage] = useState('');
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [live, setLive] = useState<LiveTest | null>(null);
+  const [credential, setCredential] = useState<CredentialTest | null>(null);
   const headingId = 'source-' + source.id + '-name';
 
   async function patch(change: Record<string, unknown>) {
@@ -305,13 +327,21 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
 
   async function liveTest() {
     setBusy(true);
-    setMessage('Fetching the feed…');
+    setMessage(source.kind === 'api' ? 'Testing the key with the provider…' : 'Fetching the feed…');
     setLive(null);
+    setCredential(null);
     const { status, body } = await sourceRequest('/api/v1/sources/' + source.id + '/test', {
       method: 'POST',
       body: '{}',
     });
     setBusy(false);
+    if (status === 200 && body && 'credential' in body) {
+      const test = body as unknown as { credential: CredentialTest; source: Source | null };
+      if (test.source) onChanged(test.source);
+      setCredential(test.credential);
+      setMessage('');
+      return;
+    }
     if (status === 200) {
       const test = body as unknown as LiveTest & { source: Source | null };
       if (test.source) onChanged(test.source);
@@ -332,7 +362,7 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
   }
 
   async function check() {
-    if (source.builtIn || source.kind === 'rss') return liveTest();
+    if (source.builtIn || source.kind === 'rss' || source.credential?.provider) return liveTest();
     setBusy(true);
     setMessage('');
     const { status, body } = await sourceRequest('/api/v1/sources/' + source.id);
@@ -376,6 +406,17 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
             'None'
           )}
         </dd>
+        {source.credential ? (
+          <>
+            <dt>Key on server</dt>
+            <dd data-credential-configured={source.credential.configured ? 'true' : 'false'}>
+              {source.credential.configured ? 'Set' : 'Not set'}
+              {source.credential.provider
+                ? ' · tested with ' + source.credential.provider.name
+                : ' · no vetted provider for this address (configuration check only)'}
+            </dd>
+          </>
+        ) : null}
         <dt>Usage terms</dt>
         <dd>{source.usageTerms}</dd>
       </dl>
@@ -395,6 +436,25 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
           {source.warnings.some((w) => w.level === 'warning')
             ? 'see the warnings above.'
             : 'no problems found.'}
+        </p>
+      ) : null}
+      {credential ? (
+        <p
+          className="source-checked source-credential"
+          role="status"
+          data-credential-status={credential.status}
+        >
+          <strong>Key test {formatTime(credential.checkedAt)}:</strong>{' '}
+          {credentialText[credential.status]}
+          {credential.httpStatus ? ' HTTP ' + credential.httpStatus + '.' : ''}
+          {credential.status !== 'missing' ? ' Took ' + credential.durationMs + ' ms.' : ''}
+          {credential.quota
+            ? ' Quota: ' +
+              credential.quota.remaining +
+              ' of ' +
+              credential.quota.limit +
+              ' requests left.'
+            : ''}
         </p>
       ) : null}
       {live ? (
