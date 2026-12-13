@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "roadmap": "052",
-  "note": "Media catalog of the private hurricane film for the 052 shot planner: metadata only (no media). Shot size and motifs per clip from the titles, rights manifests and owner-reviewed contact sheets; clip lengths come from SOURCE_SECONDS (063). The first motif is a clip's main motif. Place and year (054) from titles and rights manifests; `issues` are known quality problems; `excluded` keeps a clip out of the 052 planner.",
+  "note": "Media catalog of the private hurricane film for the 052 shot planner: metadata only (no media). Shot size and motifs per clip from the titles, rights manifests and owner-reviewed contact sheets; clip lengths come from SOURCE_SECONDS (063). The first motif is a clip's main motif. Place and year (054) from titles and rights manifests; `issues` are known quality problems; `excluded` keeps a clip out of the 052 planner. `visualType` (051): cinematic_footage = real camera or satellite imagery; scientific_animation = data-driven 3D/volume visualisation; animated_data = time series or anomaly animation; earth_map = geographic map where the place matters.",
   "motifKeywords": {
     "polo": [
       "Polo"
@@ -149,7 +149,8 @@
       "place": [
         "pacific"
       ],
-      "year": 2019
+      "year": 2019,
+      "visualType": "cinematic_footage"
     },
     {
       "id": "P60-VID-002",
@@ -163,7 +164,8 @@
         "atlantic"
       ],
       "year": 2024,
-      "excluded": "rights unreviewed in the pilot manifest"
+      "excluded": "rights unreviewed in the pilot manifest",
+      "visualType": "cinematic_footage"
     },
     {
       "id": "P60-VID-003",
@@ -178,7 +180,8 @@
         "gulf",
         "atlantic"
       ],
-      "year": 2024
+      "year": 2024,
+      "visualType": "cinematic_footage"
     },
     {
       "id": "P60-VID-005",
@@ -190,7 +193,8 @@
       "place": [
         "atlantic"
       ],
-      "year": 2021
+      "year": 2021,
+      "visualType": "cinematic_footage"
     },
     {
       "id": "P60-VID-ALT-004",
@@ -203,7 +207,8 @@
         "atlantic"
       ],
       "year": 2021,
-      "excluded": "rights blocked in the pilot manifest (Saildrone)"
+      "excluded": "rights blocked in the pilot manifest (Saildrone)",
+      "visualType": "cinematic_footage"
     },
     {
       "id": "V2-VID-SVS5683-ELNINO-SSTA",
@@ -216,7 +221,8 @@
       "place": [
         "pacific"
       ],
-      "year": 2026
+      "year": 2026,
+      "visualType": "earth_map"
     },
     {
       "id": "V2-VID-CIRA-POLO-RI",
@@ -230,7 +236,8 @@
       "place": [
         "pacific"
       ],
-      "year": 2026
+      "year": 2026,
+      "visualType": "cinematic_footage"
     },
     {
       "id": "V2-VID-SVS5681-POLO-GPM",
@@ -245,7 +252,8 @@
       "place": [
         "pacific"
       ],
-      "year": 2026
+      "year": 2026,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K1-SVS5131-IAN",
@@ -261,7 +269,8 @@
         "gulf",
         "atlantic"
       ],
-      "year": 2022
+      "year": 2022,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K2-SVS5401-MILTON",
@@ -275,7 +284,8 @@
       "place": [
         "gulf"
       ],
-      "year": 2024
+      "year": 2024,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K3-SVS4933-IDA",
@@ -290,7 +300,8 @@
       "place": [
         "gulf"
       ],
-      "year": 2021
+      "year": 2021,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K4-SVS5575-ERIN",
@@ -303,7 +314,8 @@
       "place": [
         "atlantic"
       ],
-      "year": 2025
+      "year": 2025,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K5-SVS5425-OCEANTEMP",
@@ -316,7 +328,8 @@
       "place": [
         "global",
         "atlantic"
-      ]
+      ],
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K6-SVS5538-SWOT",
@@ -330,7 +343,8 @@
       "place": [
         "global"
       ],
-      "year": 2023
+      "year": 2023,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K7-SVS5688-ELNINO",
@@ -343,7 +357,8 @@
       "place": [
         "pacific"
       ],
-      "year": 2026
+      "year": 2026,
+      "visualType": "animated_data"
     },
     {
       "id": "F063-K8-SVS4456-GLOBALHAWK",
@@ -356,7 +371,8 @@
       "place": [
         "atlantic"
       ],
-      "year": 2014
+      "year": 2014,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K9-SVS5181-OTIS",
@@ -370,7 +386,8 @@
       "place": [
         "pacific"
       ],
-      "year": 2023
+      "year": 2023,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K10-SVS5611-SEALEVEL",
@@ -383,7 +400,8 @@
       "place": [
         "global"
       ],
-      "year": 2025
+      "year": 2025,
+      "visualType": "earth_map"
     },
     {
       "id": "F063-K11-SVS5377-TRACKS",
@@ -394,7 +412,8 @@
       ],
       "place": [
         "global"
-      ]
+      ],
+      "visualType": "earth_map"
     },
     {
       "id": "F063-K12-SVS5600-SST23Y",
@@ -407,7 +426,8 @@
       "place": [
         "global"
       ],
-      "year": 2025
+      "year": 2025,
+      "visualType": "animated_data"
     },
     {
       "id": "F063-K13-SVS5129-CALVIN",
@@ -420,7 +440,8 @@
       "place": [
         "pacific"
       ],
-      "year": 2023
+      "year": 2023,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K14-SVS5146-IDALIA",
@@ -433,7 +454,8 @@
       "place": [
         "gulf"
       ],
-      "year": 2023
+      "year": 2023,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K15-SVS5390-HELENE-TROPICS",
@@ -447,7 +469,8 @@
       "place": [
         "gulf"
       ],
-      "year": 2024
+      "year": 2024,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K16-SVS5576-ERIN-TROPICS",
@@ -460,7 +483,8 @@
       "place": [
         "atlantic"
       ],
-      "year": 2025
+      "year": 2025,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K17-SVS5394-GULFDIVE",
@@ -475,7 +499,8 @@
       ],
       "issues": [
         "burned-in simulation statistics"
-      ]
+      ],
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K18-SVS5158-IDALIA-WINDS",
@@ -489,7 +514,8 @@
         "gulf",
         "atlantic"
       ],
-      "year": 2023
+      "year": 2023,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K19-SVS4674-JOHN",
@@ -503,7 +529,8 @@
       "place": [
         "pacific"
       ],
-      "year": 2018
+      "year": 2018,
+      "visualType": "scientific_animation"
     },
     {
       "id": "F063-K20-SVS5603-GISTEMP",
@@ -515,7 +542,8 @@
       "place": [
         "global"
       ],
-      "year": 2025
+      "year": 2025,
+      "visualType": "animated_data"
     }
   ],
   "placeKeywords": {
