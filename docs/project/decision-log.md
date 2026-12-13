@@ -348,3 +348,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-088 | Videos erhalten Beschreibung, Sprache und ein eigenes Poster. Die Veröffentlichungsregeln (Slug-Format, Slug und Datum nur bei `published`, Sprache, Länge) stehen als CHECK-Constraints in PostgreSQL. Ein Dienst führt Metadaten-Änderung, „bereit“, Veröffentlichen und Zurückziehen unter Zeilensperre mit Audit aus und veröffentlicht nur, wenn Hauptdatei und Poster rechtegeprüft sind. Kein Web-Zugang: Veröffentlichen bleibt bis M12 ein separat freizugebender manueller Schritt. | Zur Abnahme | Betreiber 13.12.2026: „ok, weiter mit 067“ | Der private Hurrikanfilm bleibt `unreviewed` und unveröffentlicht ([Doku](../product/video-publication-067.md)). |
+
+## Betreiberentscheidung DEC-089 – Scene-Director-QA-Linter (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-089 | Jede Szene wird vor Render oder Veröffentlichung mit `scripts/scene-lint-059.mjs` geprüft. Blocker (Vertrag, absurde Dauer, leere Szene/Shots, doppelte Asset-Abschnitte, Clip zu kurz oder letzte 3 s, fehlende Quelle/Credit, Zahl ohne Beleg, zwei Infoboxen gleichzeitig) stoppen; Stil- und Story-Regeln sind Warnungen fürs Review; ungeklärte Rechte blockieren nur `--purpose publication`. Die Story-Regeln werden am abgenommenen 063-Film kalibriert: Bei Footage zählt der gleiche Clip, nicht die gleiche Shot-Art; bewegte Footage bis 20 s; 0,5 s Toleranz; Schnitte an Satzpausen sind erlaubt. Die fehlenden Quellen der drei P60-Clips sind nachgetragen. | Zur Abnahme | Betreiber 13.12.2026: „ja, mergen, dann weiter mit meilenstein 04“ (Reihenfolge 059 → 052 → 054 → 051 → 062 → 060) | Der Linter prüft nur das Szenendokument, nicht die Bilder. Die Bildkontrolle bleibt beim Review ([Doku](../video/scene-lint-059.md)). |

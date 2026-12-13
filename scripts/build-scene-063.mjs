@@ -47,6 +47,12 @@ const V2_SOURCES = [['5600', '23 Years of Sea Surface Temperature'], ['5129', 'H
   ['5390', 'TROPICS tracks Hurricane Helene'], ['5576', 'TROPICS eyes Hurricane Erin'], ['5394', 'Gulf of Mexico and the Gulf Stream'],
   ['5158', 'Idalia and Franklin wind flows'], ['4674', 'Tropical Storm John'], ['5603', 'Global Temperature Anomalies 1880-2025']]
   .map(([n, t]) => ({ id: `nasa-svs-${n}`, kind: 'dataset', publisher: "NASA's Scientific Visualization Studio", title: t, url: `https://svs.gsfc.nasa.gov/${n}/`, checkedAt: '2026-12-05' }));
+/** 059: the three pilot clips had credits but no source reference; added for the V2 variants (V1 stays byte-identical). */
+const P60_SOURCES = Object.freeze({
+  'P60-VID-001': { id: 'nasa-jsc-oma-iss058', kind: 'web', publisher: 'NASA JSC Crew Earth Observations', title: 'Hurricane Oma, ISS Expedition 58 time-lapse', url: 'https://eol.jsc.nasa.gov/Videos/CrewEarthObservationsVideos/Special.htm', checkedAt: '2026-12-13' },
+  'P60-VID-003': { id: 'noaa-omao-helene-eye', kind: 'web', publisher: 'NOAA Office of Marine and Aviation Operations', title: 'Eye of Hurricane Helene seen from NOAA WP-3D Orion Hurricane Hunter', url: 'https://www.omao.noaa.gov/aircraft-operations/news-media/video/view-eye-helene-seen-noaa-wp-3d-orion-hurricane-hunter-credit-nick-underwood-noaa', checkedAt: '2026-12-13' },
+  'P60-VID-005': { id: 'noaa-oer-waves', kind: 'web', publisher: 'NOAA Ocean Exploration', title: 'Wind-driven North Atlantic swells (Ocean fact: waves)', url: 'https://oceanexplorer.noaa.gov/ocean-fact/waves/', checkedAt: '2026-12-13' },
+});
 const EXTRA_DATA = [
   { id: 'ace-2018', sourceId: 'noaa-2026-wrapup', description: 'Previous record: 2018 (central + eastern Pacific, accumulated cyclone energy)', value: 318, unit: 'ACE' },
   { id: 'gfdl-rain-14', sourceId: 'gfdl-warming', description: 'Rainfall near the storm, 2 °C warming (model mean, range +6 to +22 %)', value: 14, unit: '%' },
@@ -175,9 +181,13 @@ export function buildScene063(plan, timing) {
     shots: [{ id: 'S999', kind: 'brand_outro', duration: { frames: timing.durationFrames - timing.outroStartFrame }, assetIds: ['brand-outro'], transitionIn: { type: 'crossfade', frames: 9 } }],
   });
 
+  const rework = plan.variant === 'v2' || plan.variant === 'v2g';
   const v2Assets = new Map(v2.assets.map((a) => [a.id, a]));
   const assets = [...used].sort().map((id) => {
-    if (v2Assets.has(id)) return v2Assets.get(id);
+    if (v2Assets.has(id)) {
+      const asset = v2Assets.get(id);
+      return rework && P60_SOURCES[id] && !asset.sourceIds?.length ? { ...asset, sourceIds: [P60_SOURCES[id].id] } : asset;
+    }
     const r = rights.assets.find((a) => a.asset_id === id);
     assert.ok(r, 'unknown asset ' + id);
     const n = id.split('-')[2].replace('SVS', '');
@@ -186,7 +196,6 @@ export function buildScene063(plan, timing) {
       ...(r.pin_policy ? {} : { sha256: r.technical.sha256 }), credit: r.credits.slice(0, 200), sourceIds: [`nasa-svs-${n}`],
     };
   });
-  const rework = plan.variant === 'v2' || plan.variant === 'v2g';
   const titles = {
     v2: 'Hurricanes: Powered by the Ocean (reworked film V2, private test)',
     v2g: 'Hurricanes: Powered by the Ocean (film V2, Gemini voice, private test)',
@@ -195,7 +204,7 @@ export function buildScene063(plan, timing) {
     schemaVersion: 1, id: rework ? `hurricanes-9min-${plan.variant}` : 'hurricanes-9min-v1',
     title: titles[plan.variant] ?? 'Hurricanes: Powered by the Ocean (9-minute film, private test)',
     language: 'en', fps: 30, width: 1920, height: 1080, durationFrames: timing.durationFrames,
-    sources: [...v2.sources, ...EXTRA_SOURCES, ...(rework ? V2_SOURCES : [])], assets, dataRefs: [...v2.dataRefs, ...EXTRA_DATA], scenes,
+    sources: [...v2.sources, ...EXTRA_SOURCES, ...(rework ? [...V2_SOURCES, ...Object.values(P60_SOURCES).filter((x) => assets.some((a) => a.sourceIds?.includes(x.id)))] : [])], assets, dataRefs: [...v2.dataRefs, ...EXTRA_DATA], scenes,
     publicationAuthorized: false,
   };
 }
