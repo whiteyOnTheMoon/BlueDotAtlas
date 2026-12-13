@@ -42,6 +42,23 @@ type Finding = {
   message: string;
   open: boolean;
 };
+type Approval = {
+  latest: { version: number };
+  approval: {
+    approved: boolean;
+    staleSince: number | null;
+    record: { scriptVersion: number; decision: string; approver: string; createdAt: string } | null;
+  };
+  blockers: string[] | null;
+  dependencies: {
+    kind: string;
+    refId: string;
+    scriptVersion: number;
+    sectionIds: string[];
+    status: 'current' | 'recheck';
+    reasons: string[];
+  }[];
+};
 type Duration = { totalSeconds: number; format: string; warnings: string[] };
 
 const statusLabel: Record<Section['status'], string> = {
@@ -79,6 +96,7 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [viewing, setViewing] = useState<Version | null>(null);
+  const [approval, setApproval] = useState<Approval | null>(null);
 
   const load = useCallback(async () => {
     setFailed(null);
@@ -92,7 +110,12 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
     setVersions(body.versions);
     setDrafts({});
     if (body.latest) {
-      const [check, time] = await Promise.all([api(base + '/fact-check'), api(base + '/duration')]);
+      const [check, time, appr] = await Promise.all([
+        api(base + '/fact-check'),
+        api(base + '/duration'),
+        api(base + '/approval'),
+      ]);
+      setApproval(appr.status === 200 ? (appr.body as Approval) : null);
       setFindings(check.status === 200 ? (check.body as { findings: Finding[] }).findings : []);
       setDuration(time.status === 200 ? (time.body as Duration) : null);
     }
@@ -107,7 +130,12 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
     if (!latest) return;
     setBusy(true);
     setNotice('');
-    const res = await post(path, { parentVersion: latest.version, ...(body as object) });
+    const res = await post(
+      path,
+      path.endsWith('/approval')
+        ? { scriptVersion: latest.version, ...(body as object) }
+        : { parentVersion: latest.version, ...(body as object) },
+    );
     setBusy(false);
     if (res.status === 200 || res.status === 201) {
       setNotice(label);
@@ -330,6 +358,95 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
           );
         })}
       </ol>
+
+      {approval ? (
+        <section
+          className="script-approval"
+          aria-labelledby="script-approval-title"
+          data-script-approved={approval.approval.approved ? 'true' : 'false'}
+        >
+          <h4 id="script-approval-title">Script approval</h4>
+          <p>
+            {approval.approval.approved && approval.approval.record
+              ? `Version ${approval.approval.record.scriptVersion} is approved (${new Date(
+                  approval.approval.record.createdAt,
+                ).toLocaleString('en-GB', {
+                  timeZone: 'UTC',
+                })} UTC). Voice, media and render may use it.`
+              : approval.approval.staleSince
+                ? `The approval of version ${approval.approval.staleSince} no longer applies: the script changed. Approve version ${latest.version} again.`
+                : `Version ${latest.version} is not approved. Voice, media and render wait for this approval.`}
+          </p>
+          {approval.blockers?.length && !approval.approval.approved ? (
+            <ul id="script-approval-blockers">
+              {approval.blockers.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          ) : null}
+          {readonly ? null : (
+            <div className="script-actions">
+              {approval.approval.approved ? (
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    const note = window.prompt(
+                      'Why is the approval revoked? (at least 5 characters)',
+                    );
+                    if (!note) return;
+                    void act('Approval revoked.', base + '/approval', {
+                      decision: 'revoked',
+                      note,
+                    });
+                  }}
+                >
+                  Revoke approval
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="button button-primary"
+                  disabled={busy || !!approval.blockers?.length}
+                  aria-describedby={
+                    approval.blockers?.length ? 'script-approval-blockers' : undefined
+                  }
+                  onClick={() =>
+                    void act(`Script version ${latest.version} approved.`, base + '/approval', {
+                      decision: 'approved',
+                    })
+                  }
+                >
+                  Approve script version {latest.version}
+                </button>
+              )}
+            </div>
+          )}
+          {approval.dependencies.length ? (
+            <>
+              <h5>Work based on the script</h5>
+              <ul className="script-dependencies">
+                {approval.dependencies.map((d) => (
+                  <li
+                    key={d.kind + d.refId + d.scriptVersion}
+                    data-dependency={d.refId}
+                    data-status={d.status}
+                  >
+                    <strong>
+                      {d.kind} {d.refId}
+                    </strong>{' '}
+                    (from version {d.scriptVersion}
+                    {d.sectionIds.length ? ', ' + d.sectionIds.join(', ') : ''}):{' '}
+                    {d.status === 'current' ? 'Current' : 'Recheck'}
+                    {d.reasons.length ? ' – ' + d.reasons.join('; ') : ''}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="script-history">
         <label htmlFor="script-version-view">Earlier versions</label>

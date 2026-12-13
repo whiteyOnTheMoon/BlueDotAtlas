@@ -1,5 +1,10 @@
 import type { NextRequest, NextResponse } from 'next/server';
 import {
+  recordScriptApproval,
+  recordScriptDependency,
+  ScriptApprovalInvalid,
+  ScriptApprovalNotReady,
+  scriptApprovalState,
   FactReviewInvalid,
   getOutline,
   getScriptVersion,
@@ -33,6 +38,7 @@ import {
   type ScriptEditOp,
 } from '@bluedotatlas/core/script-editor';
 import { ScriptEditError } from '@bluedotatlas/core/script-model';
+import { scriptApprovalBlockers, scriptDependencyKinds } from '@bluedotatlas/core/script-approval';
 import { applyVisualIntents, visualIntentsReport } from '@bluedotatlas/core/visual-intents';
 import {
   definePrompt,
@@ -99,6 +105,14 @@ function failure(error: unknown) {
         : 502;
     return problem(status, 'llm_' + error.code, error.message);
   }
+  if (error instanceof ScriptApprovalInvalid)
+    return problem(400, 'invalid_input', error.message, 'body');
+  if (error instanceof ScriptApprovalNotReady)
+    return problem(
+      409,
+      'not_ready',
+      error.message + (error.blockers.length ? ': ' + error.blockers.join('; ') : ''),
+    );
   if (error instanceof ScriptApprovalViolation)
     return problem(409, 'approved_section_protected', error.message, 'sections');
   if (error instanceof ScriptEditError)
@@ -645,6 +659,126 @@ export async function regenerateSectionRoute(
       return result({ ...saved, generationId, check }, 201);
     }),
   );
+}
+
+/** Roadmap 120: why the latest version cannot be approved (scenes 119, fact check 118). */
+async function approvalBlockersFor(connection: Connection, projectId: string) {
+  const checked = await factCheckFor(connection, projectId);
+  if (!checked) return null;
+  return scriptApprovalBlockers(checked.latest.document, checked.report.summary.openIssues);
+}
+
+export async function readScriptApprovalRoute(
+  request: NextRequest,
+  params: Promise<{ id: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  if (request.nextUrl.searchParams.size)
+    return problem(400, 'invalid_input', 'Query parameters are not allowed', 'query');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const state = await scriptApprovalState(connection, parsed.id);
+      if (!state.latest) return problem(409, 'no_script', 'The project has no script yet');
+      return result({ ...state, blockers: await approvalBlockersFor(connection, parsed.id) });
+    }),
+  );
+}
+
+/**
+ * Roadmap 120: approve or revoke the editorial approval of the latest script version.
+ * Approval needs every scene approved and no open fact-check issue; it holds only for this
+ * exact version and content hash.
+ */
+export async function recordScriptApprovalRoute(
+  request: NextRequest,
+  params: Promise<{ id: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json))
+    return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
+  const extra = Object.keys(json).filter((k) => !['scriptVersion', 'decision', 'note'].includes(k));
+  if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  if (!(Number.isInteger(json.scriptVersion) && (json.scriptVersion as number) > 0))
+    return problem(400, 'invalid_input', 'scriptVersion must be a version', 'scriptVersion');
+  if (json.decision !== 'approved' && json.decision !== 'revoked')
+    return problem(400, 'invalid_input', 'decision must be approved or revoked', 'decision');
+  if (json.note !== undefined && (typeof json.note !== 'string' || json.note.length > 1000))
+    return problem(400, 'invalid_input', 'note must be text up to 1000 characters', 'note');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const blockers = await approvalBlockersFor(connection, parsed.id);
+      if (!blockers) return problem(409, 'no_script', 'The project has no script yet');
+      const state = await recordScriptApproval(connection, parsed.id, {
+        scriptVersion: json.scriptVersion as number,
+        decision: json.decision as 'approved' | 'revoked',
+        blockers,
+        ...(typeof json.note === 'string' ? { note: json.note } : {}),
+      });
+      return result({ ...state, blockers: await approvalBlockersFor(connection, parsed.id) }, 201);
+    }),
+  );
+}
+
+/**
+ * Roadmap 120: voice (M10), media and render work registers the script fingerprint it was
+ * made from; only an approved version can be the basis.
+ */
+export async function recordScriptDependencyRoute(
+  request: NextRequest,
+  params: Promise<{ id: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json))
+    return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
+  const extra = Object.keys(json).filter(
+    (k) => !['kind', 'refId', 'scriptVersion', 'sectionIds'].includes(k),
+  );
+  if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  if (!scriptDependencyKinds.includes(json.kind as (typeof scriptDependencyKinds)[number]))
+    return problem(400, 'invalid_input', 'kind must be voice, media or render', 'kind');
+  if (typeof json.refId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(json.refId))
+    return problem(400, 'invalid_input', 'refId is not valid', 'refId');
+  if (!(Number.isInteger(json.scriptVersion) && (json.scriptVersion as number) > 0))
+    return problem(400, 'invalid_input', 'scriptVersion must be a version', 'scriptVersion');
+  if (
+    json.sectionIds !== undefined &&
+    !(
+      Array.isArray(json.sectionIds) &&
+      json.sectionIds.length <= 20 &&
+      json.sectionIds.every((x) => typeof x === 'string' && SECTION_ID.test(x))
+    )
+  )
+    return problem(400, 'invalid_input', 'sectionIds must be section ids', 'sectionIds');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const state = await recordScriptDependency(connection, parsed.id, {
+        kind: json.kind as (typeof scriptDependencyKinds)[number],
+        refId: json.refId as string,
+        scriptVersion: json.scriptVersion as number,
+        ...(Array.isArray(json.sectionIds) ? { sectionIds: json.sectionIds as string[] } : {}),
+      });
+      return result(state, 201);
+    }),
+  );
+}
+
+export function rejectScriptApprovalMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD, POST');
 }
 
 export function rejectScriptEditMethod(request: NextRequest) {
