@@ -144,6 +144,12 @@ export const videos = pgTable(
     projectVersionId: uuid('project_version_id').notNull(),
     title: text('title').notNull(),
     slug: text('slug'),
+    // 067: publication metadata (description, BCP-47 language, explicit poster).
+    description: text('description'),
+    language: text('language').default('en').notNull(),
+    thumbnailArtifactId: uuid('thumbnail_artifact_id').references(() => artifacts.id, {
+      onDelete: 'restrict',
+    }),
     status: videoStatusEnum('status').default('draft').notNull(),
     durationMs: integer('duration_ms'),
     finalArtifactId: uuid('final_artifact_id').references(() => artifacts.id, {
@@ -163,6 +169,24 @@ export const videos = pgTable(
     check(
       'videos_published_require_artifact',
       sql`${table.status} <> 'published' OR (${table.finalArtifactId} IS NOT NULL AND ${table.publishedAt} IS NOT NULL)`,
+    ),
+    // 067: only publishable records can be published; a withdrawn video loses its date.
+    check(
+      'videos_published_require_slug',
+      sql`${table.status} <> 'published' OR ${table.slug} IS NOT NULL`,
+    ),
+    check(
+      'videos_published_at_only_when_published',
+      sql`${table.status} = 'published' OR ${table.publishedAt} IS NULL`,
+    ),
+    check(
+      'videos_slug_format',
+      sql`${table.slug} IS NULL OR (length(${table.slug}) <= 120 AND ${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$')`,
+    ),
+    check('videos_language_format', sql`${table.language} ~ '^[a-z]{2,3}(-[A-Z]{2})?$'`),
+    check(
+      'videos_description_length',
+      sql`${table.description} IS NULL OR length(${table.description}) <= 2000`,
     ),
     uniqueIndex('videos_slug_unique').on(table.slug),
     index('videos_project_status_idx').on(table.projectId, table.status),

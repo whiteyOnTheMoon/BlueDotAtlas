@@ -377,6 +377,13 @@ h3 {
   font-size: clamp(1.75rem, 3.4vw, 3rem);
   margin: 24px 0 6px;
 }
+.video-description {
+  max-width: 72ch;
+  margin: 14px 0 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  white-space: pre-line;
+}
 .video-card-art img {
   position: absolute;
   inset: 0;

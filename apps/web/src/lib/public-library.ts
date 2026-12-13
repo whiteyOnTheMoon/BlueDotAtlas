@@ -37,3 +37,12 @@ export function formatPublished(date: Date) {
     timeZone: 'UTC',
   }).format(date);
 }
+
+/** 067: English name of a BCP-47 language tag for the subtitle menu ("de" → "German"). */
+export function languageLabel(tag: string) {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(tag) ?? tag;
+  } catch {
+    return tag;
+  }
+}
