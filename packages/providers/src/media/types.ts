@@ -47,6 +47,12 @@ export type ProviderLicenseInfo = {
   notes: string[];
   /** Page where the reviewer reads the item's own terms. */
   evidenceUrl: string | null;
+  /**
+   * Signs of third-party material (another rights holder than the provider). Flagged items
+   * get license kind `unknown`, so they cannot be cleared until the holder's terms are
+   * documented (099, DEC-130).
+   */
+  thirdParty?: { flagged: boolean; holders: string[]; signals: string[] };
 };
 
 export type MediaCandidate = {

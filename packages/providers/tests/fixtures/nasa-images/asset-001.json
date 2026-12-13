@@ -1,0 +1,14 @@
+{
+  "collection": {
+    "version": "1.0",
+    "href": "https://images-api.nasa.gov/asset/SYN099-001",
+    "items": [
+      { "href": "http://images-assets.nasa.gov/image/SYN099-001/SYN099-001~thumb.jpg" },
+      { "href": "http://images-assets.nasa.gov/image/SYN099-001/SYN099-001~orig.tif" },
+      { "href": "http://images-assets.nasa.gov/image/SYN099-001/SYN099-001~large.jpg" },
+      { "href": "http://images-assets.nasa.gov/image/SYN099-001/SYN099-001~medium.jpg" },
+      { "href": "http://images-assets.nasa.gov/image/SYN099-001/metadata.json" },
+      { "href": "https://evil.example/SYN099-001~orig.jpg" }
+    ]
+  }
+}

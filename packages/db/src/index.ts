@@ -137,6 +137,7 @@ export type { ClaimDto, ClaimQuery, EvidenceDto } from './claim-service.js';
 export {
   assetRightsGate,
   createMediaAsset,
+  findLibraryAssets,
   getAssetLicenses,
   getMediaAsset,
   listMediaAssets,

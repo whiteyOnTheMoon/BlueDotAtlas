@@ -1,0 +1,12 @@
+{
+  "collection": {
+    "items": [
+      { "href": "https://images-assets.nasa.gov/video/SYN099-002/SYN099-002~orig.mp4" },
+      { "href": "https://images-assets.nasa.gov/video/SYN099-002/SYN099-002~large.mp4" },
+      { "href": "https://images-assets.nasa.gov/video/SYN099-002/SYN099-002~preview.mp4" },
+      { "href": "https://images-assets.nasa.gov/video/SYN099-002/SYN099-002~thumb.jpg" },
+      { "href": "https://images-assets.nasa.gov/video/SYN099-002/SYN099-002.srt" },
+      { "href": "https://images-assets.nasa.gov/video/SYN099-002/metadata.json" }
+    ]
+  }
+}
