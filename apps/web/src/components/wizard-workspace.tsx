@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { stepNumberFromSlug, wizardStepSlugs } from '@bluedotatlas/core/status';
+import { stepNumberFromSlug, wizardStepSlugs, wizardSteps } from '@bluedotatlas/core/status';
+import { uiStateKindForStatus } from '@bluedotatlas/core/ui-states';
 import {
   renderBlockers,
   stepGateSummary,
@@ -19,6 +20,7 @@ import {
   type StepVersion,
 } from '@bluedotatlas/core/autosave';
 import { BrandMark } from './brand-mark';
+import { UiState } from './ui-state';
 
 type Step = {
   number: number;
@@ -335,44 +337,31 @@ function StepEditor({
                   ? 'Unsaved changes — autosave starts shortly.'
                   : 'Saved to database · revision ' + revision + ' · ' + timeLabel(lastSaved)}
       </div>
-      {error ? (
-        <div className="auth-error" role="alert">
-          <p>{error.message}</p>
-          {conflict ? (
-            <p>
-              Copy your local notes first if needed. Reloading will replace them with the stored
-              version.
-            </p>
-          ) : null}
-          {error.status === 401 ? <Link href="/admin/login">Sign in</Link> : null}
-          {!conflict && error.status !== 401 ? (
-            <button
-              className="button button-secondary"
-              type="button"
-              onClick={() => setError(null)}
-            >
-              Retry autosave
-            </button>
-          ) : null}
-        </div>
-      ) : null}
       {error || conflict ? (
-        <button
-          className="button button-secondary"
-          type="button"
-          onClick={() => {
-            if (
-              dirty &&
-              !window.confirm(
-                'Discard your unsaved local notes and reload the latest saved version?',
-              )
-            )
-              return;
-            void onReload();
+        // Roadmap 072: actionable state; the step list and pager stay usable.
+        <UiState
+          id="editor-state"
+          kind={conflict ? 'edit_conflict' : uiStateKindForStatus(error?.status ?? 503)}
+          detail={error?.message}
+          actions={{
+            sign_in: { href: '/admin/login' },
+            retry: conflict
+              ? undefined
+              : { onClick: () => setError(null), label: 'Retry autosave' },
+            reload_saved: {
+              onClick: () => {
+                if (
+                  dirty &&
+                  !window.confirm(
+                    'Discard your unsaved local notes and reload the latest saved version?',
+                  )
+                )
+                  return;
+                void onReload();
+              },
+            },
           }}
-        >
-          Discard and reload stored version
-        </button>
+        />
       ) : null}
       <div className="wizard-editor-actions">
         <button
@@ -537,7 +526,7 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
   const current = stepFromUrl ?? 1;
   const [wizard, setWizard] = useState<Wizard | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<WizardError | null>(null);
   const [editorKey, setEditorKey] = useState(0);
   const [status, setStatus] = useState<SaveState>('saved');
   const [leaving, setLeaving] = useState(false);
@@ -557,7 +546,11 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted)
-          setError(reason instanceof Error ? reason.message : 'Wizard unavailable.');
+          setError(
+            reason instanceof WizardError
+              ? reason
+              : new WizardError('The wizard service is temporarily unavailable.', 503),
+          );
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -612,13 +605,20 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
 
   async function reloadStep() {
     try {
-      setError('');
+      setError(null);
+      setLoading(true);
       const refreshed = (await fetchWizard('/api/v1/projects/' + projectId + '/wizard')) as Wizard;
       setWizard(refreshed);
       setEditorKey((value) => value + 1);
       setStatus('saved');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to reload wizard.');
+      setError(
+        reason instanceof WizardError
+          ? reason
+          : new WizardError('The wizard service is temporarily unavailable.', 503),
+      );
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -659,9 +659,43 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
         </div>
         {loading ? <p role="status">Loading saved wizard…</p> : null}
         {error ? (
-          <p className="auth-error" role="alert">
-            {error}
-          </p>
+          <UiState
+            id="studio-load-state"
+            kind={uiStateKindForStatus(error.status)}
+            headingLevel={2}
+            detail={error.message}
+            actions={{
+              sign_in: { href: '/admin/login' },
+              retry: { onClick: () => void reloadStep(), disabled: loading },
+              go_dashboard: { href: '/admin' },
+              go_projects: { href: '/admin/projects' },
+            }}
+          />
+        ) : null}
+        {error && !wizard ? (
+          // The studio stays navigable even when its data cannot be loaded.
+          <nav aria-label="Studio steps" className="wizard-steps studio-fallback-steps">
+            <ol className="studio-step-list">
+              {wizardSteps.map((label, index) => (
+                <li key={label}>
+                  <Link
+                    href={studioStepHref(projectId, index + 1)}
+                    className={'wizard-step-button' + (index + 1 === current ? ' selected' : '')}
+                    aria-current={index + 1 === current ? 'step' : undefined}
+                    scroll={false}
+                  >
+                    <span className="wizard-step-numeral">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span>
+                      <strong>{label}</strong>
+                      <small>Not loaded</small>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </nav>
         ) : null}
         {!loading && wizard ? (
           <>

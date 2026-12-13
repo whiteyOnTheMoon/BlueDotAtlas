@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { UiState } from './ui-state';
 import { BrandMark } from './brand-mark';
 import { RenderQueuePanel } from './render-queue-panel';
 
@@ -350,10 +351,26 @@ export function ProjectWorkspace({
               </div>
               {loading ? <p role="status">Loading projects…</p> : null}
               {!loading && items.length === 0 && !error ? (
-                <div className="empty-state">
-                  <h3>No projects found</h3>
-                  <p>Start a new video draft or choose another status.</p>
-                </div>
+                <UiState
+                  kind={filter ? 'no_results' : 'empty'}
+                  override={
+                    filter
+                      ? { title: 'No projects found', body: 'No project has the chosen status.' }
+                      : { title: 'No projects found', body: 'Start a new video draft above.' }
+                  }
+                  actions={
+                    filter
+                      ? {
+                          clear_filters: {
+                            onClick: () => {
+                              setFilter('');
+                              setOffset(0);
+                            },
+                          },
+                        }
+                      : {}
+                  }
+                />
               ) : null}
               {!loading && items.length > 0 ? (
                 <ul className="project-list">

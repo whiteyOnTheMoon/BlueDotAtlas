@@ -433,3 +433,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-102 | Das Studio zeigt den Speicherstatus (saved, saving, unsaved, error, conflict, readonly) und „Last saved“. Vor jeder Navigation im Studio wird zuerst gespeichert; eine Rückfrage gibt es nur, wenn das Speichern scheitert. Beim Schließen sichert ein keepalive-Request die Notizen, die 409-Prüfung gilt weiter. Bestätigungen werden versioniert: Einreichen automatisch, „Save as version“ von Hand, „regenerated“ für spätere KI-Fassungen reserviert. Es bleiben höchstens 20 Versionen pro Schritt in der bestehenden JSONB, „Restore“ legt eine neue Revision an. Gesperrte Buttons haben gestrichelten Rahmen, transparenten Hintergrund und graue Schrift; „Start render“ trägt zusätzlich ein Schloss. | Zur Abnahme | Betreiber 13.12.2026: „ja weiter mit 071 und korrigiere den button“ | Keine Migration. Eine Version ist keine Freigabe. Das Audit-Log enthält keine Texte ([Doku](../product/studio-autosave-071.md)). |
+
+## Betreiberentscheidung DEC-103 – Ein Vokabular für Fehler- und Leerzustände (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-103 | Fehler- und Leerzustände kommen aus einer Quelle: Texte und Regeln in `core/ui-states.ts`, Darstellung in `<UiState>`. Jeder Zustand nennt, was passiert ist, ob die Arbeit sicher ist, und eine nächste Aktion. Angezeigt werden nur Aktionen, die der Bildschirm wirklich anbietet. Fehler sind `alert`, Leerzustände `status`; Rand und Symbol unterscheiden sie, nicht nur die Farbe. Scheitert das Laden, bleibt die Schrittnavigation sichtbar. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m05 weiter“ | Nur Darstellung und Navigation, keine neue API. Die Zustände für Quellen, Medien und Anbieter werden mit M06 bzw. der Medienbibliothek angebunden ([Doku](../product/ui-states-072.md)). |
