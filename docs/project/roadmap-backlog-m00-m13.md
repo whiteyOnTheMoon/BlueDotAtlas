@@ -207,7 +207,7 @@
 
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
-| **122** | TTS-Provider und Stimmrechtsregeln definieren | [#146](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/146) | Backlog |
+| **122** | TTS-Provider und Stimmrechtsregeln definieren | [#146](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/146) | **Zur Abnahme (13.12.2026, DEC-142):** TTS-Vergleich (Natürlichkeit, Sprachen, Kosten, Ausgabe, Tempo, Aussprache, Zeitmarken, kommerzielle Nutzung); Gemini 2.5 Flash TTS gewählt (Kore abgenommen, bezahlt freigegeben), Kokoro als Offline-Ersatz; austauschbare Schnittstelle `@bluedotatlas/providers/tts` mit Stimmkatalog samt Rechten ([Evaluation](../providers/tts-evaluation.md)) |
 | **123** | Stimmenkatalog und Presets erstellen | [#147](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/147) | Backlog |
 | **124** | Voice-Preview mit eigenem Skript bauen | [#148](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/148) | Backlog |
 | **125** | Ausspracheglossar für Wissenschaftsbegriffe anlegen | [#149](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/149) | Backlog |
