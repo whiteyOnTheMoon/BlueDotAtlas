@@ -114,7 +114,7 @@
 
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
-| **064** | Routen- und Zugriffstrennung prüfen | [#88](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/88) | **In Arbeit (DEC-082):** Zugriffsvertrag, statischer Routen-Test in `pnpm test` und Laufzeit-Test gegen den Produktions-Build (243 Prüfungen); Streaming-Leck der Admin-Oberfläche behoben, Proxy prüft die DB-Sitzung; Web-Container mit Server-UID ([Nachweis](../security/route-access-064.md)) |
+| **064** | Routen- und Zugriffstrennung prüfen | [#88](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/88) | **Abgeschlossen (13.12.2026, DEC-085):** Zugriffsvertrag, statischer Routen-Test in `pnpm test` und Laufzeit-Test gegen den Produktions-Build (243 Prüfungen); Proxy prüft die DB-Sitzung; Web-Container mit Server-UID (DEC-082); Langfilme bis 1,5 GiB (DEC-083); Player-Link für importierte Filme (DEC-084). Auf dem VPS eingerichtet, v2g-Film bitgleich importiert und vom Betreiber im Admin-Player abgenommen („klappt alles“) ([Nachweis](../security/route-access-064.md)) |
 | **065** | Minimalistische öffentliche Startseite gestalten | [#89](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/89) | Backlog |
 | **066** | Video-Detailseite und Player bauen | [#90](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/90) | Backlog |
 | **067** | Videometadaten und Sichtbarkeit modellieren | [#91](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/91) | Backlog |
