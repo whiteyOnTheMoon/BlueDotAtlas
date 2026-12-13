@@ -28,6 +28,13 @@ import {
   auditTargetKinds,
   sourceKinds,
 } from '@bluedotatlas/core';
+import {
+  claimConfidences,
+  claimKinds,
+  claimStatuses,
+  evidenceKinds,
+  evidenceStances,
+} from '@bluedotatlas/core/claims';
 
 /** M02/023 technical baseline: unchanged, preserving the existing first migration. */
 export const appMetadata = pgTable(
@@ -536,5 +543,80 @@ export const topicClusterMembers = pgTable(
     primaryKey({ columns: [table.clusterId, table.entryId] }),
     uniqueIndex('topic_cluster_members_entry_unique').on(table.entryId),
     check('topic_cluster_members_score_range', sql`${table.score} BETWEEN 0 AND 1000`),
+  ],
+);
+
+/** Roadmap 090: claims (concrete statements of a topic) and their evidence. */
+export const claimKindEnum = pgEnum('bda_claim_kind', claimKinds);
+export const claimStatusEnum = pgEnum('bda_claim_status', claimStatuses);
+export const claimConfidenceEnum = pgEnum('bda_claim_confidence', claimConfidences);
+export const evidenceKindEnum = pgEnum('bda_evidence_kind', evidenceKinds);
+export const evidenceStanceEnum = pgEnum('bda_evidence_stance', evidenceStances);
+
+export const claims = pgTable(
+  'claims',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    /** Topic cluster key (`c-<uuid>`, stable across rebuilds); 095 freezes it in a snapshot. */
+    topicKey: text('topic_key'),
+    projectId: uuid('project_id').references(() => videoProjects.id),
+    statement: text('statement').notNull(),
+    kind: claimKindEnum('kind').notNull(),
+    keyFigure: boolean('key_figure').notNull(),
+    value: doublePrecision('value'),
+    unit: text('unit'),
+    observedAt: timestamp('observed_at', { withTimezone: true }),
+    status: claimStatusEnum('status').default('unverified').notNull(),
+    confidence: claimConfidenceEnum('confidence').default('low').notNull(),
+    uncertaintyNote: text('uncertainty_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('claims_topic_idx').on(table.topicKey),
+    index('claims_project_idx').on(table.projectId),
+    check('claims_scope', sql`${table.topicKey} IS NOT NULL OR ${table.projectId} IS NOT NULL`),
+    check(
+      'claims_bounded',
+      sql`length(btrim(${table.statement})) > 0 AND length(${table.statement}) <= 1000 AND (${table.unit} IS NULL OR length(${table.unit}) <= 40) AND (${table.uncertaintyNote} IS NULL OR length(${table.uncertaintyNote}) <= 1000) AND (${table.topicKey} IS NULL OR ${table.topicKey} ~ '^c-[0-9a-f-]{36}$')`,
+    ),
+    check(
+      'claims_measurement_value',
+      sql`${table.kind} <> 'measurement' OR ${table.value} IS NOT NULL`,
+    ),
+    // A visible uncertainty marker always carries its explanation.
+    check(
+      'claims_uncertainty_note',
+      sql`${table.status} NOT IN ('uncertain', 'disputed') OR ${table.uncertaintyNote} IS NOT NULL`,
+    ),
+  ],
+);
+
+export const claimEvidence = pgTable(
+  'claim_evidence',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    claimId: uuid('claim_id')
+      .notNull()
+      .references(() => claims.id, { onDelete: 'cascade' }),
+    kind: evidenceKindEnum('kind').notNull(),
+    stance: evidenceStanceEnum('stance').default('supports').notNull(),
+    newsItemId: uuid('news_item_id').references(() => sourceEntries.id),
+    url: text('url').notNull(),
+    publisher: text('publisher').notNull(),
+    locator: text('locator').notNull(),
+    excerpt: text('excerpt'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    note: text('note'),
+    addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
+    /** Evidence is never deleted; a wrong link is withdrawn and stops counting. */
+    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('claim_evidence_claim_idx').on(table.claimId),
+    check(
+      'claim_evidence_bounded',
+      sql`length(${table.url}) <= 2048 AND ${table.url} ~ '^https?://' AND length(btrim(${table.publisher})) > 0 AND length(${table.publisher}) <= 200 AND length(btrim(${table.locator})) > 0 AND length(${table.locator}) <= 300 AND (${table.excerpt} IS NULL OR length(${table.excerpt}) <= 500) AND (${table.note} IS NULL OR length(${table.note}) <= 1000)`,
+    ),
   ],
 );

@@ -102,3 +102,15 @@ export type {
   TopicClusterDto,
   TopicClusterQuery,
 } from './topic-cluster-service.js';
+export {
+  addEvidence,
+  ClaimNotFound,
+  ClaimReferenceError,
+  ClaimRuleError,
+  createClaim,
+  getClaim,
+  listClaims,
+  updateClaim,
+  withdrawEvidence,
+} from './claim-service.js';
+export type { ClaimDto, ClaimQuery, EvidenceDto } from './claim-service.js';

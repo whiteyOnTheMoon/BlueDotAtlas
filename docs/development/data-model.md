@@ -77,3 +77,11 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 - Beide Tabellen sind abgeleitete Daten, die der Worker neu aufbaut. Details: [086](../product/topic-clustering-086.md).
 - 088 (Migration `0009_topic_taxonomy_088`) ergänzt `topic_clusters` um Kategorien, Primärkategorie mit Begründungen, Ortskette (GIN-Indizes), Kartenpunkt und Ausdehnung. Details: [088](../product/topic-taxonomy-088.md).
 
+### Claims und Belege (090, Migration `0010_claims_evidence_090`)
+
+- `claims` speichert eine Aussage zu einem Topic (`topic_key`) oder Projekt: Art, Kennzahl, Wert/Einheit, Beobachtungszeit, Status, Konfidenz und Unsicherheitsbegründung.
+  - Die Begründung ist bei `uncertain`/`disputed` Pflicht (CHECK).
+  - Messwerte brauchen eine Zahl.
+- `claim_evidence` speichert die Belege: primär/sekundär, Haltung, Quelle, Herausgeber, genaue Fundstelle, Auszug, Datum und optional den NewsItem.
+  - Belege werden nie gelöscht, nur mit `withdrawn_at` zurückgezogen.
+- Details: [090](../product/claims-evidence-090.md).

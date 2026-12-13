@@ -19,7 +19,8 @@
     "./clustering": "./dist/clustering.js",
     "./independence": "./dist/independence.js",
     "./taxonomy": "./dist/taxonomy.js",
-    "./scorecard": "./dist/scorecard.js"
+    "./scorecard": "./dist/scorecard.js",
+    "./claims": "./dist/claims.js"
   },
   "dependencies": {
     "zod": "4.6.7"

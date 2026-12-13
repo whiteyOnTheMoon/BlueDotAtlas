@@ -60,7 +60,9 @@ function withWarnings(source: SourceDto) {
   };
 }
 
-async function jsonBody(request: NextRequest): Promise<{ json: unknown } | { response: Response }> {
+export async function jsonBody(
+  request: NextRequest,
+): Promise<{ json: unknown } | { response: Response }> {
   if (!sameOrigin(request)) {
     return { response: problem(403, 'forbidden_origin', 'Same-origin request required') };
   }
