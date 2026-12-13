@@ -29,7 +29,8 @@
     "./media-assets": "./dist/media-assets.js",
     "./script-template": "./dist/script-template.js",
     "./script-model": "./dist/script-model.js",
-    "./outline": "./dist/outline.js"
+    "./outline": "./dist/outline.js",
+    "./narration": "./dist/narration.js"
   },
   "dependencies": {
     "zod": "4.6.7"

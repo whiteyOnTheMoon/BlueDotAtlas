@@ -1,6 +1,10 @@
 import type { NextRequest, NextResponse } from 'next/server';
 import {
+  getOutline,
   getScriptVersion,
+  llmGenerationStore,
+  OutlineNoSnapshot,
+  snapshotBrief,
   listScriptVersions,
   parseApiUuid,
   ProjectNotFound,
@@ -10,6 +14,20 @@ import {
   ScriptSnapshotMismatch,
   ScriptVersionConflict,
 } from '@bluedotatlas/db/api';
+import {
+  checkNarration,
+  draftPromptInput,
+  markForRevision,
+  SCRIPT_DRAFT_PROMPT,
+  scriptFromModel,
+} from '@bluedotatlas/core/narration';
+import {
+  definePrompt,
+  llmAdapterFromEnv,
+  LlmError,
+  monthlyCapFromEnv,
+  runGeneration,
+} from '@bluedotatlas/providers/llm';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
 import { jsonBody } from './sources-api';
 
@@ -19,6 +37,22 @@ import { jsonBody } from './sources-api';
  * and needs the version the edit was based on (`parentVersion`, null for the first).
  */
 const ORIGINS = ['manual', 'generated', 'edited', 'regenerated'] as const;
+const draftPrompt = definePrompt(SCRIPT_DRAFT_PROMPT);
+
+type Connection = Parameters<Parameters<typeof databaseAction>[0]>[0];
+
+/** Roadmap 115: the narration check of a script against its snapshot brief and outline. */
+async function narrationCheckFor(
+  connection: Connection,
+  projectId: string,
+  version: Awaited<ReturnType<typeof getScriptVersion>>,
+) {
+  if (!version) return null;
+  const brief = await snapshotBrief(connection, projectId, version.snapshotVersion);
+  if (!brief) return null;
+  const outline = await getOutline(connection, projectId);
+  return checkNarration(version.document, brief, outline?.outline ?? null);
+}
 
 async function ids(params: Promise<{ id: string; version?: string }>) {
   const raw = await params;
@@ -41,6 +75,15 @@ function failure(error: unknown) {
     return problem(409, 'generation_missing', error.message, 'generationId');
   if (error instanceof ScriptSnapshotMismatch)
     return problem(409, 'snapshot_mismatch', error.message, 'document.basedOn');
+  if (error instanceof OutlineNoSnapshot) return problem(409, 'no_snapshot', error.message);
+  if (error instanceof LlmError) {
+    const status = ['disabled', 'not_configured'].includes(error.code)
+      ? 409
+      : ['approval_required', 'budget_exceeded'].includes(error.code)
+        ? 402
+        : 502;
+    return problem(status, 'llm_' + error.code, error.message);
+  }
   if (error instanceof ScriptVersionConflict)
     return problem(
       409,
@@ -69,12 +112,14 @@ export async function readScriptRoute(request: NextRequest, params: Promise<{ id
   const parsed = await ids(params);
   if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
   return databaseAction((connection) =>
-    guarded(async () =>
-      result({
-        latest: await getScriptVersion(connection, parsed.id),
+    guarded(async () => {
+      const latest = await getScriptVersion(connection, parsed.id);
+      return result({
+        latest,
+        check: await narrationCheckFor(connection, parsed.id, latest),
         versions: await listScriptVersions(connection, parsed.id),
-      }),
-    ),
+      });
+    }),
   );
 }
 
@@ -144,6 +189,83 @@ export async function saveScriptRoute(request: NextRequest, params: Promise<{ id
       return result(saved, saved.created ? 201 : 200);
     }),
   );
+}
+
+/**
+ * Roadmap 115: writes the narration from the latest checked outline with the configured LLM.
+ * The draft is checked against the cited claims; sections with invented or misattributed
+ * facts are saved as `needs_review` and listed for revision.
+ */
+export async function generateScriptRoute(request: NextRequest, params: Promise<{ id: string }>) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json))
+    return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
+  const extra = Object.keys(json).filter((k) => !['parentVersion', 'approvedMaxEur'].includes(k));
+  if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  const parent = json.parentVersion;
+  if (!(parent === null || (Number.isInteger(parent) && (parent as number) > 0)))
+    return problem(
+      400,
+      'invalid_input',
+      'parentVersion must be null or a version',
+      'parentVersion',
+    );
+  const approved = json.approvedMaxEur;
+  if (
+    approved !== undefined &&
+    !(typeof approved === 'number' && Number.isFinite(approved) && approved > 0 && approved <= 25)
+  )
+    return problem(400, 'invalid_input', 'approvedMaxEur must be 0–25', 'approvedMaxEur');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const outline = await getOutline(connection, parsed.id);
+      if (!outline) return problem(409, 'no_outline', 'Create and check an outline first (114)');
+      if (!outline.checkOk || !outline.check?.ok)
+        return problem(
+          409,
+          'outline_not_checked',
+          'The latest outline has open issues; fix them before writing the script',
+        );
+      const brief = await snapshotBrief(connection, parsed.id, outline.snapshotVersion);
+      if (!brief) throw new OutlineNoSnapshot();
+      const { id: generationId, record } = await runGeneration({
+        adapter: llmAdapterFromEnv(process.env),
+        prompt: draftPrompt,
+        input: draftPromptInput(outline.outline, brief),
+        store: llmGenerationStore(connection),
+        purpose: 'script_draft',
+        projectId: parsed.id,
+        monthlyCapEur: monthlyCapFromEnv(process.env),
+        ...(typeof approved === 'number' ? { approvedMaxEur: approved } : {}),
+      });
+      const draft = scriptFromModel(record.output ?? '', outline.outline, brief);
+      if (!draft.ok)
+        return problem(
+          422,
+          'model_output_invalid',
+          `The model answer is not a valid script draft (generation ${generationId}): ${draft.errors.slice(0, 3).join('; ')}`,
+        );
+      const check = checkNarration(draft.script, brief, outline.outline);
+      const saved = await saveScriptVersion(connection, parsed.id, {
+        document: markForRevision(draft.script, check),
+        parentVersion: parent as number | null,
+        origin: 'generated',
+        generationId,
+        note: check.ok ? 'draft' : `draft: ${check.sectionsToRevise.length} section(s) to revise`,
+      });
+      return result({ ...saved, generationId, check }, 201);
+    }),
+  );
+}
+
+export function rejectScriptGenerateMethod(request: NextRequest) {
+  return methodDenied(request, 'POST');
 }
 
 export function rejectScriptMethod(request: NextRequest) {

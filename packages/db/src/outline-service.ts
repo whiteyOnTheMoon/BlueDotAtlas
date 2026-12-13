@@ -248,3 +248,13 @@ export async function draftOutline(
   });
   return saveOutline(conn, projectId, { outline, parentVersion, origin: 'drafted' });
 }
+
+/** The brief of a given snapshot version (for checking scripts written from it, 115). */
+export async function snapshotBrief(
+  conn: ReturnTypeOfOpenDatabase,
+  projectId: string,
+  snapshotVersion: number,
+) {
+  const s = await snapshot(conn, projectId, snapshotVersion);
+  return s ? s.content.brief : null;
+}
