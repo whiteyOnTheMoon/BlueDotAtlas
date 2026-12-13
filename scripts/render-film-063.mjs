@@ -113,6 +113,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       assert.ok(st.isDirectory() && (st.mode & 0o077) === 0, 'output must be a private 0700 directory');
       const { renderScene } = await import('./render-scene-v1.mjs');
       const { runWithRecovery } = await import('./render-recovery-062.mjs');
+      // 060: the immutable render manifest is written before rendering; a rerun with the same
+      // inputs finds the identical manifest, changed inputs are refused.
+      const { manifestFor } = await import('./render-manifest-060.mjs');
+      const { writeRenderManifest } = await import('../packages/video/render-manifest/v1.mjs');
+      const { manifest, text } = await manifestFor(doc, JSON.parse(readFileSync(join(repo, variant.timing), 'utf8')), { grade: variant.grade, music: variant.music });
+      console.log(`063 FILM RENDER MANIFEST ${writeRenderManifest(join(out, 'render-manifest.v1.json'), text)}: ${manifest.manifestSha256}`);
       const started = Date.now();
       // 062: transient failures (timeout, disk full, stop) are retried with the verified parts kept;
       // missing sources, QA failures and changed inputs stop at once. No film is written on failure.
