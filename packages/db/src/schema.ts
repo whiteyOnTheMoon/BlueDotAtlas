@@ -875,3 +875,53 @@ export const llmGenerations = pgTable(
     ),
   ],
 );
+
+export const outlineOrigins = ['drafted', 'generated', 'edited'] as const;
+
+/**
+ * Roadmap 114: append-only outline versions (`outline.v1`) per project, bound to a topic
+ * snapshot; generated versions name their LLM generation. `checkOk` stores whether every
+ * chapter had a purpose and claims of the snapshot when the version was saved.
+ */
+export const scriptOutlines = pgTable(
+  'script_outlines',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    parentVersion: integer('parent_version'),
+    origin: text('origin').notNull(),
+    snapshotVersion: integer('snapshot_version').notNull(),
+    content: jsonb('content').$type<Record<string, unknown>>().notNull(),
+    contentHash: text('content_hash').notNull(),
+    checkOk: boolean('check_ok').notNull(),
+    generationId: uuid('generation_id').references(() => llmGenerations.id, {
+      onDelete: 'restrict',
+    }),
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('script_outlines_project_version_unique').on(table.projectId, table.version),
+    check('script_outlines_version_positive', sql`${table.version} > 0`),
+    check(
+      'script_outlines_parent',
+      sql`${table.parentVersion} IS NULL OR (${table.parentVersion} > 0 AND ${table.parentVersion} < ${table.version})`,
+    ),
+    check(
+      'script_outlines_origin',
+      sql.raw(`origin IN (${outlineOrigins.map((k) => `'${k}'`).join(', ')})`),
+    ),
+    check(
+      'script_outlines_generated_traceable',
+      sql`${table.origin} <> 'generated' OR ${table.generationId} IS NOT NULL`,
+    ),
+    check('script_outlines_hash', sql`${table.contentHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'script_outlines_bounded',
+      sql`${table.snapshotVersion} > 0 AND length(btrim(${table.createdBy})) > 0 AND length(${table.createdBy}) <= 100`,
+    ),
+  ],
+);

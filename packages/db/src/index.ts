@@ -165,3 +165,16 @@ export {
   llmGenerationStore,
 } from './llm-generation-service.js';
 export type { LlmGenerationDto, LlmGenerationInput } from './llm-generation-service.js';
+export {
+  draftOutline,
+  getOutline,
+  latestSnapshotForOutline,
+  listOutlineVersions,
+  OutlineGenerationMissing,
+  OutlineInvalid,
+  OutlineNoSnapshot,
+  OutlineSnapshotMismatch,
+  OutlineVersionConflict,
+  saveOutline,
+} from './outline-service.js';
+export type { OutlineOrigin, OutlineVersionDto } from './outline-service.js';

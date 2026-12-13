@@ -12,6 +12,8 @@ export const LLM_ENV = {
   outputPrice: 'BDA_LLM_PRICE_OUTPUT_USD_PER_M',
   monthlyCap: 'BDA_LLM_MONTHLY_CAP_EUR',
   geminiKey: 'GEMINI_API_KEY',
+  /** Tests only: a local server (http://127.0.0.1:<port>/v1beta); anything else is refused. */
+  apiBase: 'BDA_LLM_API_BASE',
 } as const;
 
 export const LLM_DEFAULT_MODEL = 'gemini-2.5-flash';
@@ -37,6 +39,7 @@ export function llmAdapterFromEnv(
     apiKey,
     model: (env[LLM_ENV.model] ?? LLM_DEFAULT_MODEL).trim(),
     pricing: { inputUsdPerM: input, outputUsdPerM: output },
+    ...(env[LLM_ENV.apiBase] ? { baseUrl: env[LLM_ENV.apiBase]!.trim() } : {}),
     ...extra,
   });
 }
