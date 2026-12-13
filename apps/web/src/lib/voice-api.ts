@@ -86,7 +86,7 @@ export function rejectVoicePresetsMethod(request: NextRequest) {
 
 type Connection = Parameters<Parameters<typeof databaseAction>[0]>[0];
 
-function projectId(raw: string) {
+export function projectId(raw: string) {
   try {
     return parseApiUuid(raw);
   } catch {
@@ -94,7 +94,7 @@ function projectId(raw: string) {
   }
 }
 
-function ttsProblem(error: TtsError) {
+export function ttsProblem(error: TtsError) {
   const status = ['disabled', 'not_configured'].includes(error.code)
     ? 409
     : ['approval_required', 'budget_exceeded'].includes(error.code)
@@ -218,7 +218,7 @@ export async function createVoicePreviewRoute(
 }
 
 /** The chosen voice must belong to the preset and speak the language. */
-function checkVoice(
+export function checkVoice(
   adapter: TtsAdapter,
   preset: ResolvedVoicePreset,
   settings: PreviewSettings,
@@ -242,7 +242,7 @@ function checkVoice(
   };
 }
 
-async function projectEntries(connection: Connection, id: string) {
+export async function projectEntries(connection: Connection, id: string) {
   const saved = await getPronunciations(connection, id);
   return { saved, entries: (saved?.entries ?? []) as PronunciationEntry[] };
 }

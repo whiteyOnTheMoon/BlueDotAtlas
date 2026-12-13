@@ -2110,3 +2110,30 @@ a.wizard-step-button:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
 }
+/* Roadmap 126: narration takes. */
+.narration-take {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.narration-take p {
+  margin: 0;
+}
+.narration-sections,
+.narration-sections ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+.narration-sections li {
+  display: grid;
+  gap: 4px;
+}
+.narration-sections audio {
+  width: 100%;
+  max-width: 420px;
+}
+.narration-sections .script-status {
+  justify-self: start;
+}

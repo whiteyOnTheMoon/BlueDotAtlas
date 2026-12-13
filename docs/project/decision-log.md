@@ -692,3 +692,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-145 | Zahlen, Koordinaten und Einheiten werden ausgeschrieben, Glossarbegriffe (Behörden, Akronyme, wissenschaftliche Namen, Orte) als ganze Wörter umgeschrieben, bevor der Text die Stimme erreicht. Gemini erhält natürliche Umschreibungen ohne Großbuchstaben, Kokoro IPA-Markup; SSML wird nicht verwendet. Einträge pro Video ersetzen Standards mit gleichem Begriff, versioniert und append-only. Der umgeschriebene Text gehört zum Cache-Schlüssel. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Hörprobe mit echter Stimme erst nach Freigabe von Preis und Schlüssel ([Doku](../voice/pronunciation.md)). |
 
+## Technische Entscheidung DEC-146 – Vertonung pro Segment mit Wiederverwendung über einen Klang-Schlüssel (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-146 | Ein Take vertont eine freigegebene Skriptversion Segment für Segment. Audio wird einmal pro Projekt und Schlüssel gespeichert (Provider, Modell, Stimme, Sprache, Tempo, Anweisung, gesprochener Text) und von jedem späteren Take mit gleichem Schlüssel wiederverwendet. Eine Szenenänderung erzeugt nur deren geänderte Segmente neu. Kosten gehen über den gemeinsamen 25-€-Topf; ab 1 € braucht ein Take eine Freigabe. Ein fertiger Take wird als Sprecharbeit am Skript registriert (120) und wird bei Textänderung „recheck“. Schritte laufen über das Studio, höchstens ein Take pro Projekt gleichzeitig. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Noch kein Worker-Job und kein echter TTS-Aufruf ([Doku](../voice/narration.md)). |
+

@@ -1,0 +1,365 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import {
+  completeNarrationSegment,
+  createNarrationTake,
+  existingNarrationKeys,
+  failNarrationTake,
+  finishNarrationTake,
+  getNarrationTake,
+  getScriptVersion,
+  listNarrationTakes,
+  monthAiSpendEur,
+  narrationAudioBytes,
+  narrationAudioId,
+  NarrationTakeRunning,
+  nextNarrationSegments,
+  recordScriptDependency,
+  resumeNarrationTake,
+  scriptApprovalState,
+  ttsGenerationStore,
+  voicePreviewKey,
+} from '@bluedotatlas/db/api';
+import { NARRATION_STEP_SEGMENTS, planNarration } from '@bluedotatlas/core/narration-audio';
+import { normalisePreviewSettings } from '@bluedotatlas/core/voice-preview';
+import { monthlyCapFromEnv } from '@bluedotatlas/providers/llm';
+import {
+  estimateTtsSeconds,
+  pcmToWav,
+  runTts,
+  TtsError,
+  ttsCostEur,
+} from '@bluedotatlas/providers/tts';
+import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
+import { jsonBody } from './sources-api';
+import { checkVoice, projectEntries, projectId, ttsProblem, voiceProviderState } from './voice-api';
+
+/**
+ * Roadmap 126: section-wise narration (NarrationAudio + AudioJobs). A take speaks every
+ * segment of the approved script with one voice setting; segments whose audio already exists
+ * under the same key are reused, so an edit to one scene regenerates only that scene's changed
+ * segments. A take runs in short steps (POST …/run) that the studio repeats until it is done;
+ * it survives a restart and can be resumed after a failure.
+ */
+type Connection = Parameters<Parameters<typeof databaseAction>[0]>[0];
+
+const APPROVAL_FROM_EUR = 1;
+const takeRef = (id: string) => 'take-' + id;
+
+async function withDependencies(connection: Connection, id: string) {
+  const state = await scriptApprovalState(connection, id);
+  const voice = new Map(
+    state.dependencies.filter((d) => d.kind === 'voice').map((d) => [d.refId, d]),
+  );
+  return { state, voice };
+}
+
+export async function readNarrationRoute(request: NextRequest, params: Promise<{ id: string }>) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  if (request.nextUrl.searchParams.size)
+    return problem(400, 'invalid_input', 'Query parameters are not allowed', 'query');
+  const id = projectId((await params).id);
+  if (!id) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction(async (connection) => {
+    const takes = await listNarrationTakes(connection, id);
+    const { state, voice } = await withDependencies(connection, id);
+    const latest = takes[0] ? await getNarrationTake(connection, id, takes[0].id) : null;
+    const status = (takeId: string) => {
+      const d = voice.get(takeRef(takeId));
+      return d ? { status: d.status, reasons: d.reasons } : null;
+    };
+    return result({
+      script: {
+        version: state.latest?.version ?? null,
+        approved: state.approval?.approved === true,
+      },
+      takes: takes.map((t) => ({ ...t, dependency: status(t.id) })),
+      latest: latest ? { ...latest, dependency: status(latest.id) } : null,
+    });
+  });
+}
+
+/** Plans a take for the approved script; checks the job approval (1 EUR) and the pot. */
+export async function createNarrationRoute(request: NextRequest, params: Promise<{ id: string }>) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json))
+    return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
+  const extra = Object.keys(json).filter(
+    (k) => !['presetId', 'voiceId', 'language', 'speed', 'style', 'approvedMaxEur'].includes(k),
+  );
+  if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  if (
+    json.approvedMaxEur !== undefined &&
+    !(
+      typeof json.approvedMaxEur === 'number' &&
+      json.approvedMaxEur > 0 &&
+      json.approvedMaxEur <= 25
+    )
+  )
+    return problem(400, 'invalid_input', 'approvedMaxEur must be 0–25 EUR', 'approvedMaxEur');
+  const settingsInput = { ...json };
+  delete settingsInput.approvedMaxEur;
+  const parsed = normalisePreviewSettings(settingsInput);
+  if (!parsed.ok) return problem(400, 'invalid_input', parsed.message, parsed.field);
+  const id = projectId((await params).id);
+  if (!id) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  const provider = voiceProviderState();
+  if (!provider.adapter)
+    return problem(409, 'tts_' + provider.provider.status, provider.provider.message ?? '');
+  const adapter = provider.adapter;
+  const preset = provider.available.find((p) => p.id === parsed.settings.presetId);
+  if (!preset)
+    return problem(409, 'preset_unavailable', 'This preset is not available', 'presetId');
+  const checked = checkVoice(adapter, preset, parsed.settings);
+  if ('response' in checked) return checked.response;
+  const settings = checked.settings;
+  return databaseAction(async (connection) => {
+    const state = await scriptApprovalState(connection, id);
+    if (!state.latest) return problem(409, 'no_script', 'The project has no script yet');
+    if (!state.approval?.approved)
+      return problem(409, 'script_not_approved', 'Approve the script (step 5) before narration');
+    const latest = await getScriptVersion(connection, id);
+    const { saved, entries } = await projectEntries(connection, id);
+    const plan = planNarration(
+      latest!.document,
+      { id: adapter.provider, model: adapter.model },
+      settings,
+      entries,
+    );
+    const keyed = plan.map((p) => ({ ...p, cacheKey: voicePreviewKey(p.cacheInput) }));
+    const have = await existingNarrationKeys(
+      connection,
+      id,
+      keyed.map((k) => k.cacheKey),
+    );
+    const todo = keyed.filter((k) => !have.has(k.cacheKey));
+    const estimate = todo.reduce(
+      (sum, k) =>
+        sum + ttsCostEur(adapter.costUsd(estimateTtsSeconds(k.spokenText, settings.speed))),
+      0,
+    );
+    if (estimate >= APPROVAL_FROM_EUR && !((json.approvedMaxEur as number) >= estimate))
+      return problem(
+        402,
+        'tts_approval_required',
+        `This take is estimated at ${estimate.toFixed(2)} EUR for ${todo.length} new segments; approve up to that amount to start it`,
+        'approvedMaxEur',
+      );
+    const cap = monthlyCapFromEnv(process.env);
+    if (estimate > 0 && (await monthAiSpendEur(connection, new Date())) + estimate > cap)
+      return problem(402, 'tts_budget_exceeded', 'The monthly AI budget does not cover this take.');
+    try {
+      const take = await createNarrationTake(connection, {
+        projectId: id,
+        scriptVersion: latest!.version,
+        contentHash: latest!.contentHash,
+        pronunciationVersion: saved?.version ?? null,
+        settings: {
+          presetId: preset.id,
+          provider: adapter.provider,
+          model: adapter.model,
+          voiceId: settings.voiceId,
+          language: settings.language,
+          speed: settings.speed,
+          style: settings.style,
+        },
+        estimatedCostEur: estimate,
+        segments: keyed.map((k) => ({
+          sectionId: k.sectionId,
+          segmentId: k.segmentId,
+          position: k.index,
+          text: k.text,
+          spokenText: k.spokenText,
+          cacheKey: k.cacheKey,
+        })),
+      });
+      if (take.status === 'succeeded')
+        await registerTake(connection, id, take.id, take.scriptVersion);
+      return result({ take: await getNarrationTake(connection, id, take.id) }, 201);
+    } catch (error) {
+      if (error instanceof NarrationTakeRunning)
+        return problem(
+          409,
+          'take_running',
+          'Another narration take is still running; resume it first',
+        );
+      throw error;
+    }
+  });
+}
+
+/** Registers the finished take as voice work made from the script (120). */
+async function registerTake(
+  connection: Connection,
+  id: string,
+  takeId: string,
+  scriptVersion: number,
+) {
+  try {
+    await recordScriptDependency(connection, id, {
+      kind: 'voice',
+      refId: takeRef(takeId),
+      scriptVersion,
+    });
+  } catch {
+    // The script changed or lost its approval meanwhile: the take is not current work.
+  }
+}
+
+/** One step: speaks up to four pending segments, reusing audio that appeared meanwhile. */
+export async function runNarrationStepRoute(
+  request: NextRequest,
+  params: Promise<{ id: string; takeId: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json) || Object.keys(json).length)
+    return problem(400, 'invalid_input', 'Expected an empty JSON object', 'body');
+  const raw = await params;
+  const id = projectId(raw.id);
+  const takeId = projectId(raw.takeId);
+  if (!id || !takeId) return problem(400, 'invalid_input', 'Invalid identifier', 'id');
+  const provider = voiceProviderState();
+  return databaseAction(async (connection) => {
+    let take = await getNarrationTake(connection, id, takeId);
+    if (!take) return problem(404, 'not_found', 'Resource not found');
+    if (take.status === 'succeeded') return result({ take });
+    const latest = await getScriptVersion(connection, id);
+    if (!latest || latest.version !== take.scriptVersion) {
+      if (take.status === 'running')
+        await failNarrationTake(connection, {
+          takeId,
+          segmentRowId: null,
+          errorCode: 'script_changed',
+        });
+      return problem(
+        409,
+        'script_changed',
+        'The script changed since this take was planned; start a new take',
+      );
+    }
+    const adapter = provider.adapter;
+    if (!adapter || adapter.provider !== take.provider || adapter.model !== take.model)
+      return problem(
+        409,
+        'provider_changed',
+        'The voice provider or model is not the one of this take',
+      );
+    if (take.status === 'failed' && !(await resumeNarrationTake(connection, takeId)))
+      return problem(409, 'take_running', 'Another narration take is still running');
+    const settings = {
+      presetId: take.presetId,
+      provider: take.provider,
+      model: take.model,
+      voiceId: take.voiceId,
+      language: take.language,
+      speed: take.speed,
+      style: take.style,
+    };
+    for (const seg of await nextNarrationSegments(connection, takeId, NARRATION_STEP_SEGMENTS)) {
+      const existing = await narrationAudioId(connection, id, seg.cacheKey);
+      if (existing) {
+        await completeNarrationSegment(connection, {
+          takeId,
+          segmentRowId: seg.id,
+          projectId: id,
+          reusedAudioId: existing,
+        });
+        continue;
+      }
+      try {
+        const run = await runTts({
+          adapter,
+          request: {
+            text: seg.spokenText,
+            voiceId: settings.voiceId,
+            language: settings.language,
+            speed: settings.speed,
+            style: settings.style,
+          },
+          store: ttsGenerationStore(connection),
+          purpose: 'narration',
+          projectId: id,
+          monthlyCapEur: monthlyCapFromEnv(process.env),
+          retries: 1,
+          timeoutMs: 60_000,
+        });
+        await completeNarrationSegment(connection, {
+          takeId,
+          segmentRowId: seg.id,
+          projectId: id,
+          audio: {
+            cacheKey: seg.cacheKey,
+            generationId: run.id,
+            settings,
+            spokenText: seg.spokenText,
+            wav: pcmToWav(run.result.pcm, run.result.sampleRate),
+            sampleRate: run.result.sampleRate,
+            audioSeconds: run.result.durationSeconds,
+            costEur: run.record.costEur,
+          },
+        });
+      } catch (error) {
+        if (!(error instanceof TtsError)) throw error;
+        await failNarrationTake(connection, {
+          takeId,
+          segmentRowId: seg.id,
+          errorCode: error.code,
+        });
+        return ttsProblem(error);
+      }
+    }
+    await finishNarrationTake(connection, takeId);
+    take = (await getNarrationTake(connection, id, takeId))!;
+    if (take.status === 'succeeded') await registerTake(connection, id, takeId, take.scriptVersion);
+    return result({ take });
+  });
+}
+
+export async function readNarrationAudioRoute(
+  request: NextRequest,
+  params: Promise<{ id: string; audioId: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  if (request.nextUrl.searchParams.size)
+    return problem(400, 'invalid_input', 'Query parameters are not allowed', 'query');
+  const raw = await params;
+  const id = projectId(raw.id);
+  const audioId = projectId(raw.audioId);
+  if (!id || !audioId) return problem(400, 'invalid_input', 'Invalid identifier', 'id');
+  return databaseAction(async (connection) => {
+    const audio = await narrationAudioBytes(connection, id, audioId);
+    if (!audio) return problem(404, 'not_found', 'Resource not found');
+    return new NextResponse(new Uint8Array(audio), {
+      status: 200,
+      headers: {
+        'Content-Type': 'audio/wav',
+        'Content-Length': String(audio.length),
+        'Cache-Control': 'private, no-store',
+        Vary: 'Cookie',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': 'inline; filename="narration-segment.wav"',
+      },
+    });
+  });
+}
+
+export function rejectNarrationMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD, POST');
+}
+
+export function rejectNarrationStepMethod(request: NextRequest) {
+  return methodDenied(request, 'POST');
+}
+
+export function rejectNarrationAudioMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD');
+}

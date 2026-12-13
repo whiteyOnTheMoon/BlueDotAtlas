@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { NarrationPanel } from './narration-panel';
 import { PronunciationPanel } from './pronunciation-panel';
 import { UiState } from './ui-state';
 
@@ -291,6 +292,23 @@ export function VoiceStudio({ projectId, readonly }: { projectId: string; readon
           </audio>
         </div>
       ) : null}
+
+      <NarrationPanel
+        projectId={projectId}
+        readonly={readonly}
+        canStart={ready && !!preset && !!voice}
+        voice={
+          preset && voice
+            ? {
+                presetId,
+                voiceId,
+                language,
+                speed,
+                ...(state.provider.supportsStyle ? { style } : {}),
+              }
+            : null
+        }
+      />
 
       <PronunciationPanel
         projectId={projectId}
