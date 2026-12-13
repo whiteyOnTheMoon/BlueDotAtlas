@@ -58,3 +58,13 @@ export {
   submitBlockers,
 } from './gating.js';
 export type { GateReason, StudioReadinessInput, StudioStepInput } from './gating.js';
+export {
+  appendStepVersion,
+  canLeaveWithoutLoss,
+  parseStepVersions,
+  saveState,
+  saveStateLabels,
+  STEP_VERSION_LIMIT,
+  stepVersionReasons,
+} from './autosave.js';
+export type { SaveState, StepVersion, StepVersionReason } from './autosave.js';
