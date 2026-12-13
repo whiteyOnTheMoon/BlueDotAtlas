@@ -5,6 +5,7 @@ import {
   validateScriptDocument,
   type ScriptDocumentV1,
 } from '@bluedotatlas/core/script-model';
+import { approvalViolations } from '@bluedotatlas/core/script-editor';
 import { canonicalJson } from '@bluedotatlas/core/topic-snapshot';
 import { ProjectNotFound } from './project-service.js';
 import { auditEvents, scriptVersionOrigins, scriptVersions } from './schema.js';
@@ -35,6 +36,14 @@ export class ScriptGenerationMissing extends Error {
   constructor() {
     super('Generated versions need a successful generation of this project');
     this.name = 'ScriptGenerationMissing';
+  }
+}
+
+/** Roadmap 119: the new version would change or drop an approved section without reopening it. */
+export class ScriptApprovalViolation extends Error {
+  constructor(readonly violations: string[]) {
+    super('Approved sections are protected: ' + violations.join('; '));
+    this.name = 'ScriptApprovalViolation';
   }
 }
 
@@ -189,12 +198,18 @@ export async function saveScriptVersion(
         throw new ScriptGenerationMissing();
       }
     }
-    const latest = await tx.execute<{ version: number; content_hash: string }>(
-      sql`SELECT version, content_hash FROM script_versions WHERE project_id = ${projectId}::uuid ORDER BY version DESC LIMIT 1`,
+    const latest = await tx.execute<{
+      version: number;
+      content_hash: string;
+      content: ScriptDocumentV1;
+    }>(
+      sql`SELECT version, content_hash, content FROM script_versions WHERE project_id = ${projectId}::uuid ORDER BY version DESC LIMIT 1`,
     );
     const last = latest.rows[0] ? Number(latest.rows[0].version) : null;
     if (last !== input.parentVersion) throw new ScriptVersionConflict(last);
     if (latest.rows[0]?.content_hash === hash) return false;
+    const violations = approvalViolations(latest.rows[0]?.content ?? null, doc);
+    if (violations.length) throw new ScriptApprovalViolation(violations);
     const version = (last ?? 0) + 1;
     await tx.insert(scriptVersions).values({
       projectId,

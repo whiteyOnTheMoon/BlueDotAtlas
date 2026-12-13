@@ -102,6 +102,7 @@ export {
   ScriptGenerationMissing,
   ScriptInvalid,
   ScriptSnapshotMismatch,
+  ScriptApprovalViolation,
   ScriptVersionConflict,
 } from './script-service.js';
 export type { ScriptOrigin, ScriptVersionDto, ScriptVersionSummary } from './script-service.js';
