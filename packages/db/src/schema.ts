@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -22,6 +23,7 @@ import {
   artifactKinds,
   assetRightsStatuses,
   auditTargetKinds,
+  sourceKinds,
 } from '@bluedotatlas/core';
 
 /** M02/023 technical baseline: unchanged, preserving the existing first migration. */
@@ -47,6 +49,7 @@ export const approvalScopeEnum = pgEnum('bda_approval_scope', approvalScopes);
 export const artifactKindEnum = pgEnum('bda_artifact_kind', artifactKinds);
 export const artifactRightsStatusEnum = pgEnum('bda_artifact_rights', assetRightsStatuses);
 export const auditTargetKindEnum = pgEnum('bda_audit_target', auditTargetKinds);
+export const sourceKindEnum = pgEnum('bda_source_kind', sourceKinds);
 
 /** Operational entities use timestamptz and explicit, nullable soft deletion. */
 function timestamps() {
@@ -297,4 +300,52 @@ export const adminLoginState = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [check('admin_login_state_nonnegative_attempts', sql`${table.failedAttempts} >= 0`)],
+);
+
+/**
+ * Roadmap 075: a news source, configured once and reused by every video.
+ * `api_key_ref` holds only the NAME of a server-side secret, never its value;
+ * the check below refuses anything that is not such a name.
+ */
+export const newsSources = pgTable(
+  'news_sources',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull(),
+    kind: sourceKindEnum('kind').notNull(),
+    baseUrl: text('base_url').notNull(),
+    apiKeyRef: text('api_key_ref'),
+    active: boolean('active').default(false).notNull(),
+    fetchIntervalMinutes: integer('fetch_interval_minutes').default(360).notNull(),
+    usageTerms: text('usage_terms').notNull(),
+    lastSuccessAt: timestamp('last_success_at', { withTimezone: true }),
+    ...timestamps(),
+  },
+  (table) => [
+    check(
+      'news_sources_name_valid',
+      sql`length(btrim(${table.name})) > 0 AND length(${table.name}) <= 120`,
+    ),
+    check(
+      'news_sources_base_url_http',
+      sql`length(${table.baseUrl}) <= 2048 AND ${table.baseUrl} ~ '^https?://[^/@[:space:]]+(/[^[:space:]]*)?$'`,
+    ),
+    check(
+      'news_sources_api_key_ref_name_only',
+      sql`${table.apiKeyRef} IS NULL OR (length(${table.apiKeyRef}) <= 64 AND ${table.apiKeyRef} ~ '^BDA_SOURCE_[A-Z0-9]+(_[A-Z0-9]+)*$')`,
+    ),
+    check(
+      'news_sources_active_api_has_key_ref',
+      sql`NOT (${table.active} AND ${table.kind} = 'api' AND ${table.apiKeyRef} IS NULL)`,
+    ),
+    check('news_sources_interval_range', sql`${table.fetchIntervalMinutes} BETWEEN 15 AND 10080`),
+    check(
+      'news_sources_usage_terms_valid',
+      sql`length(btrim(${table.usageTerms})) > 0 AND length(${table.usageTerms}) <= 2000`,
+    ),
+    uniqueIndex('news_sources_name_live_unique')
+      .on(sql`lower(${table.name})`)
+      .where(sql`${table.deletedAt} IS NULL`),
+    index('news_sources_active_idx').on(table.active),
+  ],
 );

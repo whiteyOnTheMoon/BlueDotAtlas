@@ -1,0 +1,268 @@
+// Roadmap 075: the news source model. Pure validation, shared by the database
+// service, the API and (076) the source management UI.
+//
+// A source never stores a secret. An API source points at a server-side secret
+// by NAME only (`apiKeyRef`, e.g. `BDA_SOURCE_NASA_API_KEY`); the value lives in
+// a private 0600 file on the server (030) and is read only by a server/worker
+// adapter (082). Every DTO built here carries at most that name.
+
+export const sourceKinds = ['rss', 'api'] as const;
+export type SourceKind = (typeof sourceKinds)[number];
+
+export const SOURCE_NAME_MAX = 120;
+export const SOURCE_URL_MAX = 2048;
+export const SOURCE_TERMS_MAX = 2000;
+/** Polling bounds: not more often than every 15 minutes, at least once a week. */
+export const SOURCE_INTERVAL_MIN = 15;
+export const SOURCE_INTERVAL_MAX = 10080;
+export const SOURCE_INTERVAL_DEFAULT = 360;
+
+/**
+ * A key reference is an upper-case name with the `BDA_SOURCE_` prefix, never a
+ * value. The same pattern is enforced again by a database check.
+ */
+export const SOURCE_KEY_REF_PATTERN = /^BDA_SOURCE_[A-Z0-9]+(_[A-Z0-9]+)*$/;
+export const SOURCE_KEY_REF_MAX = 64;
+
+/** Query parameters that would put a credential into a stored URL. */
+const CREDENTIAL_PARAMS =
+  /^(api[-_]?key|apikey|key|token|access[-_]?token|auth|authorization|secret|client[-_]?secret|password|passwd|pwd|sig|signature)$/i;
+const CONTROL = /[\u0000-\u001f\u007f]/;
+
+// core has no DOM/Node typings; WHATWG URL exists in Node, browsers and workers.
+type ParsedUrl = {
+  protocol: string;
+  hostname: string;
+  username: string;
+  password: string;
+  hash: string;
+  searchParams: { keys(): Iterable<string> };
+  toString(): string;
+};
+const WhatwgUrl = (globalThis as unknown as { URL: new (input: string) => ParsedUrl }).URL;
+
+export type SourceFieldError =
+  | 'name'
+  | 'kind'
+  | 'baseUrl'
+  | 'baseUrlCredential'
+  | 'apiKeyRef'
+  | 'apiKeyRefMissing'
+  | 'fetchIntervalMinutes'
+  | 'usageTerms'
+  | 'active'
+  | 'unknownField';
+
+export class SourceValidationError extends Error {
+  constructor(readonly fields: SourceFieldError[]) {
+    super('Invalid source: ' + fields.join(', '));
+    this.name = 'SourceValidationError';
+  }
+}
+
+export type SourceInput = {
+  name: string;
+  kind: SourceKind;
+  baseUrl: string;
+  apiKeyRef: string | null;
+  active: boolean;
+  fetchIntervalMinutes: number;
+  usageTerms: string;
+};
+export type SourcePatch = Partial<SourceInput>;
+
+const FIELDS = [
+  'name',
+  'kind',
+  'baseUrl',
+  'apiKeyRef',
+  'active',
+  'fetchIntervalMinutes',
+  'usageTerms',
+] as const;
+
+function cleanLine(value: unknown, max: number) {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  if (!text || text.length > max || CONTROL.test(text)) return null;
+  return text;
+}
+
+function cleanTerms(value: unknown) {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  if (!text || text.length > SOURCE_TERMS_MAX) return null;
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) return null;
+  return text;
+}
+
+/**
+ * Normalises a base URL: http(s) only, no user info, no fragment and no query
+ * parameter that looks like a credential. Network reachability and private
+ * address checks follow in 081 (SSRF protection) before any fetch.
+ */
+export function parseSourceUrl(value: unknown): { url: string } | { error: SourceFieldError } {
+  if (typeof value !== 'string') return { error: 'baseUrl' };
+  const raw = value.trim();
+  if (!raw || raw.length > SOURCE_URL_MAX || CONTROL.test(raw) || /\s/.test(raw)) {
+    return { error: 'baseUrl' };
+  }
+  let url: ParsedUrl;
+  try {
+    url = new WhatwgUrl(raw);
+  } catch {
+    return { error: 'baseUrl' };
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return { error: 'baseUrl' };
+  if (!url.hostname) return { error: 'baseUrl' };
+  if (url.username || url.password) return { error: 'baseUrlCredential' };
+  for (const name of url.searchParams.keys()) {
+    if (CREDENTIAL_PARAMS.test(name)) return { error: 'baseUrlCredential' };
+  }
+  url.hash = '';
+  return { url: url.toString() };
+}
+
+export function isSourceKeyRef(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= SOURCE_KEY_REF_MAX &&
+    SOURCE_KEY_REF_PATTERN.test(value)
+  );
+}
+
+/**
+ * Validates a full source (create) or a patch (update). Unknown fields are
+ * refused so that a stray `apiKey: "<value>"` can never slip through.
+ * For a patch, `current` supplies the stored values for cross-field rules.
+ */
+export function parseSourceInput(value: unknown): SourceInput;
+export function parseSourceInput(value: unknown, current: SourceInput): SourcePatch;
+export function parseSourceInput(value: unknown, current?: SourceInput): SourceInput | SourcePatch {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new SourceValidationError(['unknownField']);
+  }
+  const input = value as Record<string, unknown>;
+  const errors = new Set<SourceFieldError>();
+  for (const key of Object.keys(input)) {
+    if (!(FIELDS as readonly string[]).includes(key)) errors.add('unknownField');
+  }
+  const has = (key: (typeof FIELDS)[number]) => Object.hasOwn(input, key);
+  const patch = current !== undefined;
+  const out: SourcePatch = {};
+
+  if (has('name') || !patch) {
+    const name = cleanLine(input.name, SOURCE_NAME_MAX);
+    if (name) out.name = name;
+    else errors.add('name');
+  }
+  if (has('kind') || !patch) {
+    if ((sourceKinds as readonly unknown[]).includes(input.kind))
+      out.kind = input.kind as SourceKind;
+    else errors.add('kind');
+  }
+  if (has('baseUrl') || !patch) {
+    const parsed = parseSourceUrl(input.baseUrl);
+    if ('url' in parsed) out.baseUrl = parsed.url;
+    else errors.add(parsed.error);
+  }
+  if (has('apiKeyRef')) {
+    const ref = input.apiKeyRef;
+    if (ref === null || ref === '') out.apiKeyRef = null;
+    else if (isSourceKeyRef(typeof ref === 'string' ? ref.trim() : ref)) {
+      out.apiKeyRef = (ref as string).trim();
+    } else errors.add('apiKeyRef');
+  } else if (!patch) out.apiKeyRef = null;
+  if (has('active') || !patch) {
+    if (!has('active')) out.active = false;
+    else if (typeof input.active === 'boolean') out.active = input.active;
+    else errors.add('active');
+  }
+  if (has('fetchIntervalMinutes') || !patch) {
+    const minutes = has('fetchIntervalMinutes')
+      ? input.fetchIntervalMinutes
+      : SOURCE_INTERVAL_DEFAULT;
+    if (
+      typeof minutes === 'number' &&
+      Number.isSafeInteger(minutes) &&
+      minutes >= SOURCE_INTERVAL_MIN &&
+      minutes <= SOURCE_INTERVAL_MAX
+    ) {
+      out.fetchIntervalMinutes = minutes;
+    } else errors.add('fetchIntervalMinutes');
+  }
+  if (has('usageTerms') || !patch) {
+    const terms = cleanTerms(input.usageTerms);
+    if (terms) out.usageTerms = terms;
+    else errors.add('usageTerms');
+  }
+
+  // An active API source needs a key reference. Public APIs without a key are
+  // modelled as `rss` or get a reference once 082 can test them.
+  const merged = { ...current, ...out };
+  if (errors.size === 0 && merged.kind === 'api' && merged.active && !merged.apiKeyRef) {
+    errors.add('apiKeyRefMissing');
+  }
+  if (errors.size) throw new SourceValidationError([...errors]);
+  return patch ? out : (out as SourceInput);
+}
+
+export type SourceKeyStatus = 'none' | 'referenced';
+
+/** What a list or detail view may show. There is deliberately no key value field. */
+export type SourceDto = {
+  id: string;
+  name: string;
+  kind: SourceKind;
+  baseUrl: string;
+  apiKey: { status: SourceKeyStatus; ref: string | null };
+  active: boolean;
+  fetchIntervalMinutes: number;
+  usageTerms: string;
+  lastSuccessAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SourceRow = {
+  id: string;
+  name: string;
+  kind: SourceKind;
+  baseUrl: string;
+  apiKeyRef: string | null;
+  active: boolean;
+  fetchIntervalMinutes: number;
+  usageTerms: string;
+  lastSuccessAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/** Builds the public DTO field by field; nothing is spread from the row. */
+export function sourceDto(row: SourceRow): SourceDto {
+  const ref = isSourceKeyRef(row.apiKeyRef) ? row.apiKeyRef : null;
+  return {
+    id: row.id,
+    name: row.name,
+    kind: row.kind,
+    baseUrl: row.baseUrl,
+    apiKey: { status: ref ? 'referenced' : 'none', ref },
+    active: row.active,
+    fetchIntervalMinutes: row.fetchIntervalMinutes,
+    usageTerms: row.usageTerms,
+    lastSuccessAt: row.lastSuccessAt ? row.lastSuccessAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** When a source is next due, or null when it is inactive. */
+export function nextSourceFetch(
+  source: Pick<SourceDto, 'active' | 'fetchIntervalMinutes' | 'lastSuccessAt'>,
+  now = new Date(),
+): Date | null {
+  if (!source.active) return null;
+  if (!source.lastSuccessAt) return now;
+  const due = Date.parse(source.lastSuccessAt) + source.fetchIntervalMinutes * 60_000;
+  return new Date(Math.max(due, now.getTime()));
+}

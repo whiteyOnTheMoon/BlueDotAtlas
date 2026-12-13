@@ -48,3 +48,8 @@ Der Schutz der externen HTTP-API, des Einzeladmins und des öffentlichen Videopl
 ## 067 – Publikationsfelder
 
 Migration `0004_video_publication_067.sql` ergänzt `videos` um `description`, `language` (BCP 47, Standard `en`) und `thumbnail_artifact_id` und erzwingt die Veröffentlichungsregeln per CHECK: Slug-Format, Slug bei `published`, `published_at` nur bei `published`, Sprachformat, Beschreibungslänge. Details: [067](../product/video-publication-067.md).
+
+## 075 – Nachrichtenquellen
+
+Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_source_kind` (`rss`, `api`) an. CHECK-Regeln erzwingen Namen, `http(s)`-URL ohne Zugangsdaten, Schlüssel nur als Referenzname `BDA_SOURCE_…`, Referenzpflicht für aktive API-Quellen, Intervall 15–10080 min und Nutzungsauflagen. Der Name ist unter nicht gelöschten Quellen eindeutig (Groß-/Kleinschreibung egal). Details: [075](../product/sources-075.md).
+

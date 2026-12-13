@@ -132,7 +132,7 @@
 
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
-| **075** | Quellenmodell entwerfen | [#99](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/99) | Backlog |
+| **075** | Quellenmodell entwerfen | [#99](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/99) | **Zur Abnahme (DEC-106):** Tabelle `news_sources` mit Name, Typ RSS/API, Basis-URL, Schlüssel-Referenz, aktiv, Intervall, Nutzungsauflagen und letztem Erfolg. Schlüssel werden nur per Namen referenziert; Validierung, Datenbank-CHECK und DTO verhindern Klartext ([Doku](../product/sources-075.md)). |
 | **076** | Quellen-Verwaltungsoberfläche bauen | [#100](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/100) | Backlog |
 | **077** | RSS-Adapter und Parser implementieren | [#101](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/101) | Backlog |
 | **078** | NASA Earth Observatory als Pilotquelle anbinden | [#102](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/102) | Backlog |
