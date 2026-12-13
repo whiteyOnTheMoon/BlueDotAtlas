@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { UiState } from './ui-state';
 
 type RenderJob = {
   id: string;
@@ -152,9 +153,19 @@ export function RenderQueuePanel({
       ) : null}
       {notice ? <p role="status">{notice}</p> : null}
       {error ? (
-        <p className="auth-error" role="alert">
-          {error}
-        </p>
+        <UiState
+          kind="service_unavailable"
+          override={{ title: 'The render queue did not accept the request' }}
+          detail={error}
+          actions={{ retry: { onClick: () => setError(''), label: 'Dismiss and try again' } }}
+        />
+      ) : null}
+      {jobs[0]?.status === 'failed' ? (
+        <UiState
+          kind="render_failed"
+          detail={jobs[0].errorCode ? 'Error code: ' + jobs[0].errorCode : undefined}
+          actions={{ view_render_log: { href: '#render-jobs-heading' } }}
+        />
       ) : null}
       {hasVideo || jobs.some((job) => job.status === 'succeeded') ? (
         <p>
@@ -163,7 +174,7 @@ export function RenderQueuePanel({
           </a>
         </p>
       ) : null}
-      <h4>Persistent render jobs</h4>
+      <h4 id="render-jobs-heading">Persistent render jobs</h4>
       {jobs.length === 0 ? <p className="muted">No render jobs yet.</p> : null}
       <ul>
         {jobs.map((job) => (

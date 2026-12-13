@@ -341,6 +341,42 @@ try {
   await reopened.getByRole('heading', { name: 'New Video' }).waitFor();
   assert.equal(await reopened.locator('#wizard-editor-notes').inputValue(), 'New notes from browser tab A');
   await reopened.getByText(/Saved to database · revision 6 · /).waitFor();
+
+  // Roadmap 072: API failures leave the studio navigable and offer a next action.
+  const wizardApi = '**/api/v1/projects/' + id + '/wizard';
+  await reopened.route(wizardApi, (route) => route.fulfill({ status: 503, body: '{}' }));
+  await reopened.reload();
+  const loadState = reopened.locator('[data-ui-state="service_unavailable"]');
+  await loadState.getByRole('heading', { name: 'The service is temporarily unavailable' }).waitFor();
+  await loadState.getByText('Everything shown as saved is stored. Nothing was lost.').waitFor();
+  assert.equal(await reopened.locator('nav[aria-label="Studio steps"] a').count(), 7, 'steps stay navigable');
+  await reopened.locator('nav[aria-label="Studio steps"]').getByRole('link', { name: /Script Studio/ }).click();
+  await reopened.waitForURL('**/studio/script-studio');
+  await reopened.unroute(wizardApi);
+  await loadState.locator('[data-action="retry"]').click();
+  await reopened.getByRole('heading', { name: 'Script Studio' }).waitFor();
+  assert.equal(await reopened.locator('[data-ui-state]').count(), 0, 'state disappears after retry');
+  // An expired session while saving: the editor offers sign-in, the sidebar still works.
+  const stepApi = '**/api/v1/projects/' + id + '/wizard/steps/5';
+  await reopened.route(stepApi, (route) =>
+    route.request().method() === 'PATCH' ? route.fulfill({ status: 401, body: '{}' }) : route.continue());
+  await reopened.locator('#wizard-editor-notes').fill('Typed while signed out');
+  const sessionState = reopened.locator('[data-ui-state="session_expired"]');
+  await sessionState.getByRole('heading', { name: 'Your admin session has expired' }).waitFor();
+  assert.equal(await sessionState.getByRole('link', { name: 'Sign in again' }).getAttribute('href'), '/admin/login');
+  assert.equal(await reopened.locator('#wizard-editor-notes').inputValue(), 'Typed while signed out', 'local text kept');
+  await reopened.locator('.studio-save-indicator[data-save-state="error"]').waitFor();
+  await reopened.unroute(stepApi);
+  await sessionState.getByRole('button', { name: 'Retry autosave' }).click();
+  await savedRevision(reopened, 1);
+  await reopened.screenshot({ path: resolve(out, 'studio-error-states-1440-dark.png'), fullPage: true });
+  // Component library page lists every state.
+  await reopened.goto(browserOrigin + '/admin/ui-states');
+  await reopened.getByRole('heading', { name: 'Error and empty states' }).waitFor();
+  assert.equal(await reopened.locator('.ui-state-gallery [data-ui-state]').count(), 11);
+  await reopened.screenshot({ path: resolve(out, 'ui-states-gallery-1440-dark.png'), fullPage: true });
+  await reopened.goto(browserOrigin + '/admin/projects/' + id + '/studio/new-video');
+  await reopened.getByRole('heading', { name: 'New Video' }).waitFor();
   const allSteps = await reopened.locator('nav[aria-label="Studio steps"] a').count();
   assert.equal(allSteps, 7);
   await reopened.screenshot({ path: resolve(out, 'wizard-reopened-1440-dark.png'), fullPage: true });
@@ -380,11 +416,12 @@ try {
     simultaneousTabs: '409 without overwrite',
     approvals: 0,
     renderJobs: 0,
-    screenshots: 6,
+    screenshots: 8,
+    uiStates072: 'studio navigable on 503, retry recovers, 401 offers sign-in and keeps text, 11 library states',
     autosave071: 'save before leave without dialog, versions kept and restored, last saved state after reload',
     gating070: '15 render blockers listed, buttons disabled with reasons, no step hidden',
   }, null, 2) + '\n');
-  console.log('032/070/071 wizard PASS: autosave status, save-before-leave, versions and restore, step gating with reasons, persisted seven step notes, close/reopen, 409 two-tab conflict, review submission only, desktop/mobile Chrome and no jobs/approvals.');
+  console.log('032/070/071/072 wizard PASS: actionable error states, autosave status, save-before-leave, versions and restore, step gating with reasons, persisted seven step notes, close/reopen, 409 two-tab conflict, review submission only, desktop/mobile Chrome and no jobs/approvals.');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');

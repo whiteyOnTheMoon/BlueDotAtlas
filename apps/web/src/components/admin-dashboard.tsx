@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { DashboardCard } from '@bluedotatlas/db/api';
 import { BrandMark } from './brand-mark';
 import { CreateVideoForm } from './create-video-form';
+import { UiState } from './ui-state';
 import { changedLabel } from '../lib/dashboard-068';
 
 /** Roadmap 068: /admin dashboard with project cards and a prominent "+ Create New Video". */
@@ -51,16 +52,20 @@ export function AdminDashboard({
             Projects <span className="muted">· {cards.length} active</span>
           </h2>
           {unavailable ? (
-            <p className="auth-error" role="alert">
-              Projects cannot be loaded right now. The data service is temporarily unavailable.
-            </p>
+            <UiState
+              kind="service_unavailable"
+              override={{ title: 'Projects cannot be loaded right now' }}
+              actions={{ retry: { href: '/admin' }, go_dashboard: undefined }}
+            />
           ) : cards.length === 0 ? (
-            <div className="empty-state">
-              <p className="empty-state-title">No projects yet</p>
-              <p className="muted">
-                Start your first video above. Archived projects are listed under All projects.
-              </p>
-            </div>
+            <UiState
+              kind="empty"
+              override={{
+                title: 'No projects yet',
+                body: 'Start your first video above. Archived projects are listed under All projects.',
+              }}
+              actions={{ create: { href: '#dashboard-new-title', label: 'Start a new video' } }}
+            />
           ) : (
             <ul className="dashboard-grid">
               {cards.map((card) => (
