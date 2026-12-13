@@ -2,6 +2,7 @@
 // Roadmap 052: plan the shots of a film from its narration timing and a media catalog.
 // Usage: node scripts/plan-shots-052.mjs <narration-timing.json> <catalog.json> <out-shots.json> [--storyboard <063-shots.json>]
 // Writes a 063 shot plan (every shot with its reason) and prints the rhythm report.
+// Clips the 054 ranker refuses (rights, viewing, quality, resolution) are left out unless approved.
 // Exit 1 when the rhythm report has blockers (B-roll loop or reused segment).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,6 +14,21 @@ import {
   toShotPlan063,
 } from '../packages/video/scene-director/shot-planner.mjs';
 import { SOURCE_SECONDS } from './build-scene-063.mjs';
+import { eligibleCatalog } from '../packages/video/scene-director/asset-ranker.mjs';
+import { loadMedia } from './select-assets-054.mjs';
+
+/** 054 gate: the planner only sees clips with approved rights, viewing, quality and resolution (or an owner approval). */
+export function plannableCatalog(catalog) {
+  const { candidates, approvals } = loadMedia();
+  const { items, refused } = eligibleCatalog(catalog, candidates, { approvals });
+  return {
+    catalog: {
+      ...catalog,
+      items: items.map((x) => ({ ...x, seconds: x.seconds ?? SOURCE_SECONDS[x.id] })),
+    },
+    refused,
+  };
+}
 
 /** Storyboard hints from a hand-made 063 shot plan: chapter beats and infographic paragraphs. */
 export function storyboardFrom063(plan) {
@@ -37,8 +53,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
   const timing = read(args[0]);
-  const catalog = read(args[1]);
-  catalog.items = catalog.items.map((x) => ({ ...x, seconds: x.seconds ?? SOURCE_SECONDS[x.id] }));
+  const { catalog, refused } = plannableCatalog(read(args[1]));
+  for (const r of refused)
+    console.log(`not planned ${r.id}: ${r.gates.map((g) => `${g.gate} (${g.note})`).join(', ')}`);
   const plan = planShots(timing, catalog, {
     storyboard: storyboardPath ? storyboardFrom063(read(storyboardPath)) : undefined,
   });

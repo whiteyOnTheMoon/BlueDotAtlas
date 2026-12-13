@@ -1,60 +1,543 @@
 {
   "schemaVersion": 1,
   "roadmap": "052",
-  "note": "Media catalog of the private hurricane film for the 052 shot planner: metadata only (no media). Shot size and motifs per clip from the titles, rights manifests and owner-reviewed contact sheets; clip lengths come from SOURCE_SECONDS (063). The first motif is a clip's main motif.",
+  "note": "Media catalog of the private hurricane film for the 052 shot planner: metadata only (no media). Shot size and motifs per clip from the titles, rights manifests and owner-reviewed contact sheets; clip lengths come from SOURCE_SECONDS (063). The first motif is a clip's main motif. Place and year (054) from titles and rights manifests; `issues` are known quality problems; `excluded` keeps a clip out of the 052 planner.",
   "motifKeywords": {
-    "polo": ["Polo"],
-    "milton": ["Milton"],
-    "ian": ["Ian"],
-    "ida": ["Ida "],
-    "idalia": ["Idalia"],
-    "erin": ["Erin"],
-    "otis": ["Otis", "Acapulco"],
-    "helene": ["Helene"],
-    "calvin": ["Calvin"],
-    "john": ["John"],
-    "eye": ["eye"],
-    "clouds-rain": ["cloud", "rain", "thunderstorm", "lightning", "moist", "wet air", "vapo"],
-    "wind": ["wind", "spin", "rotat", "swirl"],
-    "intensification": ["intensif", "strengthen", "knots", "category", "explod", "overnight", "rapid"],
-    "ocean-heat": ["warm", "heat", "fuel", "temperature", "degrees", "hot"],
-    "currents": ["current", "Gulf Stream", "deep", "below the surface", "depth"],
-    "sea-level": ["sea level", "sea-level", "surge", "height of the sea", "rises"],
-    "el-nino": ["El Niño", "El Nino", "Pacific"],
-    "tracks": ["track", "path", "since 1900", "century", "record"],
-    "aircraft": ["aircraft", "plane", "Hurricane Hunter", "fly", "drone"],
-    "satellite": ["satellite", "measure", "instrument", "from space", "observ"],
-    "landfall": ["landfall", "coast", "Florida", "Mexico", "cities", "people"],
-    "warming": ["warming", "climate", "global temperature", "hotter", "future"],
-    "waves": ["wave", "surf", "sea state"]
+    "polo": [
+      "Polo"
+    ],
+    "milton": [
+      "Milton"
+    ],
+    "ian": [
+      "Ian"
+    ],
+    "ida": [
+      "Ida "
+    ],
+    "idalia": [
+      "Idalia"
+    ],
+    "erin": [
+      "Erin"
+    ],
+    "otis": [
+      "Otis",
+      "Acapulco"
+    ],
+    "helene": [
+      "Helene"
+    ],
+    "calvin": [
+      "Calvin"
+    ],
+    "john": [
+      "John"
+    ],
+    "eye": [
+      "eye"
+    ],
+    "clouds-rain": [
+      "cloud",
+      "rain",
+      "thunderstorm",
+      "lightning",
+      "moist",
+      "wet air",
+      "vapo"
+    ],
+    "wind": [
+      "wind",
+      "spin",
+      "rotat",
+      "swirl"
+    ],
+    "intensification": [
+      "intensif",
+      "strengthen",
+      "knots",
+      "category",
+      "explod",
+      "overnight",
+      "rapid"
+    ],
+    "ocean-heat": [
+      "warm",
+      "heat",
+      "fuel",
+      "temperature",
+      "degrees",
+      "hot"
+    ],
+    "currents": [
+      "current",
+      "Gulf Stream",
+      "deep",
+      "below the surface",
+      "depth"
+    ],
+    "sea-level": [
+      "sea level",
+      "sea-level",
+      "surge",
+      "height of the sea",
+      "rises"
+    ],
+    "el-nino": [
+      "El Niño",
+      "El Nino",
+      "Pacific"
+    ],
+    "tracks": [
+      "track",
+      "path",
+      "since 1900",
+      "century",
+      "record"
+    ],
+    "aircraft": [
+      "aircraft",
+      "plane",
+      "Hurricane Hunter",
+      "fly",
+      "drone"
+    ],
+    "satellite": [
+      "satellite",
+      "measure",
+      "instrument",
+      "from space",
+      "observ"
+    ],
+    "landfall": [
+      "landfall",
+      "coast",
+      "Florida",
+      "Mexico",
+      "cities",
+      "people"
+    ],
+    "warming": [
+      "warming",
+      "climate",
+      "global temperature",
+      "hotter",
+      "future"
+    ],
+    "waves": [
+      "wave",
+      "surf",
+      "sea state"
+    ]
   },
-  "breathMotifs": ["waves", "clouds-rain", "ocean-heat", "currents"],
+  "breathMotifs": [
+    "waves",
+    "clouds-rain",
+    "ocean-heat",
+    "currents"
+  ],
   "items": [
-    { "id": "P60-VID-001", "kind": "footage", "shotSize": "wide", "motifs": ["clouds-rain", "satellite", "eye"] },
-    { "id": "P60-VID-003", "kind": "footage", "shotSize": "close", "motifs": ["aircraft", "eye", "helene"] },
-    { "id": "P60-VID-005", "kind": "footage", "shotSize": "close", "motifs": ["waves"] },
-    { "id": "V2-VID-SVS5683-ELNINO-SSTA", "kind": "map", "shotSize": "global", "motifs": ["el-nino", "ocean-heat"] },
-    { "id": "V2-VID-CIRA-POLO-RI", "kind": "footage", "shotSize": "wide", "motifs": ["polo", "intensification"], "excluded": "7.6 s loop: no segment fits under the 3 s tail guard (063 v2g)" },
-    { "id": "V2-VID-SVS5681-POLO-GPM", "kind": "footage", "shotSize": "wide", "motifs": ["polo", "clouds-rain", "intensification", "satellite"] },
-    { "id": "F063-K1-SVS5131-IAN", "kind": "footage", "shotSize": "wide", "motifs": ["ian", "clouds-rain", "wind"], "usableFrom": 5 },
-    { "id": "F063-K2-SVS5401-MILTON", "kind": "footage", "shotSize": "wide", "motifs": ["milton", "intensification", "landfall"] },
-    { "id": "F063-K3-SVS4933-IDA", "kind": "footage", "shotSize": "close", "motifs": ["ida", "eye", "clouds-rain", "satellite"] },
-    { "id": "F063-K4-SVS5575-ERIN", "kind": "footage", "shotSize": "wide", "motifs": ["erin", "intensification"] },
-    { "id": "F063-K5-SVS5425-OCEANTEMP", "kind": "footage", "shotSize": "global", "motifs": ["currents", "ocean-heat"] },
-    { "id": "F063-K6-SVS5538-SWOT", "kind": "footage", "shotSize": "medium", "motifs": ["sea-level", "satellite", "currents"] },
-    { "id": "F063-K7-SVS5688-ELNINO", "kind": "footage", "shotSize": "global", "motifs": ["el-nino", "ocean-heat"] },
-    { "id": "F063-K8-SVS4456-GLOBALHAWK", "kind": "footage", "shotSize": "medium", "motifs": ["aircraft", "satellite"] },
-    { "id": "F063-K9-SVS5181-OTIS", "kind": "footage", "shotSize": "wide", "motifs": ["otis", "intensification", "landfall"] },
-    { "id": "F063-K10-SVS5611-SEALEVEL", "kind": "map", "shotSize": "global", "motifs": ["sea-level", "warming"] },
-    { "id": "F063-K11-SVS5377-TRACKS", "kind": "footage", "shotSize": "global", "motifs": ["tracks"] },
-    { "id": "F063-K12-SVS5600-SST23Y", "kind": "footage", "shotSize": "global", "motifs": ["ocean-heat", "warming"] },
-    { "id": "F063-K13-SVS5129-CALVIN", "kind": "footage", "shotSize": "wide", "motifs": ["calvin", "intensification"] },
-    { "id": "F063-K14-SVS5146-IDALIA", "kind": "footage", "shotSize": "wide", "motifs": ["idalia", "landfall"] },
-    { "id": "F063-K15-SVS5390-HELENE-TROPICS", "kind": "footage", "shotSize": "medium", "motifs": ["helene", "satellite", "eye"] },
-    { "id": "F063-K16-SVS5576-ERIN-TROPICS", "kind": "footage", "shotSize": "medium", "motifs": ["erin", "satellite"] },
-    { "id": "F063-K17-SVS5394-GULFDIVE", "kind": "footage", "shotSize": "global", "motifs": ["currents"], "excluded": "burned-in simulation statistics (063 v2)" },
-    { "id": "F063-K18-SVS5158-IDALIA-WINDS", "kind": "footage", "shotSize": "wide", "motifs": ["wind", "idalia"] },
-    { "id": "F063-K19-SVS4674-JOHN", "kind": "footage", "shotSize": "medium", "motifs": ["john", "clouds-rain", "satellite"] },
-    { "id": "F063-K20-SVS5603-GISTEMP", "kind": "footage", "shotSize": "global", "motifs": ["warming"] }
-  ]
+    {
+      "id": "P60-VID-001",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "clouds-rain",
+        "satellite",
+        "eye"
+      ],
+      "place": [
+        "pacific"
+      ],
+      "year": 2019
+    },
+    {
+      "id": "P60-VID-002",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "clouds-rain",
+        "satellite"
+      ],
+      "place": [
+        "atlantic"
+      ],
+      "year": 2024,
+      "excluded": "rights unreviewed in the pilot manifest"
+    },
+    {
+      "id": "P60-VID-003",
+      "kind": "footage",
+      "shotSize": "close",
+      "motifs": [
+        "aircraft",
+        "eye",
+        "helene"
+      ],
+      "place": [
+        "gulf",
+        "atlantic"
+      ],
+      "year": 2024
+    },
+    {
+      "id": "P60-VID-005",
+      "kind": "footage",
+      "shotSize": "close",
+      "motifs": [
+        "waves"
+      ],
+      "place": [
+        "atlantic"
+      ],
+      "year": 2021
+    },
+    {
+      "id": "P60-VID-ALT-004",
+      "kind": "footage",
+      "shotSize": "close",
+      "motifs": [
+        "waves"
+      ],
+      "place": [
+        "atlantic"
+      ],
+      "year": 2021,
+      "excluded": "rights blocked in the pilot manifest (Saildrone)"
+    },
+    {
+      "id": "V2-VID-SVS5683-ELNINO-SSTA",
+      "kind": "map",
+      "shotSize": "global",
+      "motifs": [
+        "el-nino",
+        "ocean-heat"
+      ],
+      "place": [
+        "pacific"
+      ],
+      "year": 2026
+    },
+    {
+      "id": "V2-VID-CIRA-POLO-RI",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "polo",
+        "intensification"
+      ],
+      "excluded": "7.6 s loop: no segment fits under the 3 s tail guard (063 v2g)",
+      "place": [
+        "pacific"
+      ],
+      "year": 2026
+    },
+    {
+      "id": "V2-VID-SVS5681-POLO-GPM",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "polo",
+        "clouds-rain",
+        "intensification",
+        "satellite"
+      ],
+      "place": [
+        "pacific"
+      ],
+      "year": 2026
+    },
+    {
+      "id": "F063-K1-SVS5131-IAN",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "ian",
+        "clouds-rain",
+        "wind"
+      ],
+      "usableFrom": 5,
+      "place": [
+        "gulf",
+        "atlantic"
+      ],
+      "year": 2022
+    },
+    {
+      "id": "F063-K2-SVS5401-MILTON",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "milton",
+        "intensification",
+        "landfall"
+      ],
+      "place": [
+        "gulf"
+      ],
+      "year": 2024
+    },
+    {
+      "id": "F063-K3-SVS4933-IDA",
+      "kind": "footage",
+      "shotSize": "close",
+      "motifs": [
+        "ida",
+        "eye",
+        "clouds-rain",
+        "satellite"
+      ],
+      "place": [
+        "gulf"
+      ],
+      "year": 2021
+    },
+    {
+      "id": "F063-K4-SVS5575-ERIN",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "erin",
+        "intensification"
+      ],
+      "place": [
+        "atlantic"
+      ],
+      "year": 2025
+    },
+    {
+      "id": "F063-K5-SVS5425-OCEANTEMP",
+      "kind": "footage",
+      "shotSize": "global",
+      "motifs": [
+        "currents",
+        "ocean-heat"
+      ],
+      "place": [
+        "global",
+        "atlantic"
+      ]
+    },
+    {
+      "id": "F063-K6-SVS5538-SWOT",
+      "kind": "footage",
+      "shotSize": "medium",
+      "motifs": [
+        "sea-level",
+        "satellite",
+        "currents"
+      ],
+      "place": [
+        "global"
+      ],
+      "year": 2023
+    },
+    {
+      "id": "F063-K7-SVS5688-ELNINO",
+      "kind": "footage",
+      "shotSize": "global",
+      "motifs": [
+        "el-nino",
+        "ocean-heat"
+      ],
+      "place": [
+        "pacific"
+      ],
+      "year": 2026
+    },
+    {
+      "id": "F063-K8-SVS4456-GLOBALHAWK",
+      "kind": "footage",
+      "shotSize": "medium",
+      "motifs": [
+        "aircraft",
+        "satellite"
+      ],
+      "place": [
+        "atlantic"
+      ],
+      "year": 2014
+    },
+    {
+      "id": "F063-K9-SVS5181-OTIS",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "otis",
+        "intensification",
+        "landfall"
+      ],
+      "place": [
+        "pacific"
+      ],
+      "year": 2023
+    },
+    {
+      "id": "F063-K10-SVS5611-SEALEVEL",
+      "kind": "map",
+      "shotSize": "global",
+      "motifs": [
+        "sea-level",
+        "warming"
+      ],
+      "place": [
+        "global"
+      ],
+      "year": 2025
+    },
+    {
+      "id": "F063-K11-SVS5377-TRACKS",
+      "kind": "footage",
+      "shotSize": "global",
+      "motifs": [
+        "tracks"
+      ],
+      "place": [
+        "global"
+      ]
+    },
+    {
+      "id": "F063-K12-SVS5600-SST23Y",
+      "kind": "footage",
+      "shotSize": "global",
+      "motifs": [
+        "ocean-heat",
+        "warming"
+      ],
+      "place": [
+        "global"
+      ],
+      "year": 2025
+    },
+    {
+      "id": "F063-K13-SVS5129-CALVIN",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "calvin",
+        "intensification"
+      ],
+      "place": [
+        "pacific"
+      ],
+      "year": 2023
+    },
+    {
+      "id": "F063-K14-SVS5146-IDALIA",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "idalia",
+        "landfall"
+      ],
+      "place": [
+        "gulf"
+      ],
+      "year": 2023
+    },
+    {
+      "id": "F063-K15-SVS5390-HELENE-TROPICS",
+      "kind": "footage",
+      "shotSize": "medium",
+      "motifs": [
+        "helene",
+        "satellite",
+        "eye"
+      ],
+      "place": [
+        "gulf"
+      ],
+      "year": 2024
+    },
+    {
+      "id": "F063-K16-SVS5576-ERIN-TROPICS",
+      "kind": "footage",
+      "shotSize": "medium",
+      "motifs": [
+        "erin",
+        "satellite"
+      ],
+      "place": [
+        "atlantic"
+      ],
+      "year": 2025
+    },
+    {
+      "id": "F063-K17-SVS5394-GULFDIVE",
+      "kind": "footage",
+      "shotSize": "global",
+      "motifs": [
+        "currents"
+      ],
+      "excluded": "burned-in simulation statistics (063 v2)",
+      "place": [
+        "gulf"
+      ],
+      "issues": [
+        "burned-in simulation statistics"
+      ]
+    },
+    {
+      "id": "F063-K18-SVS5158-IDALIA-WINDS",
+      "kind": "footage",
+      "shotSize": "wide",
+      "motifs": [
+        "wind",
+        "idalia"
+      ],
+      "place": [
+        "gulf",
+        "atlantic"
+      ],
+      "year": 2023
+    },
+    {
+      "id": "F063-K19-SVS4674-JOHN",
+      "kind": "footage",
+      "shotSize": "medium",
+      "motifs": [
+        "john",
+        "clouds-rain",
+        "satellite"
+      ],
+      "place": [
+        "pacific"
+      ],
+      "year": 2018
+    },
+    {
+      "id": "F063-K20-SVS5603-GISTEMP",
+      "kind": "footage",
+      "shotSize": "global",
+      "motifs": [
+        "warming"
+      ],
+      "place": [
+        "global"
+      ],
+      "year": 2025
+    }
+  ],
+  "placeKeywords": {
+    "pacific": [
+      "Pacific",
+      "Baja",
+      "Mexico",
+      "Acapulco"
+    ],
+    "atlantic": [
+      "Atlantic",
+      "Caribbean"
+    ],
+    "gulf": [
+      "Gulf",
+      "Florida"
+    ],
+    "global": [
+      "world",
+      "global",
+      "planet",
+      "Earth"
+    ]
+  }
 }

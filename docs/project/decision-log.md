@@ -360,3 +360,34 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-090 | Der Shot-Planner zerlegt die Sprach-Timeline an Satzpausen in 3–12-s-Einstellungen und wählt Clips nach Motiv und Abwechslung (Einstellungsgröße, Bewegung, Motiv). Jede Einstellung trägt eine Begründung. Derselbe Clip direkt hintereinander nur, wenn kein anderer freier Clip das Motiv zeigt (`justification`), nie dreimal. Der Rhythmusbericht wertet B-Roll-Schleifen ohne Begründung und doppelte Abschnitte als Blocker, auch bei Handplänen. Der Medienkatalog des Hurrikanfilms enthält nur Metadaten. | Zur Abnahme | Betreiber 13.12.2026: Reihenfolge 059 → 052 → 054 → 051 → 062 → 060 | Der Plan ist ein Vorschlag. Der abgenommene Hurrikanfilm bleibt der Handplan; ein Render des Planner-Plans braucht eine eigene Freigabe ([Doku](../video/shot-planner-052.md)). |
+
+## Betreiberentscheidung DEC-091 – Medienauswahl nur mit bestandenen Sperren oder Freigabe (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-091 | Der Asset-Ranker prüft erst Sperren (Lizenz gesperrt oder ungeprüft, keine Sichtung, Qualitätsproblem, unter 1920 px, zu kurz, kein Motiv, bei Veröffentlichung keine Freigabe dafür) und vergibt dann erklärbare Punkte (Motiv, Ort, Zeitraum, Auflösung, Lizenz, Qualität, Wiederholung). Automatisch gesetzt wird nur ein Clip ohne offene Sperre. Sonst ist es ein Vorschlag, der eine Freigabe in `docs/film/asset-approvals-054.json` braucht. Gesperrte Lizenzen und zu kurze Clips sind nicht freigebbar. Der Shot-Planner 052 plant nur freigegebene Clips. | Zur Abnahme | Betreiber 13.12.2026: Reihenfolge 059 → 052 → 054 → 051 → 062 → 060 | Freigaben nur auf ausdrückliche Betreiberentscheidung. Offen: `P60-VID-001` (1080 × 720 px) im abgenommenen Film ([Doku](../video/asset-ranker-054.md)). |
+| DEC-091 | Der Asset-Ranker prüft erst Sperren (Lizenz gesperrt oder ungeprüft, keine Sichtung, Qualitätsproblem, unter 1920 px, zu kurz, kein Motiv, bei Veröffentlichung keine Freigabe dafür) und vergibt dann erklärbare Punkte (Motiv, Ort, Zeitraum, Auflösung, Lizenz, Qualität, Wiederholung). Automatisch gesetzt wird nur ein Clip ohne offene Sperre. Sonst ist es ein Vorschlag, der eine Freigabe in `docs/film/asset-approvals-054.json` braucht. Gesperrte Lizenzen und zu kurze Clips sind nicht freigebbar. Der Shot-Planner 052 plant nur freigegebene Clips. | Zur Abnahme | Betreiber 13.12.2026: Reihenfolge 059 → 052 → 054 → 051 → 062 → 060 | Freigaben nur auf ausdrückliche Betreiberentscheidung. `P60-VID-001` (1080 × 720 px) ist nur für private Tests freigegeben (Betreiber 13.12.2026: „ja, freigabe aber nur für den test“) ([Doku](../video/asset-ranker-054.md)). |
+
+## Betreiberentscheidung DEC-092 – Szenentypen und Fallback-Hierarchie (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-092 | Szenen werden in fünf Visualisierungstypen eingeteilt (Cinematic Footage, Scientific Animation, Animated Data, Earth/Map, Documentary Graphics); jeder Clip im Katalog trägt seinen Typ. Für jede Szene gibt es eine Haupt- und eine Ersatzvisualisierung: zuerst ein anderer geprüfter Clip desselben Typs, dann die feste Kette je Typ, zuletzt die Texttafel. Ersatz muss dieselbe Aussage tragen; geprüft heißt: 054-Sperren bestanden bzw. Datenverweise vorhanden. | Zur Abnahme | Betreiber 13.12.2026: Reihenfolge 059 → 052 → 054 → 051 → 062 → 060 | Beschreibt und prüft, rendert aber nicht automatisch um; die Ersatzwahl im Film bleibt eine Review-Entscheidung ([Doku](../video/scene-taxonomy.md)). |
+
+## Betreiberentscheidung DEC-093 – Wiederaufnahme nur mit Teile-Manifest, Wiederholung nur bei wiederholbaren Fehlern (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-093 | Der Szenen-Renderer übernimmt bei einer Fortsetzung nur Teile, die im Teile-Manifest mit Größe und SHA-256 stehen und unverändert sind. Shot-Zwischenvideos werden nach einer Unterbrechung nie weiterverwendet. Fehler werden klassifiziert: Timeout, disk full (Zwischenvideos werden gelöscht, Teile bleiben), Abbruch und abgebrochene Downloads werden wiederholt; fehlende Quellen, QA-Fehler und geänderte Eingaben nicht. Film und Quittung entstehen erst nach den unabhängigen Prüfungen. | Zur Abnahme | Betreiber 13.12.2026: Reihenfolge 059 → 052 → 054 → 051 → 062 → 060 | Gilt für den Szenen-Renderer und den VPS-Filmlauf. Szenen-Renders über die DB-Queue kommen erst mit einem Szenen-Worker; der 046-Queue-Worker bleibt bei einem Versuch je Job ([Renderer](../video/scene-renderer-v1.md)). |
+
+## Betreiberentscheidung DEC-094 – Unveränderbares Render-Manifest vor jedem Render (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-094 | Vor jedem Render wird `render-manifest.v1.json` erzeugt. Es enthält finale Reihenfolge, Media-In/Out, Clips mit SHA-256 und Rechtestatus, Audio-Prüfsummen, verwendete Datenstände und Quellen sowie die Renderer-Version, als kanonisches JSON mit eigener SHA-256 und ohne Zeitstempel. Es wird einmal geschrieben; ein abweichendes Manifest unter demselben Namen wird abgelehnt. Dazu gibt es eine deterministische SVG-Timeline-Vorschau. | Zur Abnahme | Betreiber 13.12.2026: Reihenfolge 059 → 052 → 054 → 051 → 062 → 060 | Das Manifest beschreibt die Produktion; die Rechte-Nachprüfung vor einer Veröffentlichung ersetzt es nicht ([Doku](../video/render-manifest-060.md)). |
+
+## Betreiberentscheidung DEC-095 – TTS-CI-Jobs nur bei geänderten TTS-Eingaben (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-095 | Die beiden TTS-Jobs in `scene-render-v1-check.yml` (Pilot-V2-Stimme, 063-Erzählung, zusammen etwa 25–40 min) laufen nur noch, wenn sich etwas ändert, wovon sie abhängen: TTS-/Musik-Generatoren, Gemini-Abruf, `deploy/Dockerfile`, Skripttexte, Sprach-Timelines, Pilot-V2-Szene. Sonst werden sie übersprungen; Renderer-, Linter- und Planner-Tests laufen weiter immer. | Gilt | Betreiber 13.12.2026: „können wir die tts cis überspringen?“ | Nach Änderungen an den TTS-Jobs selbst wird der Workflow von Hand gestartet (`workflow_dispatch` führt alles aus). |
