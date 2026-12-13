@@ -32,6 +32,7 @@ on:
       - 'scripts/check-script-115.mjs'
       - 'scripts/check-visual-intents-116.mjs'
       - 'scripts/check-duration-117.mjs'
+      - 'scripts/check-fact-check-118.mjs'
       - 'docs/editorial/script.v1.example.json'
       - 'scripts/check-nasa-images-099.mjs'
       - 'packages/providers/**'
@@ -144,6 +145,8 @@ jobs:
         run: node scripts/check-visual-intents-116.mjs
       - name: 117 run time from narration (no filler for thin topics)
         run: node scripts/check-duration-117.mjs
+      - name: 118 script fact check (wrong number and unsourced sentence marked)
+        run: node scripts/check-fact-check-118.mjs
       - name: 099 NASA Image and Video Library with mandatory live search, preview and unreviewed import
         env:
           BDA_099_LIVE: '1'
@@ -190,6 +193,7 @@ jobs:
             .tmp-script-115-qa/
             .tmp-visual-116-qa/
             .tmp-duration-117-qa/
+            .tmp-fact-check-118-qa/
             .tmp-nasa-images-099-qa/
           if-no-files-found: error
           include-hidden-files: true

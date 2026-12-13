@@ -1,7 +1,10 @@
 import type { NextRequest, NextResponse } from 'next/server';
 import {
+  FactReviewInvalid,
   getOutline,
   getScriptVersion,
+  listFactReviews,
+  recordFactReview,
   llmGenerationStore,
   OutlineNoSnapshot,
   snapshotBrief,
@@ -21,6 +24,7 @@ import {
   SCRIPT_DRAFT_PROMPT,
   scriptFromModel,
 } from '@bluedotatlas/core/narration';
+import { factCheckScript, factReviewDecisions } from '@bluedotatlas/core/fact-check';
 import { estimateScriptDuration } from '@bluedotatlas/core/script-duration';
 import { applyVisualIntents, visualIntentsReport } from '@bluedotatlas/core/visual-intents';
 import {
@@ -78,6 +82,8 @@ function failure(error: unknown) {
   if (error instanceof ScriptSnapshotMismatch)
     return problem(409, 'snapshot_mismatch', error.message, 'document.basedOn');
   if (error instanceof OutlineNoSnapshot) return problem(409, 'no_snapshot', error.message);
+  if (error instanceof FactReviewInvalid)
+    return problem(400, 'invalid_review', error.message, 'decision');
   if (error instanceof LlmError) {
     const status = ['disabled', 'not_configured'].includes(error.code)
       ? 409
@@ -380,6 +386,86 @@ export async function readScriptDurationRoute(
       });
     }),
   );
+}
+
+/** Roadmap 118: the ScriptFactCheck report of the latest version with stored decisions. */
+async function factCheckFor(connection: Connection, projectId: string) {
+  const latest = await getScriptVersion(connection, projectId);
+  if (!latest) return null;
+  const brief = await snapshotBrief(connection, projectId, latest.snapshotVersion);
+  if (!brief) throw new OutlineNoSnapshot();
+  const outline = await getOutline(connection, projectId);
+  const reviews = await listFactReviews(connection, projectId);
+  return {
+    latest,
+    report: factCheckScript(latest.document, brief, outline?.outline ?? null, reviews),
+  };
+}
+
+export async function readFactCheckRoute(request: NextRequest, params: Promise<{ id: string }>) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  if (request.nextUrl.searchParams.size)
+    return problem(400, 'invalid_input', 'Query parameters are not allowed', 'query');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const checked = await factCheckFor(connection, parsed.id);
+      if (!checked) return problem(409, 'no_script', 'The project has no script yet');
+      return result({ scriptVersion: checked.latest.version, ...checked.report });
+    }),
+  );
+}
+
+export async function recordFactReviewRoute(request: NextRequest, params: Promise<{ id: string }>) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json))
+    return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
+  const extra = Object.keys(json).filter(
+    (k) => !['scriptVersion', 'findingId', 'decision', 'note'].includes(k),
+  );
+  if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  if (!(Number.isInteger(json.scriptVersion) && (json.scriptVersion as number) > 0))
+    return problem(400, 'invalid_input', 'scriptVersion must be a version', 'scriptVersion');
+  if (typeof json.findingId !== 'string' || !/^[0-9a-f]{16}$/.test(json.findingId))
+    return problem(400, 'invalid_input', 'findingId is not valid', 'findingId');
+  if (!factReviewDecisions.includes(json.decision as (typeof factReviewDecisions)[number]))
+    return problem(400, 'invalid_input', 'Unknown decision', 'decision');
+  if (json.note !== undefined && (typeof json.note !== 'string' || json.note.length > 1000))
+    return problem(400, 'invalid_input', 'note must be text up to 1000 characters', 'note');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const checked = await factCheckFor(connection, parsed.id);
+      if (!checked) return problem(409, 'no_script', 'The project has no script yet');
+      if (checked.latest.version !== json.scriptVersion)
+        throw new ScriptVersionConflict(checked.latest.version);
+      const finding = checked.report.findings.find((f) => f.id === json.findingId);
+      if (!finding) return problem(404, 'not_found', 'No such finding in the current report');
+      await recordFactReview(connection, parsed.id, {
+        scriptVersion: checked.latest.version,
+        finding,
+        decision: json.decision as (typeof factReviewDecisions)[number],
+        ...(typeof json.note === 'string' ? { note: json.note } : {}),
+      });
+      const after = await factCheckFor(connection, parsed.id);
+      return result({ scriptVersion: checked.latest.version, ...after!.report }, 201);
+    }),
+  );
+}
+
+export function rejectFactCheckMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD');
+}
+
+export function rejectFactReviewMethod(request: NextRequest) {
+  return methodDenied(request, 'POST');
 }
 
 export function rejectScriptDurationMethod(request: NextRequest) {

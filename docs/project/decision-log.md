@@ -643,3 +643,10 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-137 | Die Laufzeit eines Skripts wird aus Wortzahl und Sprechtempo (2,1 Wörter/s inkl. Satzpausen) plus den Pausen des Films geschätzt (Intro 3 s, 1 s zwischen Absätzen, 3 s zwischen Kapiteln, Outro 6 s), kalibriert an 063 v2g (Abweichung < 3 %). Abschnitte über ihrem Template-Budget werden gemeldet. Bei dünnem Stoff gibt es eine Warnung; als Ergänzung werden nur ungenutzte geprüfte Claims des Briefs genannt, nie erfundene Füllfakten oder generierter Text. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Kalibriert an einer Stimme; andere Stimmen übergeben ihr Tempo (M10). Keine Kosten ([Doku](../editorial/script-duration.md)). |
+
+## Technische Entscheidung DEC-138 – Faktenprüfung des Skripts mit nachvollziehbaren Entscheidungen (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-138 | `ScriptFactCheck` prüft die neueste Skriptfassung regelbasiert gegen Brief und Gliederung: Zahlen, Daten und Einheiten gegen den zitierten Claim, widersprüchliche Werte, Claims ohne (Primär-)Quelle, Einschränkungen, Wiederholungen. Befunde haben stabile IDs. Issues blockieren und lassen sich nur beheben oder als Fehlalarm mit Begründung schließen. Warnungen dürfen bewusst akzeptiert werden. Entscheidungen sind append-only, auditiert und in der Datenbank per CHECK abgesichert. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Wortmuster, kein inhaltliches Quellenverständnis. Kein Modell, keine Kosten. Migration 0019 ([Doku](../editorial/fact-check.md)). |
+

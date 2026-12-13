@@ -24,14 +24,14 @@ test('migrations run on fresh PostgreSQL and rerun safely; seed and soft delete 
     );
     assert.equal(
       first.rows[0].count,
-      19,
-      'baseline, domain, auth, lease-queue, 067 publication, 075 news-source, 083 ingestion, 085 news-item, 086 topic-cluster, 088 taxonomy, 090 claim, 091 research-date, 092 research-review, 094 project-topic, 095 topic-snapshot, 097 media-asset, 112 script-version, 113 llm-generation and 114 script-outline migration journal entries',
+      20,
+      'baseline, domain, auth, lease-queue, 067 publication, 075 news-source, 083 ingestion, 085 news-item, 086 topic-cluster, 088 taxonomy, 090 claim, 091 research-date, 092 research-review, 094 project-topic, 095 topic-snapshot, 097 media-asset, 112 script-version, 113 llm-generation, 114 script-outline and 118 fact-review migration journal entries',
     );
     await migrateDatabase(connection);
     const second = await connection.pool.query(
       'select count(*)::integer as count from drizzle.__drizzle_migrations',
     );
-    assert.equal(second.rows[0].count, 19, 'all nineteen migrations are idempotent');
+    assert.equal(second.rows[0].count, 20, 'all twenty migrations are idempotent');
 
     await seedDatabase(connection);
     await seedDatabase(connection);
