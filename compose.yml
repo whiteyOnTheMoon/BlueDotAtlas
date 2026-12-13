@@ -78,6 +78,36 @@ services:
     mem_limit: 512m
     networks:
       - private_db
+  ingest:
+    # Roadmap 083/DEC-151: news ingestion loop (feeds -> news items -> topic clusters, 086).
+    # Off unless the operator starts the `ingest` profile. Needs the internet for the feeds
+    # (edge) and the database (private_db); nothing else. Logs carry no addresses or keys.
+    profiles: [ingest]
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: worker
+    command: ["node", "apps/worker/dist/run-ingest-083.js"]
+    env_file:
+      - ${BDA_WEB_ENV_FILE:?Specify an externally stored private web env file}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 20s
+    cpus: 0.25
+    mem_limit: 256m
+    pids_limit: 100
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - edge
+      - private_db
   worker:
     # 027 only implements a synthetic test executor; not a production renderer.
     profiles: [future-renderer]

@@ -62,10 +62,12 @@ Neue Adresse = frischer Start: Ändert sich die Adresse einer Quelle, werden Val
 
 - Start: `pnpm --filter @bluedotatlas/worker start:ingest-083`. Mit `BDA_INGEST_ONCE=1` läuft genau ein Durchlauf.
 - Mehrere Instanzen sind erlaubt.
-- **Auf dem VPS ist der Worker noch nicht eingerichtet.** Dafür sind nötig:
-  - `db:migrate` (Migrationen 0005 und 0006);
-  - ein eigener Container oder Dienst.
-- Beides sind freigabepflichtige VPS-Schritte.
+- **Auf dem VPS (DEC-151):** Der Compose-Dienst `ingest` führt die Schleife aus. Er läuft nur mit dem Profil `ingest`, hat Internet (Netz `edge`) für die Feeds und die Datenbank (Netz `private_db`), ist read-only, ohne Capabilities und auf 0,25 CPU und 256 MB begrenzt. Er nutzt die Env-Datei von `web` (`DATABASE_URL`) und startet nach einem Neustart des Servers wieder (`unless-stopped`).
+  - Bauen: `docker compose --profile ingest build ingest`.
+  - Ein einzelner Durchlauf zur Kontrolle: `docker compose --profile ingest run --rm --no-deps -e BDA_INGEST_ONCE=1 ingest`.
+  - Dauerhaft starten: `docker compose --profile ingest up -d --no-deps ingest`. Logs mit `docker compose logs ingest`; sie enthalten nur Quellname, Ergebnis und Zahlen.
+  - Stoppen: `docker compose --profile ingest stop ingest`.
+  - Der Compose-Sicherheitscheck 029 prüft Profil, Netze, Grenzen und Befehl.
 
 ## Prüfung
 

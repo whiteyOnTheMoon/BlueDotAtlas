@@ -84,12 +84,12 @@ jobs:
           export BDA_TUNNEL_UID="$(id -u)"
           export BDA_TUNNEL_GID="$(id -g)"
           export BDA_CLOUDFLARED_IMAGE='cloudflare/cloudflared:ci-config-only-never-pull'
-          docker compose --profile future-renderer --profile maintenance -f compose.yml config --format json > "$RUNNER_TEMP/compose-base.json"
+          docker compose --profile future-renderer --profile maintenance --profile ingest -f compose.yml config --format json > "$RUNNER_TEMP/compose-base.json"
           node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-base.json" base
-          docker compose --profile future-renderer --profile maintenance -f compose.yml -f compose.loopback.yml config --format json > "$RUNNER_TEMP/compose-loopback.json"
+          docker compose --profile future-renderer --profile maintenance --profile ingest -f compose.yml -f compose.loopback.yml config --format json > "$RUNNER_TEMP/compose-loopback.json"
           node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-loopback.json" loopback
           # Config validation only: never start tunnel or reach Cloudflare.
-          docker compose --profile future-renderer --profile maintenance --profile future-tunnel -f compose.yml -f compose.cloudflare.yml config --format json > "$RUNNER_TEMP/compose-tunnel.json"
+          docker compose --profile future-renderer --profile maintenance --profile ingest --profile future-tunnel -f compose.yml -f compose.cloudflare.yml config --format json > "$RUNNER_TEMP/compose-tunnel.json"
           node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-tunnel.json" tunnel
           docker compose -f compose.yml -f compose.loopback.yml build web
           docker compose -f compose.yml -f compose.loopback.yml up -d --wait --wait-timeout 120 db web
