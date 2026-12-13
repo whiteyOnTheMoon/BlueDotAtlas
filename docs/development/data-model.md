@@ -107,3 +107,8 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 
 - `topic_snapshots`: Projekt, Version (eindeutig je Projekt), Topic-Schlüssel, Grund (`selected` oder `accepted_updates`), Inhalt (`topic-snapshot.v1`) und SHA-256-Hash.
 - Der Trigger `topic_snapshots_append_only` lehnt UPDATE und DELETE ab. Das Audit-Ereignis heißt `project.topic_snapshot`. Details: [095](../product/topic-snapshot-095.md).
+
+### Medien und Rechte (097, Migration `0015_media_assets_097`)
+
+- `media_assets`: Provider und Provider-ID (eindeutig), Herkunfts-URL, Urheber, Art (`bda_media_kind`), MIME-Typ, SHA-256, Größe, Länge, Auflösung. Ein Trigger verhindert das Löschen.
+- `asset_licenses`: Revision je Asset, Status (`bda_artifact_rights`), Rechtsgrundlage, Lizenzangaben, Credit, Auflagen, Einsatzkontexte (JSON-Array), Dateiversion, Prüf- und Ablaufdatum, Prüfer, Begründung. Append-only per Trigger; CHECK `asset_licenses_cleared_documented`. Details: [097](../product/media-assets-097.md).

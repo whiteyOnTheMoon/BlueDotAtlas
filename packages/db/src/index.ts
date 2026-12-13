@@ -134,3 +134,16 @@ export {
   withdrawEvidence,
 } from './claim-service.js';
 export type { ClaimDto, ClaimQuery, EvidenceDto } from './claim-service.js';
+export {
+  assetRightsGate,
+  createMediaAsset,
+  getAssetLicenses,
+  getMediaAsset,
+  listMediaAssets,
+  MediaAssetDuplicate,
+  MediaAssetNoFileHash,
+  MediaAssetNotFound,
+  recordAssetLicense,
+  updateMediaAsset,
+} from './media-asset-service.js';
+export type { AssetLicenseDto, MediaAssetDto, MediaAssetQuery } from './media-asset-service.js';
