@@ -44,3 +44,5 @@ Befund am 12.12.2026: `web` lief nur mit `compose.yml` + `compose.cloudflare.yml
 **Wichtig für spätere Arbeiten an `web`:** In `.env` nennt `COMPOSE_FILE` nur `compose.yml` und `compose.cloudflare.yml`. Ein einfaches `docker compose up -d web` würde den Medienordner wieder abhängen. `web` deshalb immer mit `-f compose.yml -f compose.cloudflare.yml -f compose.render-046.yml` und gesetztem `BDA_PILOT_046_GIT_SHA` starten.
 
 **Link zum Player (DEC-084):** Importierte Langfilme haben keinen Auftrag in der 046-Warteschlange. Deshalb fehlte auf der Projektseite der Knopf *Open private video preview*. Die Projektseite fragt jetzt zusätzlich `/api/v1/projects/<id>/videos` ab und zeigt den Knopf, sobald das Projekt ein gespeichertes privates Video hat. Der Player benennt importierte Filme als *Private long film (063 import)*.
+
+**Abnahme 13.12.2026 (DEC-085):** `web` mit #270 neu gebaut; der Knopf *Open private video preview* erscheint auf der Projektseite, der Film startet, Ton und Vorspulen funktionieren. 064 ist abgeschlossen.

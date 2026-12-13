@@ -324,3 +324,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-084 | Die Projektseite zeigt *Open private video preview*, sobald das Projekt ein gespeichertes privates Video hat, nicht nur nach einem erfolgreichen 046-Auftrag. Importierte 063-Filme bekommen im Player eine eigene Bezeichnung. | Entschieden | Betreiber 12.12.2026 nach dem VPS-Import: „wo finde ich das video jetzt im browser? ich seh nix..“ → „ja mch pr, freigabe für merge hast du.“ | Nur Lesen über die bestehende, sitzungsgeprüfte Video-API; nichts wird veröffentlicht. |
+
+## Betreiberentscheidung DEC-085 – Roadmap 064 abgeschlossen (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-085 | 064 (Routen- und Zugriffstrennung) ist abgeschlossen. Öffentlich sind nur `/`, die Login-Seite und die Login/Logout-Endpunkte; alle Admin-Seiten und `/api/v1/*` prüfen die DB-Sitzung vor dem Rendern (statischer Test in `pnpm test`, Laufzeit-Test im CI). Der v2g-Film läuft auf dem VPS im geschützten Player; Start, Ton und Vorspulen vom Betreiber bestätigt. | Entschieden | Betreiber 13.12.2026: „klappt alles, weiter gehts“ | Medien bleiben privat und `unreviewed`; keine Veröffentlichung. `web` auf dem VPS nur mit `compose.render-046.yml` starten ([Nachweis](../security/route-access-064.md)). |
