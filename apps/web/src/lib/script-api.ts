@@ -21,6 +21,7 @@ import {
   SCRIPT_DRAFT_PROMPT,
   scriptFromModel,
 } from '@bluedotatlas/core/narration';
+import { applyVisualIntents, visualIntentsReport } from '@bluedotatlas/core/visual-intents';
 import {
   definePrompt,
   llmAdapterFromEnv,
@@ -262,6 +263,82 @@ export async function generateScriptRoute(request: NextRequest, params: Promise<
       return result({ ...saved, generationId, check }, 201);
     }),
   );
+}
+
+/**
+ * Roadmap 116: GET returns `visual-intents.v1` for the latest version with its lint; POST
+ * fills missing visual and animation intents (no model, no cost) and saves a new version.
+ */
+export async function readVisualIntentsRoute(
+  request: NextRequest,
+  params: Promise<{ id: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  if (request.nextUrl.searchParams.size)
+    return problem(400, 'invalid_input', 'Query parameters are not allowed', 'query');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const latest = await getScriptVersion(connection, parsed.id);
+      if (!latest) return problem(409, 'no_script', 'The project has no script yet');
+      return result({ scriptVersion: latest.version, ...visualIntentsReport(latest.document) });
+    }),
+  );
+}
+
+export async function applyVisualIntentsRoute(
+  request: NextRequest,
+  params: Promise<{ id: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json))
+    return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
+  const extra = Object.keys(json).filter((k) => !['parentVersion', 'overwrite'].includes(k));
+  if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  const parent = json.parentVersion;
+  if (!(Number.isInteger(parent) && (parent as number) > 0))
+    return problem(400, 'invalid_input', 'parentVersion must be a version', 'parentVersion');
+  if (json.overwrite !== undefined && typeof json.overwrite !== 'boolean')
+    return problem(400, 'invalid_input', 'overwrite must be true or false', 'overwrite');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const latest = await getScriptVersion(connection, parsed.id);
+      if (!latest) return problem(409, 'no_script', 'The project has no script yet');
+      if (latest.version !== parent) throw new ScriptVersionConflict(latest.version);
+      const brief = await snapshotBrief(connection, parsed.id, latest.snapshotVersion);
+      if (!brief) throw new OutlineNoSnapshot();
+      const outline = await getOutline(connection, parsed.id);
+      const applied = applyVisualIntents(latest.document, brief, outline?.outline ?? null, {
+        overwrite: json.overwrite === true,
+      });
+      const saved = await saveScriptVersion(connection, parsed.id, {
+        document: applied.script,
+        parentVersion: latest.version,
+        origin: 'edited',
+        note: `visual intents (116): ${applied.changedSegments.length} segment(s)`,
+      });
+      return result(
+        {
+          ...saved,
+          changedSegments: applied.changedSegments,
+          intents: visualIntentsReport(saved.version.document),
+        },
+        saved.created ? 201 : 200,
+      );
+    }),
+  );
+}
+
+export function rejectVisualIntentsMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD, POST');
 }
 
 export function rejectScriptGenerateMethod(request: NextRequest) {

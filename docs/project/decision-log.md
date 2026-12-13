@@ -631,3 +631,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-135 | Der Skriptentwurf wird nur aus einer geprüften Gliederung (114) und den darin geplanten Brief-Claims erzeugt (Prompt `script.draft` 1.0, strenges Parsen). Eine deterministische Prüfung vergleicht jedes Segment mit den zitierten Claims: nicht im Brief vorhandene Zahlen/Monate, unbekannte Claims, unbelegte Zahlen und als Tatsache formulierte offene Fragen sind Probleme; falsch zugeordnete Zahlen, unbelegte Tatsachensätze und Übertreibungen sind Warnungen. Abschnitte mit Problemen werden als `needs_review` gespeichert, andere bleiben unberührt. Keine automatische zweite bezahlte Runde. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Einheitenvergleich, Dubletten, Widersprüche und gespeicherte Review-Entscheidungen folgen mit 118. Kein echter LLM-Lauf erfolgt ([Doku](../editorial/narration.md)). |
+
+## Technische Entscheidung DEC-136 – Visuelle Aufgabe je Segment, Texttafel nur als Notlösung (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-136 | Jedes Sprechertext-Segment erhält `visualIntent` (Bildtyp, Motiv, Daten- und Quellenbedarf, Tempo, Ersatzbilder nach der Fallback-Hierarchie 051) und `animationIntent`. Abgeleitet wird regelbasiert ohne Modell: Gliederungsplan vor Mechanismus (Diagramm) vor Zahl (Grafik) vor Datum (Zeitleiste) vor Ort (Karte) vor Footage. Hand-Intents bleiben erhalten; nur Abschnitte mit geänderter Regie verlieren ihre Freigabe. Die Prüfung verlangt eine visuelle Aufgabe je Segment und lehnt Texttafeln als Hauptbild ab. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Wortmuster, keine Bildverfügbarkeit; die Auswahl freigegebener Medien folgt in M08/054. Keine Kosten ([Doku](../editorial/visual-intents.md)). |
