@@ -1304,3 +1304,38 @@ export const audioQaReports = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 129: VoiceApproval (append-only, versioned per project). The latest record decides:
+ * an approval names the take that is the film's narration, with the timing it was approved
+ * with and the TimelineUpdate against the previous approval; a revocation withdraws it.
+ */
+export const voiceApprovals = pgTable(
+  'voice_approvals',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    takeId: uuid('take_id')
+      .notNull()
+      .references(() => narrationTakes.id, { onDelete: 'restrict' }),
+    decision: text('decision').notNull(),
+    scriptVersion: integer('script_version').notNull(),
+    timingVersion: text('timing_version').notNull(),
+    timingHash: text('timing_hash').notNull(),
+    durationSeconds: doublePrecision('duration_seconds').notNull(),
+    timeline: jsonb('timeline').$type<Record<string, unknown>>().notNull(),
+    timelineUpdate: jsonb('timeline_update').$type<Record<string, unknown>>(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('voice_approvals_project_version_idx').on(table.projectId, table.version),
+    check(
+      'voice_approvals_bounded',
+      sql`${table.decision} IS NOT NULL AND ${table.decision} IN ('approved', 'revoked') AND ${table.version} >= 1 AND ${table.scriptVersion} >= 1 AND ${table.timingHash} ~ '^[0-9a-f]{64}$' AND length(${table.timingVersion}) BETWEEN 1 AND 40 AND ${table.durationSeconds} >= 0 AND jsonb_typeof(${table.timeline}) = 'object' AND (${table.note} IS NULL OR length(${table.note}) <= 500)`,
+    ),
+  ],
+);

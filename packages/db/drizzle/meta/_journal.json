@@ -176,6 +176,13 @@
       "when": 1797192042424,
       "tag": "0024_audio_qa_127",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797193365500,
+      "tag": "0025_voice_approval_129",
+      "breakpoints": true
     }
   ]
 }
