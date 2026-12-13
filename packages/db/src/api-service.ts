@@ -36,6 +36,7 @@ export {
   deleteSource,
   getSource,
   listSources,
+  recordSourceSuccess,
   setSourceActive,
   SourceRefused,
   updateSource,

@@ -289,6 +289,7 @@ export function sourceWarnings(
     'kind' | 'baseUrl' | 'apiKey' | 'active' | 'fetchIntervalMinutes' | 'lastSuccessAt'
   >,
   now = new Date(),
+  options: { liveTest?: boolean } = {},
 ): SourceWarning[] {
   const out: SourceWarning[] = [];
   if (!source.active) {
@@ -331,11 +332,12 @@ export function sourceWarnings(
       message: 'Overdue: the last successful fetch is older than three fetch intervals.',
     });
   }
+  if (options.liveTest) return out;
   out.push({
     code: 'fetch_not_connected',
     level: 'info',
     message:
-      'Live feed test is not connected yet: it arrives with the RSS adapter (077) and the safe URL check (081).',
+      'Live feed test is not connected yet for custom sources: it arrives with the safe URL check (081). Built-in sources can be tested now.',
   });
   return out;
 }

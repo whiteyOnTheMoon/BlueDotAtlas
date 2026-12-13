@@ -38,8 +38,10 @@ for (const [directory, name] of required) {
     assert.equal(packageJson.private, true);
     if (directory === 'apps/web') {
       // 047: the web app reads private rendered videos through the storage package.
-      assert.equal(packageJson.scripts.typecheck, 'pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && next typegen && tsc --noEmit');
-      assert.equal(packageJson.scripts.build, 'pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && next build');
+      // 078: the built-in source test fetches through the providers package (server only).
+      assert.equal(packageJson.scripts.typecheck, 'pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && next typegen && tsc --noEmit');
+      assert.equal(packageJson.scripts.build, 'pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && next build');
+      assert.equal(packageJson.dependencies['@bluedotatlas/providers'], 'workspace:*');
       assert.equal(packageJson.dependencies.next, '16.4.6');
       assert.equal(packageJson.dependencies['@bluedotatlas/storage'], 'workspace:*');
     } else if (directory === 'packages/db') {

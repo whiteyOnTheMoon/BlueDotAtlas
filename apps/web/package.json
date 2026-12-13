@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && next dev",
-    "build": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && next build",
+    "dev": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && next dev",
+    "build": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && next build",
     "start": "next start",
-    "typecheck": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && next typegen && tsc --noEmit"
+    "typecheck": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && next typegen && tsc --noEmit"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -15,7 +15,8 @@
     "react-dom": "19.3.1",
     "@bluedotatlas/core": "workspace:*",
     "@bluedotatlas/db": "workspace:*",
-    "@bluedotatlas/storage": "workspace:*"
+    "@bluedotatlas/storage": "workspace:*",
+    "@bluedotatlas/providers": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

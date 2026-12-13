@@ -9,7 +9,33 @@ import { UiState } from './ui-state';
  * Sources are configured once and used by every video; nothing here is per project.
  * The API returns only the NAME of a server-side key, never its value.
  */
-type Source = SourceDto & { warnings: SourceWarning[] };
+type Source = SourceDto & {
+  warnings: SourceWarning[];
+  builtIn: { adapter: string; name: string } | null;
+};
+type BuiltInOffer = { adapter: string; name: string; baseUrl: string; added: boolean };
+type LiveTest = {
+  checkedAt: string;
+  status: 'ok' | 'not_modified';
+  total: number;
+  filteredOut: number;
+  repairs: string[];
+  items: { title: string; url: string; publishedAt: string | null; author: string | null }[];
+};
+
+const feedErrorText: Record<string, string> = {
+  timeout: 'the publisher did not answer in time',
+  network_error: 'the publisher could not be reached',
+  rate_limited: 'the publisher asked us to slow down (rate limit)',
+  http_error: 'the publisher answered with an error',
+  parse_error: 'the feed is not valid XML',
+  not_a_feed: 'the address no longer delivers a feed',
+  unsupported_content: 'the address no longer delivers a feed',
+  too_large: 'the feed is larger than the 5 MB limit',
+  redirect_loop: 'the address redirects in a loop',
+  redirect_refused: 'the address redirects somewhere it must not go',
+  url_refused: 'the address redirects outside the approved host',
+};
 type LoadError = 'session_expired' | 'service_unavailable' | null;
 
 type Draft = {
@@ -232,6 +258,7 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const [live, setLive] = useState<LiveTest | null>(null);
   const headingId = 'source-' + source.id + '-name';
 
   async function patch(change: Record<string, unknown>) {
@@ -254,7 +281,36 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
     setMessage(problem ?? (source.active ? 'Deactivated.' : 'Activated.'));
   }
 
+  async function liveTest() {
+    setBusy(true);
+    setMessage('Fetching the feed…');
+    setLive(null);
+    const { status, body } = await sourceRequest('/api/v1/sources/' + source.id + '/test', {
+      method: 'POST',
+      body: '{}',
+    });
+    setBusy(false);
+    if (status === 200) {
+      const test = body as unknown as LiveTest & { source: Source | null };
+      if (test.source) onChanged(test.source);
+      setLive(test);
+      setMessage('');
+      return;
+    }
+    const error = (body as { error?: { details?: { feedError?: string; status?: number } } } | null)
+      ?.error;
+    if (status === 502 && error?.details?.feedError) {
+      setMessage(
+        'Test failed: ' +
+          (feedErrorText[error.details.feedError] ?? 'the feed could not be read') +
+          (error.details.status ? ' (HTTP ' + error.details.status + ')' : '') +
+          '. Nothing was changed; try again later.',
+      );
+    } else setMessage(errorText(status, body));
+  }
+
   async function check() {
+    if (source.builtIn) return liveTest();
     setBusy(true);
     setMessage('');
     const { status, body } = await sourceRequest('/api/v1/sources/' + source.id);
@@ -273,6 +329,7 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
     >
       <div className="source-card-head">
         <h3 id={headingId}>{source.name}</h3>
+        {source.builtIn ? <span className="source-badge">Built-in adapter</span> : null}
         <span className="source-badge">{source.kind === 'rss' ? 'RSS' : 'API'}</span>
         <span className={'source-status source-status-' + (source.active ? 'on' : 'off')}>
           {source.active ? 'Active' : 'Inactive'}
@@ -315,6 +372,41 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
             ? 'see the warnings above.'
             : 'no problems found.'}
         </p>
+      ) : null}
+      {live ? (
+        <div className="source-live" role="status" data-live-status={live.status}>
+          <p className="source-checked">
+            <strong>Live test {formatTime(live.checkedAt)}:</strong>{' '}
+            {live.status === 'not_modified'
+              ? 'the feed has not changed since the last fetch.'
+              : live.total +
+                (live.total === 1 ? ' entry' : ' entries') +
+                ' from this source' +
+                (live.filteredOut
+                  ? ' (' + live.filteredOut + ' other items in the feed were left out)'
+                  : '') +
+                '.'}
+            {live.repairs.length
+              ? ' The publisher’s feed has a small XML defect that was repaired automatically.'
+              : ''}
+          </p>
+          {live.items.length ? (
+            <ol className="source-live-items" aria-label={'Latest entries from ' + source.name}>
+              {live.items.map((item) => (
+                <li key={item.url}>
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">
+                    {item.title}
+                  </a>
+                  <span className="muted">
+                    {' · '}
+                    {item.publishedAt ? formatTime(item.publishedAt) : 'no date'}
+                    {item.author ? ' · ' + item.author : ''}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </div>
       ) : null}
       {editing ? (
         <SourceForm
@@ -377,13 +469,18 @@ export function SourceRegister() {
   const [loadError, setLoadError] = useState<LoadError>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState('');
+  const [offers, setOffers] = useState<BuiltInOffer[]>([]);
+  const [offerError, setOfferError] = useState('');
 
   const load = useCallback(async () => {
     setLoadError(null);
     try {
       const { status, body } = await sourceRequest('/api/v1/sources');
-      if (status === 200) setSources((body as { items: Source[] }).items);
-      else setLoadError(status === 401 ? 'session_expired' : 'service_unavailable');
+      if (status === 200) {
+        const data = body as unknown as { items: Source[]; builtIns?: BuiltInOffer[] };
+        setSources(data.items);
+        setOffers(data.builtIns ?? []);
+      } else setLoadError(status === 401 ? 'session_expired' : 'service_unavailable');
     } catch {
       setLoadError('service_unavailable');
     }
@@ -394,6 +491,28 @@ export function SourceRegister() {
   }, [load]);
 
   const activeCount = sources?.filter((s) => s.active).length ?? 0;
+  const openOffers = offers.filter(
+    (offer) => !offer.added && !sources?.some((s) => s.baseUrl === offer.baseUrl),
+  );
+
+  async function addBuiltIn(offer: BuiltInOffer) {
+    setOfferError('');
+    const { status, body } = await sourceRequest('/api/v1/sources', {
+      method: 'POST',
+      body: JSON.stringify({ builtIn: offer.adapter }),
+    });
+    if (status !== 201) {
+      setOfferError(errorText(status, body));
+      return;
+    }
+    const created = body as Source;
+    setSources((current) =>
+      [...(current ?? []), created].sort((a, b) =>
+        a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
+      ),
+    );
+    setNotice('Added ' + created.name);
+  }
 
   return (
     <section
@@ -422,6 +541,30 @@ export function SourceRegister() {
           </button>
         ) : null}
       </div>
+      {sources && openOffers.length ? (
+        <div className="source-offers">
+          <h3>Built-in sources</h3>
+          <p className="muted">
+            Vetted official feeds with a fixed address and documented usage terms. They are added
+            inactive.
+          </p>
+          <div className="source-actions">
+            {openOffers.map((offer) => (
+              <button
+                key={offer.adapter}
+                className="button button-secondary"
+                type="button"
+                onClick={() => void addBuiltIn(offer)}
+              >
+                + Add {offer.name}
+              </button>
+            ))}
+          </div>
+          <p className="auth-error" role="alert" hidden={!offerError}>
+            {offerError}
+          </p>
+        </div>
+      ) : null}
       {sources ? (
         <p className="source-summary" role="status">
           {sources.length} {sources.length === 1 ? 'source' : 'sources'} · {activeCount} active
