@@ -925,3 +925,48 @@ export const scriptOutlines = pgTable(
     ),
   ],
 );
+
+export const factReviewDecisionValues = ['false_positive', 'will_fix', 'accepted'] as const;
+
+/**
+ * Roadmap 118: review decisions on ScriptFactCheck findings, append-only. The latest decision
+ * per finding counts; an issue closes only as a false positive.
+ */
+export const scriptFactReviews = pgTable(
+  'script_fact_reviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    scriptVersion: integer('script_version').notNull(),
+    findingId: text('finding_id').notNull(),
+    severity: text('severity').notNull(),
+    code: text('code').notNull(),
+    decision: text('decision').notNull(),
+    note: text('note').notNull().default(''),
+    reviewer: text('reviewer').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('script_fact_reviews_project_idx').on(table.projectId, table.createdAt),
+    check('script_fact_reviews_finding', sql`${table.findingId} ~ '^[0-9a-f]{16}$'`),
+    check(
+      'script_fact_reviews_decision',
+      sql.raw(`decision IN (${factReviewDecisionValues.map((k) => `'${k}'`).join(', ')})`),
+    ),
+    check('script_fact_reviews_severity', sql`${table.severity} IN ('issue', 'warning')`),
+    check(
+      'script_fact_reviews_issue_not_accepted',
+      sql`NOT (${table.severity} = 'issue' AND ${table.decision} = 'accepted')`,
+    ),
+    check(
+      'script_fact_reviews_false_positive_reason',
+      sql`${table.decision} <> 'false_positive' OR length(btrim(${table.note})) >= 5`,
+    ),
+    check(
+      'script_fact_reviews_bounded',
+      sql`${table.scriptVersion} > 0 AND length(${table.code}) BETWEEN 1 AND 40 AND length(${table.note}) <= 1000 AND length(btrim(${table.reviewer})) > 0 AND length(${table.reviewer}) <= 100`,
+    ),
+  ],
+);

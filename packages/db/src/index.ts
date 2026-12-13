@@ -179,3 +179,4 @@ export {
   snapshotBrief,
 } from './outline-service.js';
 export type { OutlineOrigin, OutlineVersionDto } from './outline-service.js';
+export { FactReviewInvalid, listFactReviews, recordFactReview } from './fact-review-service.js';
