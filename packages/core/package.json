@@ -24,7 +24,8 @@
     "./research-dates": "./dist/research-dates.js",
     "./research-review": "./dist/research-review.js",
     "./research-brief": "./dist/research-brief.js",
-    "./discover": "./dist/discover.js"
+    "./discover": "./dist/discover.js",
+    "./topic-snapshot": "./dist/topic-snapshot.js"
   },
   "dependencies": {
     "zod": "4.6.7"

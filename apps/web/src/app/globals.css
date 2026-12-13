@@ -1718,3 +1718,25 @@ a.wizard-step-button:focus-visible {
 .topic-compare td[data-best] {
   font-weight: 700;
 }
+
+/* Roadmap 095: frozen topic snapshot and changes since. */
+.discover-snapshot {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-control);
+  border-radius: var(--radius-sm);
+}
+.discover-snapshot p,
+.discover-snapshot ul {
+  margin: 0;
+}
+.discover-snapshot ul {
+  padding-left: 1.2em;
+}
+.discover-snapshot a {
+  color: var(--text);
+}
+.discover-snapshot .button {
+  justify-self: start;
+}

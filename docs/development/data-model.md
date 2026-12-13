@@ -102,3 +102,8 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 - `video_projects.topic_key`, `topic_label` und `topic_selected_at`: das in Studio-Schritt 3 gewählte Topic (stabiler Cluster-Schlüssel, Label zum Auswahlzeitpunkt).
 - Der CHECK `video_projects_topic` verlangt, dass alle drei Felder leer oder alle gesetzt sind.
 - Änderungen erzeugen die Audit-Ereignisse `project.topic_selected` bzw. `project.topic_cleared`. Details: [094](../product/discover-topics-094.md).
+
+### Topic-Snapshots (095, Migration `0014_topic_snapshots_095`)
+
+- `topic_snapshots`: Projekt, Version (eindeutig je Projekt), Topic-Schlüssel, Grund (`selected` oder `accepted_updates`), Inhalt (`topic-snapshot.v1`) und SHA-256-Hash.
+- Der Trigger `topic_snapshots_append_only` lehnt UPDATE und DELETE ab. Das Audit-Ereignis heißt `project.topic_snapshot`. Details: [095](../product/topic-snapshot-095.md).

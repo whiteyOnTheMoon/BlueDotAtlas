@@ -104,6 +104,18 @@ export type {
   TopicClusterQuery,
 } from './topic-cluster-service.js';
 export {
+  acceptTopicUpdates,
+  getTopicSnapshot,
+  getTopicSnapshots,
+  liveTopicState,
+  NoProjectTopic,
+} from './topic-snapshot-service.js';
+export type {
+  LiveTopicState,
+  SnapshotSummary,
+  TopicSnapshotDto,
+} from './topic-snapshot-service.js';
+export {
   getProjectTopic,
   ProjectTopicLocked,
   selectProjectTopic,

@@ -50,6 +50,18 @@ export type { NewsItemDto } from './news-item-service.js';
 export { getTopicCluster, listTopicClusters } from './topic-cluster-service.js';
 export type { TopicClusterDto } from './topic-cluster-service.js';
 export {
+  acceptTopicUpdates,
+  getTopicSnapshot,
+  getTopicSnapshots,
+  liveTopicState,
+  NoProjectTopic,
+} from './topic-snapshot-service.js';
+export type {
+  LiveTopicState,
+  SnapshotSummary,
+  TopicSnapshotDto,
+} from './topic-snapshot-service.js';
+export {
   getProjectTopic,
   ProjectTopicLocked,
   selectProjectTopic,
