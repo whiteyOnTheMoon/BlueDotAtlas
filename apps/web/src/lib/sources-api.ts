@@ -7,6 +7,11 @@ import {
   fetchBuiltInSource,
 } from '@bluedotatlas/providers/sources';
 import {
+  apiProviderFor,
+  resolveCredential,
+  testApiCredential,
+} from '@bluedotatlas/providers/credentials';
+import {
   assertPublicHost,
   checkFeedUrl,
   FeedError,
@@ -33,12 +38,23 @@ import { adminGate, boundedBody, databaseAction, methodDenied, problem, result }
  */
 function withWarnings(source: SourceDto) {
   const builtIn = builtInSourceFor(source.baseUrl);
+  const provider = source.kind === 'api' ? apiProviderFor(source.baseUrl) : null;
   return {
     ...source,
     builtIn: builtIn
       ? { adapter: builtIn.adapter, name: builtIn.name, topic: builtIn.topic }
       : null,
-    warnings: sourceWarnings(source, new Date(), { liveTest: !!builtIn || source.kind === 'rss' }),
+    // 082: whether the referenced key exists on the server. Never the value.
+    credential:
+      source.kind === 'api'
+        ? {
+            provider: provider ? { adapter: provider.adapter, name: provider.name } : null,
+            configured: resolveCredential(source.apiKey.ref) !== null,
+          }
+        : null,
+    warnings: sourceWarnings(source, new Date(), {
+      liveTest: !!builtIn || source.kind === 'rss' || !!provider,
+    }),
   };
 }
 
@@ -227,9 +243,10 @@ export function rejectSourceDetailMethod(request: NextRequest) {
 }
 
 /**
- * Roadmap 078/081: live test. Built-in sources fetch their vetted address on their vetted hosts.
+ * Roadmap 078/081/082: live test. Built-in sources fetch their vetted address on their vetted hosts.
  * Custom RSS sources (081) are fetched with the SSRF protection on every hop and at connect time,
- * plus the size, time and content-type limits. API sources answer 409 until 082.
+ * plus the size, time and content-type limits. API sources (082) test their server-side key
+ * against a vetted provider; the answer has status, HTTP status, duration and quota, never the key.
  * A successful fetch records `last_success_at`. Errors carry the fixed feed error code only.
  */
 export async function testSourceRoute(request: NextRequest, params: Promise<{ id: string }>) {
@@ -245,12 +262,18 @@ export async function testSourceRoute(request: NextRequest, params: Promise<{ id
     const source = await getSource(connection, id);
     if (!source) return problem(404, 'not_found', 'Resource not found');
     const builtIn = builtInSourceFor(source.baseUrl);
-    if (!builtIn && source.kind !== 'rss') {
-      return problem(
-        409,
-        'live_test_unavailable',
-        'Live tests for API sources arrive with the credential service (082)',
-      );
+    if (!builtIn && source.kind === 'api') {
+      // 082: keys are only ever sent to a vetted provider's fixed test endpoint.
+      const provider = apiProviderFor(source.baseUrl);
+      if (!provider) {
+        return problem(
+          409,
+          'live_test_unavailable',
+          'No vetted API provider for this address; only the configuration can be checked',
+        );
+      }
+      const credential = await testApiCredential(provider, resolveCredential(source.apiKey.ref));
+      return result({ credential, source: withWarnings(source) });
     }
     const checkedAt = new Date();
     try {

@@ -124,7 +124,7 @@ try {
   }
   await shot(page, '02-nasa-eo-live-test');
 
-  // 3. API sources get no live fetch before 082 (custom RSS: see 081); anonymous access is refused.
+  // 3. API sources without a vetted provider get no live fetch (082); anonymous access is refused.
   const cookies = (await context.cookies()).map((c) => c.name + '=' + c.value).join('; ');
   const created = await fetch(origin + '/api/v1/sources', {
     method: 'POST',
@@ -150,7 +150,7 @@ try {
     method: 'POST', headers: { Cookie: cookies, origin: 'https://evil.example' },
   });
   assert.equal(cross.status, 403);
-  checks.push('API source live test → 409 until 082; unknown built-in → 400; anonymous → 401; cross-origin → 403');
+  checks.push('API source without a vetted provider → 409; unknown built-in → 400; anonymous → 401; cross-origin → 403');
 
   assert.deepEqual(pageErrors, []);
   writeFileSync(resolve(out, 'results.json'), JSON.stringify({ result: 'PASS', live, checks, screenshots: shots }, null, 2) + '\n');

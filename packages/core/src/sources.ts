@@ -337,7 +337,7 @@ export function sourceWarnings(
     code: 'fetch_not_connected',
     level: 'info',
     message:
-      'Live feed test is not connected yet for custom sources: it arrives with the safe URL check (081). Built-in sources can be tested now.',
+      'No live test for this address: only RSS feeds and API sources of a vetted provider (082) are fetched; "Test" checks the configuration.',
   });
   return out;
 }
