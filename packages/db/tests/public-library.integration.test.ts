@@ -90,12 +90,16 @@ test('065: the public library lists only published, rights-cleared, live videos'
       publishedAt: new Date(Date.now() + day),
       finalArtifactId: await artifact(live.version.id, 'cleared', 5),
     });
-    await video(live, {
-      title: 'No slug',
-      status: 'published',
-      publishedAt: past(1),
-      finalArtifactId: await artifact(live.version.id, 'cleared', 6),
-    });
+    // 067: a published video without slug is rejected by the database itself.
+    await assert.rejects(
+      video(live, {
+        title: 'No slug',
+        status: 'published',
+        publishedAt: past(1),
+        finalArtifactId: await artifact(live.version.id, 'cleared', 6),
+      }),
+      (error: { cause?: { code?: string } }) => error.cause?.code === '23514',
+    );
     await video(gone, {
       title: 'Deleted project',
       slug: `deleted-${tag}`,

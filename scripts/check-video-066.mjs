@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, devices } from 'playwright';
-import { createProject, openDatabase } from '../packages/db/dist/index.js';
+import { createProject, markVideoReady, openDatabase, publishVideo, updateVideoMetadata, withdrawVideo } from '../packages/db/dist/index.js';
 
 const repo = new URL('..', import.meta.url).pathname;
 const out = resolve(repo, '.tmp-video-066-qa');
@@ -102,7 +102,8 @@ try {
   await artifact(main.version.id, 'thumbnail', keys.poster, sha.poster);
   await artifact(main.version.id, 'subtitle', keys.subtitles, sha.subtitles);
   const slug = 'synthetic-pattern-' + tag;
-  const mainVideo = await video(main, slug, 'Synthetic Test Pattern', mediaId);
+  // 067: created as a draft without slug, then edited, marked ready and published via the service.
+  const mainVideo = await video(main, null, 'Draft title', mediaId, 'draft', null);
   const plainSlug = 'plain-' + tag;
   await video(plain, plainSlug, 'Synthetic Plain Film', await artifact(plain.version.id, 'render', keys.media.replace('.mp4', '-p.mp4'), sha.media));
   store(keys.media.replace('.mp4', '-p.mp4'), mp4);
@@ -120,6 +121,15 @@ try {
   }
   const base = origin + '/videos/' + slug;
 
+  // 067: before publishing, neither the grid nor the URL shows the film.
+  await updateVideoMetadata(conn, mainVideo, { title: 'Synthetic Test Pattern', slug, description: 'A synthetic test pattern with a tone.\nUsed only for automated checks.', language: 'de' });
+  await markVideoReady(conn, mainVideo);
+  assert.equal((await fetch(base)).status, 404, 'ready, not published: no public URL');
+  assert.equal((await fetch(base + '/media')).status, 404);
+  assert.doesNotMatch(await (await fetch(origin + '/')).text(), /Synthetic Test Pattern/, 'not in the grid');
+  await publishVideo(conn, mainVideo);
+  checks.push('067: draft → metadata → ready stays invisible (grid and URL 404); publishVideo makes it public');
+
   // Page HTML: title, poster route, subtitles track; no storage keys or internal ids.
   const page = await fetch(base);
   assert.equal(page.status, 200);
@@ -127,10 +137,12 @@ try {
   assert.match(html, /Synthetic Test Pattern/);
   assert.match(html, new RegExp(`poster="/videos/${slug}/poster"`));
   assert.match(html, new RegExp(`<source src="/videos/${slug}/media" type="video/mp4"`));
-  assert.match(html, new RegExp(`<track kind="subtitles" src="/videos/${slug}/subtitles" srcLang="en"|<track kind="subtitles" src="/videos/${slug}/subtitles" srclang="en"`, 'i'));
+  assert.match(html, new RegExp(`<track kind="subtitles" src="/videos/${slug}/subtitles" srcLang="de" label="German"`, 'i'));
+  assert.match(html, /A synthetic test pattern with a tone\./);
+  assert.match(html, /<meta name="description" content="A synthetic test pattern with a tone\./);
   assert.doesNotMatch(html, /rendered\/|uploads\/|storage_key|bda-storage|[0-9a-f]{64}/);
   assert.ok(!html.includes(mainVideo), 'no internal video id');
-  checks.push('page: title, poster, MP4 source and WebVTT track; no storage keys, hashes or ids');
+  checks.push('page: title, description (meta + text), poster, MP4 source, WebVTT track in the video language (de/German); no storage keys, hashes or ids');
 
   // Media route: full, Range, suffix, unsatisfiable, HEAD, methods, query.
   const full = await fetch(base + '/media');
@@ -231,11 +243,12 @@ try {
   checks.push('Chrome desktop 1440 + iPhone 13, light/dark: MP4 plays (4 s, 1280 px), seek, 1 WebVTT cue, no horizontal scroll, no console errors');
 
   // Withdrawal takes effect immediately (no cache): unpublish → page and media 404.
-  await conn.pool.query(`UPDATE videos SET status = 'ready', published_at = NULL WHERE id = $1`, [mainVideo]);
+  await withdrawVideo(conn, mainVideo);
   assert.equal((await fetch(base)).status, 404);
   assert.equal((await fetch(base + '/media')).status, 404);
   assert.equal((await fetch(base + '/poster')).status, 404);
-  checks.push('unpublished again: page, media and poster are 404 at once');
+  checks.push('067 withdrawVideo: page, media and poster are 404 at once, gone from the grid');
+  assert.doesNotMatch(await (await fetch(origin + '/')).text(), /Synthetic Test Pattern/);
   console.log('066 VIDEO DETAIL PASS\n- ' + checks.join('\n- '));
 } finally {
   await browser?.close();

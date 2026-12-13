@@ -342,3 +342,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-087 | `/videos/<slug>` zeigt veröffentlichte, rechtegeprüfte Filme mit HTML5-Player, Poster (sonst Marken-Ersatzbild) und optionalen WebVTT-Untertiteln. Medien kommen über drei nur lesende Routen, die jede Anfrage neu gegen die Veröffentlichungsregeln prüfen (`public, no-cache`). Alles Nicht-Öffentliche ist eine 404. Die öffentliche Abfrage schließt jetzt auch gelöschte Videos und Hauptdateien aus. | Zur Abnahme | Betreiber 13.12.2026: „passt alles, weiter gehts“ (Start 066) | Keine Veröffentlichungsfunktion (067 ff.); private Filme bleiben privat ([Doku](../product/public-video-page-066.md)). |
+
+## Betreiberentscheidung DEC-088 – Publikationsmodell ohne Web-Veröffentlichung (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-088 | Videos erhalten Beschreibung, Sprache und ein eigenes Poster. Die Veröffentlichungsregeln (Slug-Format, Slug und Datum nur bei `published`, Sprache, Länge) stehen als CHECK-Constraints in PostgreSQL. Ein Dienst führt Metadaten-Änderung, „bereit“, Veröffentlichen und Zurückziehen unter Zeilensperre mit Audit aus und veröffentlicht nur, wenn Hauptdatei und Poster rechtegeprüft sind. Kein Web-Zugang: Veröffentlichen bleibt bis M12 ein separat freizugebender manueller Schritt. | Zur Abnahme | Betreiber 13.12.2026: „ok, weiter mit 067“ | Der private Hurrikanfilm bleibt `unreviewed` und unveröffentlicht ([Doku](../product/video-publication-067.md)). |

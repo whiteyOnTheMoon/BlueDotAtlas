@@ -178,7 +178,7 @@ test('066: the public video page and its media routes only serve published video
   assert.match(page, /export const dynamic = 'force-dynamic'/);
   assert.match(page, /<video[\s\S]*controls[\s\S]*playsInline[\s\S]*poster=/);
   assert.match(page, /'\/brand\/poster-fallback\.svg'/);
-  assert.match(page, /<track kind="subtitles"/);
+  assert.match(page, /<track\s+kind="subtitles"[\s\S]*srcLang=\{video\.language\}/);
   const lib = readFileSync(join(repo, 'apps/web/src/lib/public-video.ts'), 'utf8');
   assert.deepEqual([...lib.matchAll(/from '([^']+)'/g)].map((m) => m[1]).sort(), ['./byte-range', './media-storage', '@bluedotatlas/db/public', 'next/server', 'node:stream']);
   assert.match(lib, /const video = await getPublishedVideo\(connection, slug\);/);
@@ -194,4 +194,20 @@ test('066: the public video page and its media routes only serve published video
     assert.match(src, /export const HEAD = GET;/);
   }
   assert.ok(existsSync(join(repo, 'apps/web/public/brand/poster-fallback.svg')));
+});
+
+test('067: publication model – DB rules, server-only service, no web route publishes', () => {
+  const sql = readdirSync(join(repo, 'packages/db/drizzle')).filter((f) => f.startsWith('0004_')).map((f) => readFileSync(join(repo, 'packages/db/drizzle', f), 'utf8')).join('');
+  for (const rule of ['videos_published_require_slug', 'videos_published_at_only_when_published', 'videos_slug_format', 'videos_language_format', 'videos_description_length', 'thumbnail_artifact_id']) {
+    assert.match(sql, new RegExp(rule), rule);
+  }
+  const service = readFileSync(join(repo, 'packages/db/src/publication-service.ts'), 'utf8');
+  assert.match(service, /if \(media\.rights !== 'cleared'\) throw new PublicationRefused\('final_artifact_not_cleared'\)/);
+  assert.match(service, /if \(before\.status !== 'ready'\) throw new PublicationRefused\('not_ready'\)/);
+  for (const name of ['public-entry.ts', 'api-service.ts']) {
+    assert.doesNotMatch(readFileSync(join(repo, 'packages/db/src', name), 'utf8'), /publication-service|publishVideo/, name + ' must not expose publishing');
+  }
+  for (const f of walk(join(repo, 'apps/web/src'))) {
+    assert.doesNotMatch(readFileSync(f, 'utf8'), /publishVideo|withdrawVideo|markVideoReady|updateVideoMetadata/, relative(repo, f) + ': publishing is not exposed on the web yet (M12)');
+  }
 });

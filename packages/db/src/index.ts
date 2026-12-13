@@ -49,3 +49,11 @@ export {
   PUBLIC_LIBRARY_LIMIT,
 } from './public-library-service.js';
 export type { PublicLibraryVideo, PublicVideoDetail } from './public-library-service.js';
+export {
+  markVideoReady,
+  publishVideo,
+  PublicationRefused,
+  updateVideoMetadata,
+  withdrawVideo,
+} from './publication-service.js';
+export type { PublicationRefusalReason, VideoMetadataPatch } from './publication-service.js';

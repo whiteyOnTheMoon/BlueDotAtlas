@@ -23,12 +23,15 @@ export type PublicLibraryVideo = {
 
 /** Server-only: includes storage keys for the public media routes; never render these. */
 export type PublicVideoDetail = PublicLibraryVideo & {
+  description: string | null;
+  language: string;
   media: { storageKey: string; sha256: string | null };
   poster: { storageKey: string; sha256: string | null } | null;
   subtitles: { storageKey: string; sha256: string | null } | null;
 };
 
 const finalArtifact = alias(artifacts, 'final_artifact');
+const thumbnail = alias(artifacts, 'explicit_thumbnail');
 
 function publicVideo(): SQL {
   return and(
@@ -69,7 +72,20 @@ function companion(
   ) as SQL;
 }
 
-const posterExists = sql<boolean>`EXISTS (SELECT 1 FROM ${artifacts} WHERE ${companion('thumbnail')})`;
+/** 067: the video's own poster (thumbnail_artifact_id) wins when it is live and cleared. */
+const explicitPoster = and(
+  eq(thumbnail.kind, 'thumbnail'),
+  eq(thumbnail.rightsStatus, 'cleared'),
+  isNull(thumbnail.deletedAt),
+  isNotNull(thumbnail.storageKey),
+  sql`${thumbnail.projectVersionId} = ${videos.projectVersionId}`,
+  or(
+    like(thumbnail.storageKey, '%.jpg'),
+    like(thumbnail.storageKey, '%.png'),
+    like(thumbnail.storageKey, '%.webp'),
+  ),
+) as SQL;
+const posterExists = sql<boolean>`(${thumbnail.id} IS NOT NULL OR EXISTS (SELECT 1 FROM ${artifacts} WHERE ${companion('thumbnail')}))`;
 
 export async function listPublishedVideos(
   { db }: ReturnTypeOfOpenDatabase,
@@ -87,6 +103,7 @@ export async function listPublishedVideos(
     .from(videos)
     .innerJoin(videoProjects, eq(videoProjects.id, videos.projectId))
     .innerJoin(finalArtifact, eq(finalArtifact.id, videos.finalArtifactId))
+    .leftJoin(thumbnail, and(eq(thumbnail.id, videos.thumbnailArtifactId), explicitPoster))
     .where(publicVideo())
     .orderBy(desc(videos.publishedAt), desc(videos.id))
     .limit(bounded);
@@ -117,13 +134,18 @@ export async function getPublishedVideo(
       slug: videos.slug,
       durationMs: videos.durationMs,
       publishedAt: videos.publishedAt,
+      description: videos.description,
+      language: videos.language,
       versionId: videos.projectVersionId,
       mediaKey: finalArtifact.storageKey,
       mediaSha: finalArtifact.checksumSha256,
+      posterKey: thumbnail.storageKey,
+      posterSha: thumbnail.checksumSha256,
     })
     .from(videos)
     .innerJoin(videoProjects, eq(videoProjects.id, videos.projectId))
     .innerJoin(finalArtifact, eq(finalArtifact.id, videos.finalArtifactId))
+    .leftJoin(thumbnail, and(eq(thumbnail.id, videos.thumbnailArtifactId), explicitPoster))
     .where(and(publicVideo(), eq(videos.slug, slug)))
     .limit(1);
   if (!row) return null;
@@ -136,12 +158,16 @@ export async function getPublishedVideo(
       .limit(1);
     return found ? { storageKey: found.storageKey as string, sha256: found.sha256 } : null;
   };
-  const poster = await pick('thumbnail');
+  const poster = row.posterKey
+    ? { storageKey: row.posterKey, sha256: row.posterSha }
+    : await pick('thumbnail');
   return {
     title: row.title,
     slug: row.slug as string,
     durationMs: row.durationMs,
     publishedAt: row.publishedAt as Date,
+    description: row.description,
+    language: row.language,
     hasPoster: poster !== null,
     media: { storageKey: row.mediaKey as string, sha256: row.mediaSha },
     poster,

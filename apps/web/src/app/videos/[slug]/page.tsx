@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '../../../components/site-header';
-import { formatPublished, formatRuntime } from '../../../lib/public-library';
+import { formatPublished, formatRuntime, languageLabel } from '../../../lib/public-library';
 import { publicVideoPaths, readPublicVideo } from '../../../lib/public-video';
 
 // Roadmap 066: published videos only; everything else is the regular 404 page.
@@ -13,7 +13,10 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lookup = await readPublicVideo((await params).slug);
   if (lookup.state !== 'ok') return { title: 'BlueDotAtlas' };
-  return { title: lookup.video.title + ' · BlueDotAtlas' };
+  return {
+    title: lookup.video.title + ' · BlueDotAtlas',
+    ...(lookup.video.description ? { description: lookup.video.description } : {}),
+  };
 }
 
 export default async function VideoPage({ params }: Props) {
@@ -70,7 +73,12 @@ function VideoDetail({
         >
           <source src={paths.media} type="video/mp4" />
           {video.subtitles ? (
-            <track kind="subtitles" src={paths.subtitles} srcLang="en" label="English" />
+            <track
+              kind="subtitles"
+              src={paths.subtitles}
+              srcLang={video.language}
+              label={languageLabel(video.language)}
+            />
           ) : null}
           Your browser cannot play this video.
         </video>
@@ -84,6 +92,11 @@ function VideoDetail({
           {runtime ? ' · ' + runtime : ''}
           {video.subtitles ? ' · Subtitles available' : ''}
         </p>
+        {video.description ? (
+          <p className="video-description" lang={video.language}>
+            {video.description}
+          </p>
+        ) : null}
       </header>
     </article>
   );
