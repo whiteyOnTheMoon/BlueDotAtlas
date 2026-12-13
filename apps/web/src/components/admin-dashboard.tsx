@@ -6,12 +6,17 @@ import { UiState } from './ui-state';
 import { changedLabel } from '../lib/dashboard-068';
 
 /** Roadmap 068: /admin dashboard with project cards and a prominent "+ Create New Video". */
+export type SourceAlert = { attention: number; failing: number; overdue: number } | 'unavailable';
+
 export function AdminDashboard({
   cards,
   unavailable = false,
+  sources = null,
 }: {
   cards: DashboardCard[];
   unavailable?: boolean;
+  /** Roadmap 084: failing sources are shown here, never hidden. */
+  sources?: SourceAlert | null;
 }) {
   return (
     <>
@@ -29,6 +34,7 @@ export function AdminDashboard({
           </div>
           <nav className="dashboard-nav" aria-label="Studio navigation">
             <Link href="/admin/projects">All projects</Link>
+            <Link href="/admin/sources">Source health</Link>
             <form method="post" action="/api/auth/logout" className="signout-form">
               <button className="button button-secondary" type="submit">
                 Sign out
@@ -36,6 +42,22 @@ export function AdminDashboard({
             </form>
           </nav>
         </div>
+
+        {sources === 'unavailable' ? (
+          <p className="source-alert" role="alert" data-source-alert="unavailable">
+            <strong>Source health is unknown:</strong> the fetch log cannot be read right now.{' '}
+            <Link href="/admin/sources">Open source health</Link>
+          </p>
+        ) : sources && sources.attention > 0 ? (
+          <p className="source-alert" role="alert" data-source-alert="attention">
+            <strong>
+              {sources.attention} {sources.attention === 1 ? 'source needs' : 'sources need'}{' '}
+              attention:
+            </strong>{' '}
+            {sources.failing} failing, {sources.overdue} overdue.{' '}
+            <Link href="/admin/sources">Open source health</Link>
+          </p>
+        ) : null}
 
         <section className="panel-card dashboard-create" aria-labelledby="dashboard-create-heading">
           <div>

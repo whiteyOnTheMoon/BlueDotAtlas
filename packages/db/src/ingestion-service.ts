@@ -320,3 +320,103 @@ export async function countSourceEntries(
   );
   return Number(result.rows[0]?.n ?? 0);
 }
+
+export type SourceHealthRow = {
+  id: string;
+  name: string;
+  kind: 'rss' | 'api';
+  active: boolean;
+  fetchIntervalMinutes: number;
+  lastSuccessAt: string | null;
+  lastAttemptAt: string | null;
+  nextFetchAt: string | null;
+  failureCount: number;
+  lastErrorCode: string | null;
+  entries: number;
+  runs: FetchRunDto[];
+};
+
+/**
+ * Roadmap 084: every live source with its scheduling state, entry count and latest runs
+ * (newest first). Names and codes only: no addresses of runs, no keys, no feed content.
+ */
+export async function sourceHealth(
+  { pool }: ReturnTypeOfOpenDatabase,
+  runsPerSource = 5,
+): Promise<SourceHealthRow[]> {
+  const limit = Math.min(Math.max(runsPerSource, 1), 20);
+  const sources = await pool.query<{
+    id: string;
+    name: string;
+    kind: 'rss' | 'api';
+    active: boolean;
+    fetch_interval_minutes: number;
+    last_success_at: Date | null;
+    last_attempt_at: Date | null;
+    next_fetch_at: Date | null;
+    failure_count: number;
+    last_error_code: string | null;
+    entries: string;
+  }>(
+    `SELECT s.id, s.name, s.kind, s.active, s.fetch_interval_minutes, s.last_success_at,
+            s.last_attempt_at, s.next_fetch_at, s.failure_count, s.last_error_code,
+            (SELECT count(*) FROM source_entries e WHERE e.source_id = s.id)::text AS entries
+     FROM news_sources s WHERE s.deleted_at IS NULL
+     ORDER BY s.active DESC, s.failure_count DESC, lower(s.name) ASC`,
+  );
+  const runs = await pool.query<{
+    source_id: string;
+    id: string;
+    started_at: Date;
+    duration_ms: number;
+    outcome: FetchOutcome;
+    error_code: string | null;
+    http_status: number | null;
+    feed_format: string | null;
+    entries_total: number;
+    entries_new: number;
+    worker: string;
+  }>(
+    `SELECT r.* FROM news_sources s
+     CROSS JOIN LATERAL (
+       SELECT source_id, id, started_at, duration_ms, outcome, error_code, http_status,
+              feed_format, entries_total, entries_new, worker
+       FROM source_fetch_runs WHERE source_id = s.id
+       ORDER BY started_at DESC, id DESC LIMIT $1::integer
+     ) r
+     WHERE s.deleted_at IS NULL`,
+    [limit],
+  );
+  const bySource = new Map<string, FetchRunDto[]>();
+  for (const r of runs.rows) {
+    const list = bySource.get(r.source_id) ?? [];
+    list.push({
+      id: r.id,
+      startedAt: r.started_at.toISOString(),
+      durationMs: r.duration_ms,
+      outcome: r.outcome,
+      errorCode: r.error_code,
+      httpStatus: r.http_status,
+      feedFormat: r.feed_format,
+      entriesTotal: r.entries_total,
+      entriesNew: r.entries_new,
+      worker: r.worker,
+    });
+    bySource.set(r.source_id, list);
+  }
+  const iso = (d: Date | null) => (d ? d.toISOString() : null);
+  return sources.rows.map((s) => ({
+    id: s.id,
+    name: s.name,
+    kind: s.kind,
+    active: s.active,
+    fetchIntervalMinutes: s.fetch_interval_minutes,
+    lastSuccessAt: iso(s.last_success_at),
+    lastAttemptAt: iso(s.last_attempt_at),
+    nextFetchAt: iso(s.next_fetch_at),
+    failureCount: s.failure_count,
+    lastErrorCode: s.last_error_code,
+    entries: Number(s.entries),
+    runs: (bySource.get(s.id) ?? []).sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
+  }));
+}

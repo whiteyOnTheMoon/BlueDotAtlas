@@ -24,12 +24,14 @@ import {
   listSources,
   parseApiUuid,
   recordSourceSuccess,
+  sourceHealth,
   SourceRefused,
   SourceValidationError,
   updateSource,
   type SourceDto,
 } from '@bluedotatlas/db/api';
 import { sameOrigin } from './admin-auth';
+import { summarize } from './sources-health-084';
 import { adminGate, boundedBody, databaseAction, methodDenied, problem, result } from './api-v1';
 
 /**
@@ -335,4 +337,18 @@ async function customFeed(baseUrl: string) {
 
 export function rejectSourceTestMethod(request: NextRequest) {
   return methodDenied(request, 'POST');
+}
+
+/** Roadmap 084: health of every source (state, last success, runs, error codes). */
+export async function sourceHealthRoute(request: NextRequest) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  if (request.nextUrl.searchParams.size) {
+    return problem(400, 'invalid_input', 'Health route does not accept query parameters', 'query');
+  }
+  return databaseAction(async (connection) => result(summarize(await sourceHealth(connection, 5))));
+}
+
+export function rejectSourceHealthMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD');
 }
