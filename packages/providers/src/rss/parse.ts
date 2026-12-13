@@ -47,7 +47,8 @@ export type FeedErrorCode =
   | 'redirect_loop'
   | 'redirect_refused'
   | 'unsupported_content'
-  | 'url_refused';
+  | 'url_refused'
+  | 'private_address';
 
 /** Error with a fixed code; the message never contains feed content or URLs with secrets. */
 export class FeedError extends Error {

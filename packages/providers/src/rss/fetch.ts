@@ -44,6 +44,15 @@ function defaultAssert(url: URL) {
   if (url.username || url.password) throw new FeedError('url_refused');
 }
 
+/** 081: the safe fetch refuses non-public addresses at connect time with this code. */
+function refusedAtConnect(error: unknown): boolean {
+  for (let e = error, depth = 0; e && depth < 5; depth++) {
+    if ((e as { code?: unknown }).code === 'EPRIVATEADDRESS') return true;
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
 function retryAfter(value: string | null): number | undefined {
   if (!value) return undefined;
   if (/^\d+$/.test(value.trim())) return Math.min(Number(value), 86_400);
@@ -126,8 +135,9 @@ export async function fetchFeed(
           signal: controller.signal,
           credentials: 'omit',
         });
-      } catch {
-        throw new FeedError(controller.signal.aborted ? 'timeout' : 'network_error');
+      } catch (error) {
+        if (controller.signal.aborted) throw new FeedError('timeout');
+        throw new FeedError(refusedAtConnect(error) ? 'private_address' : 'network_error');
       }
 
       if ([301, 302, 303, 307, 308].includes(response.status)) {

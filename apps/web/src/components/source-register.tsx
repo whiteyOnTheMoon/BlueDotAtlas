@@ -44,12 +44,13 @@ const feedErrorText: Record<string, string> = {
   rate_limited: 'the publisher asked us to slow down (rate limit)',
   http_error: 'the publisher answered with an error',
   parse_error: 'the feed is not valid XML',
-  not_a_feed: 'the address no longer delivers a feed',
-  unsupported_content: 'the address no longer delivers a feed',
+  not_a_feed: 'the address does not deliver a feed',
+  unsupported_content: 'the address does not deliver a feed (it answers with another content type)',
   too_large: 'the feed is larger than the 5 MB limit',
   redirect_loop: 'the address redirects in a loop',
   redirect_refused: 'the address redirects somewhere it must not go',
-  url_refused: 'the address redirects outside the approved host',
+  url_refused: 'the address or a redirect target is not allowed',
+  private_address: 'the address or a redirect target points to a private network (blocked)',
 };
 type LoadError = 'session_expired' | 'service_unavailable' | null;
 
@@ -103,8 +104,14 @@ async function sourceRequest(path: string, init?: { method: string; body: string
 }
 
 function errorText(status: number, body: unknown): string {
-  const error = (body as { error?: { code?: string; details?: { field?: string } } } | null)?.error;
+  const error = (
+    body as { error?: { code?: string; message?: string; details?: { field?: string } } } | null
+  )?.error;
   if (status === 401) return 'Your administrator session ended. Sign in again.';
+  // 081: the server refuses unsafe feed addresses with a fixed, value-free reason.
+  if (status === 400 && error?.code === 'unsafe_url') {
+    return 'Address: ' + (error.message ?? 'this address is not allowed') + '.';
+  }
   if (status === 409) return 'Name: another source already uses this name.';
   if (status === 400 && error?.details?.field) {
     return error.details.field
@@ -325,7 +332,7 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
   }
 
   async function check() {
-    if (source.builtIn) return liveTest();
+    if (source.builtIn || source.kind === 'rss') return liveTest();
     setBusy(true);
     setMessage('');
     const { status, body } = await sourceRequest('/api/v1/sources/' + source.id);

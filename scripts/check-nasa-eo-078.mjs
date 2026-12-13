@@ -124,12 +124,12 @@ try {
   }
   await shot(page, '02-nasa-eo-live-test');
 
-  // 3. Custom sources still get no live fetch before 081; anonymous access is refused.
+  // 3. API sources get no live fetch before 082 (custom RSS: see 081); anonymous access is refused.
   const cookies = (await context.cookies()).map((c) => c.name + '=' + c.value).join('; ');
   const created = await fetch(origin + '/api/v1/sources', {
     method: 'POST',
     headers: { Cookie: cookies, origin, 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Custom 078 ' + Date.now(), kind: 'rss', baseUrl: 'https://feeds.example.org/custom.rss', usageTerms: 'synthetic' }),
+    body: JSON.stringify({ name: 'Custom API 078 ' + Date.now(), kind: 'api', baseUrl: 'https://api.example.org/v1', apiKeyRef: 'BDA_SOURCE_EXAMPLE_078', usageTerms: 'synthetic' }),
   });
   assert.equal(created.status, 201);
   const custom = await created.json();
@@ -150,7 +150,7 @@ try {
     method: 'POST', headers: { Cookie: cookies, origin: 'https://evil.example' },
   });
   assert.equal(cross.status, 403);
-  checks.push('custom source live test → 409 until 081; unknown built-in → 400; anonymous → 401; cross-origin → 403');
+  checks.push('API source live test → 409 until 082; unknown built-in → 400; anonymous → 401; cross-origin → 403');
 
   assert.deepEqual(pageErrors, []);
   writeFileSync(resolve(out, 'results.json'), JSON.stringify({ result: 'PASS', live, checks, screenshots: shots }, null, 2) + '\n');
