@@ -49,3 +49,15 @@ export { getNewsItem, listNewsItems } from './news-item-service.js';
 export type { NewsItemDto } from './news-item-service.js';
 export { getTopicCluster, listTopicClusters } from './topic-cluster-service.js';
 export type { TopicClusterDto } from './topic-cluster-service.js';
+export {
+  addEvidence,
+  ClaimNotFound,
+  ClaimReferenceError,
+  ClaimRuleError,
+  createClaim,
+  getClaim,
+  listClaims,
+  updateClaim,
+  withdrawEvidence,
+} from './claim-service.js';
+export type { ClaimDto, EvidenceDto } from './claim-service.js';
