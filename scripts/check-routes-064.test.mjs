@@ -152,3 +152,20 @@ test('064 / DEC-084: the project page links to the player for imported films too
   const importKind = readFileSync(join(repo, 'packages/db/src/film-063.ts'), 'utf8').match(/FILM_063_IMPORT_KIND = '([^']+)'/)[1];
   assert.match(preview, new RegExp(importKind + ": '"));
 });
+
+test('065: the public start page reads only the public library (no admin or write functions)', () => {
+  const page = readFileSync(join(app, 'page.tsx'), 'utf8');
+  const imports = [...page.matchAll(/from '([^']+)'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(imports, ['../components/site-header', '../lib/public-library', 'next/link']);
+  assert.match(page, /export const dynamic = 'force-dynamic'/);
+  const lib = readFileSync(join(repo, 'apps/web/src/lib/public-library.ts'), 'utf8');
+  assert.deepEqual([...lib.matchAll(/from '([^']+)'/g)].map((m) => m[1]), ['@bluedotatlas/db/public']);
+  const entry = readFileSync(join(repo, 'packages/db/src/public-entry.ts'), 'utf8');
+  const exported = [...entry.matchAll(/^\s+(?:type )?(\w+),?$/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(exported, ['PUBLIC_LIBRARY_LIMIT', 'PublicLibraryVideo', 'listPublishedVideos']);
+  const service = readFileSync(join(repo, 'packages/db/src/public-library-service.ts'), 'utf8');
+  for (const rule of [/eq\(videos\.status, 'published'\)/, /isNotNull\(videos\.slug\)/, /lte\(videos\.publishedAt, sql`now\(\)`\)/, /eq\(artifacts\.rightsStatus, 'cleared'\)/, /isNull\(videoProjects\.deletedAt\)/]) {
+    assert.match(service, rule);
+  }
+  assert.doesNotMatch(service, /\.(insert|update|delete)\(/);
+});

@@ -36,3 +36,4 @@ bda-*.sha256
 # DEC-077: project-local PostgreSQL data must never enter the build context
 .data
 **/.data
+.tmp-public-065-qa

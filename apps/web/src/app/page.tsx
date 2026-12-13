@@ -1,21 +1,27 @@
 import Link from 'next/link';
 import { SiteHeader } from '../components/site-header';
+import { formatPublished, formatRuntime, readPublicLibrary } from '../lib/public-library';
 
-export default function Home() {
+// Roadmap 065: read the published library on each request (no build-time DB access).
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  const library = await readPublicLibrary();
+  const items = library.available ? library.items : [];
   return (
     <>
       <SiteHeader />
       <main className="container public-view">
         <section className="public-hero" aria-labelledby="hero-heading">
           <div className="hero-copy">
-            <p className="eyebrow">Earth &amp; Climate Video Studio</p>
+            <p className="eyebrow">Documentary films about Earth</p>
             <h1 id="hero-heading">The Planet Has a Story.</h1>
             <p>
-              Science-led documentary stories about the world we share. Every published film will be
-              reviewed by an editor.
+              Short, science-led documentaries about oceans, storms, ice and climate. Every film is
+              reviewed by an editor before it appears here.
             </p>
             <a className="button button-primary" href="#library">
-              Explore the library
+              Watch the films
             </a>
           </div>
           <div className="hero-art" aria-hidden="true">
@@ -24,17 +30,64 @@ export default function Home() {
         </section>
         <section id="library" className="library-section" aria-labelledby="library-heading">
           <p className="eyebrow">Video library</p>
-          <h2 id="library-heading">Films, when they are ready</h2>
-          <div className="empty-state">
-            <p>No published films yet.</p>
-            <p className="muted">Only documentaries that pass editorial review will appear here.</p>
-          </div>
-          <p className="secondary-note">
-            Production and review happen in the <Link href="/admin/login">protected studio</Link>.
-          </p>
+          <h2 id="library-heading">Films</h2>
+          {items.length > 0 ? (
+            <ul className="video-grid" aria-label="Published films">
+              {items.map((video) => {
+                const runtime = formatRuntime(video.durationMs);
+                return (
+                  <li key={video.slug}>
+                    <Link
+                      className="video-card"
+                      href={'/videos/' + encodeURIComponent(video.slug)}
+                      prefetch={false}
+                    >
+                      <span className="video-card-art" aria-hidden="true">
+                        <span className="video-card-play" />
+                        {runtime ? <span className="video-card-runtime">{runtime}</span> : null}
+                      </span>
+                      <span className="video-card-body">
+                        <span className="video-card-title">{video.title}</span>
+                        <span className="video-card-meta">
+                          {runtime ? runtime + ' · ' : ''}
+                          <time dateTime={video.publishedAt.toISOString()}>
+                            {formatPublished(video.publishedAt)}
+                          </time>
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="empty-state" role="status">
+              <span className="empty-state-mark" aria-hidden="true" />
+              <div>
+                {library.available ? (
+                  <>
+                    <p className="empty-state-title">The first films are in production.</p>
+                    <p className="muted">
+                      They will appear here once they have passed editorial and rights review.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="empty-state-title">The library is briefly unavailable.</p>
+                    <p className="muted">Please try again in a few minutes.</p>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </section>
       </main>
-      <footer className="container site-footer">BlueDotAtlas · The Planet Has a Story.</footer>
+      <footer className="container site-footer">
+        <span>BlueDotAtlas · The Planet Has a Story.</span>
+        <Link href="/admin/login" className="footer-link">
+          Studio login
+        </Link>
+      </footer>
     </>
   );
 }

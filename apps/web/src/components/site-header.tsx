@@ -10,7 +10,6 @@ export function SiteHeader() {
           <Link href="/" aria-current="page">
             Library
           </Link>
-          <Link href="/admin/login">Admin studio</Link>
         </nav>
       </div>
     </header>

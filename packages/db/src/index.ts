@@ -42,3 +42,5 @@ export {
   parseApiWizardChange,
 } from '@bluedotatlas/core';
 export type { ApiCollection, ApiListQuery, ApiWizardChange } from '@bluedotatlas/core';
+export { listPublishedVideos, PUBLIC_LIBRARY_LIMIT } from './public-library-service.js';
+export type { PublicLibraryVideo } from './public-library-service.js';
