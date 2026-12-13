@@ -2048,3 +2048,65 @@ a.wizard-step-button:focus-visible {
   gap: 4px;
   overflow-wrap: anywhere;
 }
+/* Roadmap 125: pronunciation dictionary. */
+.voice-pronunciation {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+.voice-pronunciation h4 {
+  margin: 0;
+}
+.voice-controls input[type='text'] {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+.pronunciation-form {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: end;
+}
+.pronunciation-scroll {
+  position: relative;
+  width: 100%;
+  max-width: calc(100vw - 64px);
+  margin-top: 8px;
+  overflow-x: auto;
+}
+.pronunciation-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pronunciation-table th,
+.pronunciation-table td {
+  padding: 6px 8px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-control);
+}
+.voice-studio > *,
+.voice-pronunciation > * {
+  min-width: 0;
+}
+.voice-studio,
+.voice-dictionary {
+  min-width: 0;
+  max-width: 100%;
+}
+.voice-controls > * {
+  min-width: 0;
+}
+.voice-pronunciation audio {
+  width: 100%;
+  max-width: 480px;
+}
+.voice-pronunciation [data-pronunciation-spoken] {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

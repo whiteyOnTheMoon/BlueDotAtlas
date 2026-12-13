@@ -1099,7 +1099,12 @@ export const voicePreviews = pgTable(
     generationId: uuid('generation_id')
       .notNull()
       .references(() => ttsGenerations.id, { onDelete: 'restrict' }),
-    scriptVersion: integer('script_version').notNull(),
+    /** 125: 'script' (excerpt of the approved script) or 'pronunciation' (a test phrase). */
+    purpose: text('purpose').notNull().default('script'),
+    /** Null for pronunciation tests, which are not made from a script. */
+    scriptVersion: integer('script_version'),
+    /** What the provider was given after the pronunciation rules (125). */
+    spokenText: text('spoken_text'),
     presetId: text('preset_id').notNull(),
     provider: text('provider').notNull(),
     model: text('model').notNull(),
@@ -1118,7 +1123,32 @@ export const voicePreviews = pgTable(
     index('voice_previews_project_idx').on(table.projectId, table.createdAt),
     check(
       'voice_previews_bounded',
-      sql`${table.cacheKey} ~ '^[0-9a-f]{64}$' AND ${table.scriptVersion} > 0 AND length(${table.presetId}) BETWEEN 1 AND 60 AND length(${table.voiceId}) BETWEEN 1 AND 60 AND length(${table.text}) BETWEEN 1 AND 400 AND octet_length(${table.audio}) BETWEEN 44 AND 4000000 AND ${table.sampleRate} BETWEEN 8000 AND 48000 AND ${table.audioSeconds} > 0 AND ${table.audioSeconds} <= 60`,
+      sql`${table.cacheKey} ~ '^[0-9a-f]{64}$' AND ${table.purpose} IN ('script', 'pronunciation') AND (${table.purpose} = 'pronunciation' OR (${table.scriptVersion} IS NOT NULL AND ${table.scriptVersion} > 0)) AND (${table.spokenText} IS NULL OR length(${table.spokenText}) <= 1200) AND length(${table.presetId}) BETWEEN 1 AND 60 AND length(${table.voiceId}) BETWEEN 1 AND 60 AND length(${table.text}) BETWEEN 1 AND 400 AND octet_length(${table.audio}) BETWEEN 44 AND 4000000 AND ${table.sampleRate} BETWEEN 8000 AND 48000 AND ${table.audioSeconds} > 0 AND ${table.audioSeconds} <= 60`,
+    ),
+  ],
+);
+
+/**
+ * Roadmap 125: per-video pronunciation overrides. Every save is a new version (append-only);
+ * the latest version applies on top of the defaults in `@bluedotatlas/core/pronunciation`.
+ */
+export const projectPronunciations = pgTable(
+  'project_pronunciations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    entries: jsonb('entries').$type<unknown[]>().notNull(),
+    note: text('note').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('project_pronunciations_version_idx').on(table.projectId, table.version),
+    check(
+      'project_pronunciations_bounded',
+      sql`${table.version} > 0 AND jsonb_typeof(${table.entries}) = 'array' AND jsonb_array_length(${table.entries}) <= 200 AND length(${table.note}) <= 500`,
     ),
   ],
 );

@@ -146,3 +146,9 @@ export {
   voicePreviewKey,
 } from './voice-preview-service.js';
 export type { TtsGenerationInput, VoicePreviewDto } from './voice-preview-service.js';
+export {
+  getPronunciations,
+  PronunciationVersionConflict,
+  savePronunciations,
+} from './pronunciation-service.js';
+export type { PronunciationVersionDto } from './pronunciation-service.js';

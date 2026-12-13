@@ -369,7 +369,7 @@ try {
     );
     assert.equal(overflow, false, 'no horizontal scroll at ' + width);
   }
-  await page.locator('.voice-cache summary').click();
+  await page.locator('.voice-cache:not(.voice-dictionary) summary').click();
   await page.locator('.voice-hidden').count();
   await page.addScriptTag({ path: axePath });
   const violations = await page.evaluate(async () => {

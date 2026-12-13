@@ -37,7 +37,8 @@
     "./script-editor": "./dist/script-editor.js",
     "./script-approval": "./dist/script-approval.js",
     "./voice-presets": "./dist/voice-presets.js",
-    "./voice-preview": "./dist/voice-preview.js"
+    "./voice-preview": "./dist/voice-preview.js",
+    "./pronunciation": "./dist/pronunciation.js"
   },
   "dependencies": {
     "zod": "4.6.7"
