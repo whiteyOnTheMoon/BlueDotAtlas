@@ -26,7 +26,8 @@
     "./research-brief": "./dist/research-brief.js",
     "./discover": "./dist/discover.js",
     "./topic-snapshot": "./dist/topic-snapshot.js",
-    "./media-assets": "./dist/media-assets.js"
+    "./media-assets": "./dist/media-assets.js",
+    "./script-template": "./dist/script-template.js"
   },
   "dependencies": {
     "zod": "4.6.7"

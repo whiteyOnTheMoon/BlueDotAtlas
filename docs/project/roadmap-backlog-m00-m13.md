@@ -189,7 +189,7 @@
 
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
-| **111** | Dokumentarische Dramaturgie als Template definieren | [#135](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/135) | Backlog |
+| **111** | Dokumentarische Dramaturgie als Template definieren | [#135](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/135) | **Zur Abnahme (13.12.2026, DEC-131):** Template mit sechs Abschnitten (Hook, Kontext, Ereignis, Wissenschaft, Folgen, Fazit), Zweck, Mindeststoff, Zeitbudget und erlaubten Ausnahmen; das Budget folgt dem vorhandenen Stoff (2,1 Wörter/s gemessen), dünne Themen werden Kurzform oder abgelehnt, nie gestreckt ([Doku](../editorial/script-structure.md)) |
 | **112** | Skript- und Szenenmodell implementieren | [#136](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/136) | Backlog |
 | **113** | LLM-Adapter mit Promptversionierung entwickeln | [#137](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/137) | Backlog |
 | **114** | Recherche-Brief zu Gliederung erzeugen | [#138](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/138) | Backlog |
