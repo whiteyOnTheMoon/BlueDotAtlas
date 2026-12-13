@@ -330,3 +330,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-085 | 064 (Routen- und Zugriffstrennung) ist abgeschlossen. Öffentlich sind nur `/`, die Login-Seite und die Login/Logout-Endpunkte; alle Admin-Seiten und `/api/v1/*` prüfen die DB-Sitzung vor dem Rendern (statischer Test in `pnpm test`, Laufzeit-Test im CI). Der v2g-Film läuft auf dem VPS im geschützten Player; Start, Ton und Vorspulen vom Betreiber bestätigt. | Entschieden | Betreiber 13.12.2026: „klappt alles, weiter gehts“ | Medien bleiben privat und `unreviewed`; keine Veröffentlichung. `web` auf dem VPS nur mit `compose.render-046.yml` starten ([Nachweis](../security/route-access-064.md)). |
+
+## Betreiberentscheidung DEC-086 – Öffentliche Startseite zeigt nur veröffentlichte, rechtegeprüfte Filme (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-086 | Die öffentliche Startseite (065) zeigt Logo, Claim und ein Raster nur der Videos, die veröffentlicht sind, einen Slug und ein Veröffentlichungsdatum in der Vergangenheit haben, deren Hauptdatei den Rechte-Status `cleared` hat und deren Projekt nicht gelöscht ist. Sonst erscheint ein leerer Zustand; bei Datenbankausfall ein neutraler Hinweis. Der Studio-Login wandert aus der Navigation in die Fußzeile. | Zur Abnahme | Betreiber 13.12.2026: „klappt alles, weiter gehts“ (Start 065) | Liest nur über `@bluedotatlas/db/public`; nichts wird veröffentlicht. Detailseite 066, Sichtbarkeitsmodell 067 ([Doku](../product/public-start-page-065.md)). |
