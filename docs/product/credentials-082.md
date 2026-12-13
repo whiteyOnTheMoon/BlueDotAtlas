@@ -28,7 +28,8 @@ Abnahme: Ein ungültiger Key wird erkannt; ein gültiger Key erscheint nie im Fr
 | `unreachable` | Der Anbieter ist nicht erreichbar; der Schlüssel wurde nicht beurteilt. |
 | `unexpected_response` | Eine andere Antwort, auch ein Redirect; der Schlüssel wurde nicht beurteilt. |
 
-- Redirects werden nicht verfolgt. Zeitlimit 10 s. Der Antwortinhalt wird verworfen.
+- Redirects werden nicht verfolgt. Zeitlimit 15 s. Der Antwortinhalt wird verworfen.
+- Der APOD-Dienst hinter dem Gateway ist gelegentlich langsam oder gestört (in der CI beobachtet: 503 und Zeitüberschreitung). Dann meldet der Test „unreachable“ bzw. „unexpected_response“ und beurteilt den Schlüssel nicht. Die CI verlangt deshalb zwingend nur die Erkennung des ungültigen Schlüssels.
 
 ## Oberfläche und API
 
@@ -53,7 +54,7 @@ Abnahme: Ein ungültiger Key wird erkannt; ein gültiger Key erscheint nie im Fr
     - NASAs öffentlichen `DEMO_KEY`;
     - einen synthetischen ungültigen Schlüssel;
     - eine nicht gesetzte Referenz.
-  - Erwartet wird `missing` und `invalid` sowie `valid` (bei erschöpftem DEMO_KEY-Kontingent `rate_limited`).
+  - Zwingend: `missing` und `invalid`. Für den gültigen Schlüssel wird `valid` erwartet (bei erschöpftem DEMO_KEY-Kontingent `rate_limited`); eine Störung beim Anbieter wird gemeldet, nie als `invalid`.
   - Kein Schlüsselwert erscheint in einer der API-Antworten oder in der Seite.
 
 ## Grenzen

@@ -116,7 +116,7 @@ export async function testApiCredential(
   else headers[provider.auth.header] = (provider.auth.prefix ?? '') + key;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 10_000);
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 15_000);
   try {
     let response: Response;
     try {
