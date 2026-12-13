@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PronunciationPanel } from './pronunciation-panel';
 import { UiState } from './ui-state';
 
 /**
@@ -34,6 +35,8 @@ type Preview = {
   speed: number;
   style: string | null;
   text: string;
+  spokenText: string | null;
+  purpose: 'script' | 'pronunciation';
   audioSeconds: number;
   costEur: number;
   createdAt: string;
@@ -288,6 +291,23 @@ export function VoiceStudio({ projectId, readonly }: { projectId: string; readon
           </audio>
         </div>
       ) : null}
+
+      <PronunciationPanel
+        projectId={projectId}
+        readonly={readonly}
+        canListen={ready && !!preset && !!voice}
+        voice={
+          preset && voice
+            ? {
+                presetId,
+                voiceId,
+                language,
+                speed,
+                ...(state.provider.supportsStyle ? { style } : {}),
+              }
+            : null
+        }
+      />
 
       {state.hidden.length ? (
         <details className="voice-hidden">

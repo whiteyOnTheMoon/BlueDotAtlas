@@ -686,3 +686,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-144 | Voice Studio (Schritt 6) spricht den Anfang des freigegebenen Skripts (höchstens 320 Zeichen) mit wählbarem Preset, wählbarer Stimme, Sprache, Tempo (0,8–1,2) und Sprechanweisung. Proben werden unter einem SHA-256 aller klangrelevanten Einstellungen gecacht und nie doppelt bezahlt. Jeder TTS-Aufruf steht append-only in `tts_generations`. LLM- und TTS-Kosten bilden einen Monatstopf von 25 €. Ab 1 € braucht ein Auftrag eine Freigabe. Audio ist nur für Admins abrufbar und wird nie veröffentlicht. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Bisher kein echter TTS-Aufruf. Preis und Schlüssel setzt der Betreiber ([Doku](../voice/voice-preview.md)). |
 
+## Technische Entscheidung DEC-145 – Ausspracheglossar als Textumschreibung vor dem Provider, pro Video überschreibbar (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-145 | Zahlen, Koordinaten und Einheiten werden ausgeschrieben, Glossarbegriffe (Behörden, Akronyme, wissenschaftliche Namen, Orte) als ganze Wörter umgeschrieben, bevor der Text die Stimme erreicht. Gemini erhält natürliche Umschreibungen ohne Großbuchstaben, Kokoro IPA-Markup; SSML wird nicht verwendet. Einträge pro Video ersetzen Standards mit gleichem Begriff, versioniert und append-only. Der umgeschriebene Text gehört zum Cache-Schlüssel. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Hörprobe mit echter Stimme erst nach Freigabe von Preis und Schlüssel ([Doku](../voice/pronunciation.md)). |
+

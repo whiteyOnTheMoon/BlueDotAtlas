@@ -74,7 +74,9 @@ export const voicePreviewKey = (cacheInput: string) =>
 
 export type VoicePreviewDto = {
   id: string;
-  scriptVersion: number;
+  purpose: 'script' | 'pronunciation';
+  scriptVersion: number | null;
+  spokenText: string | null;
   presetId: string;
   provider: string;
   model: string;
@@ -90,7 +92,9 @@ export type VoicePreviewDto = {
 
 type Row = {
   id: string;
-  script_version: number;
+  purpose: 'script' | 'pronunciation';
+  script_version: number | null;
+  spoken_text: string | null;
   preset_id: string;
   provider: string;
   model: string;
@@ -104,13 +108,15 @@ type Row = {
   created_at: Date | string;
 };
 
-const SELECT = `SELECT p.id, p.script_version, p.preset_id, p.provider, p.model, p.voice_id,
+const SELECT = `SELECT p.id, p.purpose, p.script_version, p.spoken_text, p.preset_id, p.provider, p.model, p.voice_id,
   p.language, p.speed, p.style, p.text, p.audio_seconds, g.cost_eur::text AS cost_eur, p.created_at
   FROM voice_previews p JOIN tts_generations g ON g.id = p.generation_id`;
 
 const dto = (r: Row): VoicePreviewDto => ({
   id: r.id,
+  purpose: r.purpose,
   scriptVersion: r.script_version,
+  spokenText: r.spoken_text,
   presetId: r.preset_id,
   provider: r.provider,
   model: r.model,
@@ -151,7 +157,9 @@ export async function saveVoicePreview(
     projectId: string;
     cacheKey: string;
     generationId: string;
-    scriptVersion: number;
+    purpose?: 'script' | 'pronunciation';
+    scriptVersion: number | null;
+    spokenText?: string | null;
     presetId: string;
     provider: string;
     model: string;
@@ -171,7 +179,9 @@ export async function saveVoicePreview(
       projectId: input.projectId,
       cacheKey: input.cacheKey,
       generationId: input.generationId,
+      purpose: input.purpose ?? 'script',
       scriptVersion: input.scriptVersion,
+      spokenText: input.spokenText ?? null,
       presetId: input.presetId,
       provider: input.provider,
       model: input.model,
