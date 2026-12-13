@@ -133,15 +133,16 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
         detail={'HTTP ' + failed}
       />
     );
+  // A plain note, not an error state: an empty script is the normal start of step 5.
   if (!latest)
     return (
-      <UiState
-        kind="empty"
-        override={{
-          title: 'No script yet',
-          body: 'Select a topic, check the outline and draft the narration first. The script appears here scene by scene.',
-        }}
-      />
+      <section className="panel-card script-studio" aria-labelledby="script-studio-title">
+        <h3 id="script-studio-title">Script</h3>
+        <p className="muted" data-script-empty>
+          No script yet. Select a topic, check the outline and draft the narration first; the script
+          then appears here scene by scene.
+        </p>
+      </section>
     );
 
   const sections = latest.document.sections;
