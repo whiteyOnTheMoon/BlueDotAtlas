@@ -136,3 +136,13 @@ export {
   ScriptApprovalNotReady,
   scriptApprovalState,
 } from './script-approval-service.js';
+export {
+  findVoicePreview,
+  listVoicePreviews,
+  monthAiSpendEur,
+  saveVoicePreview,
+  ttsGenerationStore,
+  voicePreviewAudio,
+  voicePreviewKey,
+} from './voice-preview-service.js';
+export type { TtsGenerationInput, VoicePreviewDto } from './voice-preview-service.js';

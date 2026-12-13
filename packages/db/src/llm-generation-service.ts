@@ -1,5 +1,6 @@
 import { llmGenerations } from './schema.js';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
+import { monthAiSpendEur } from './voice-preview-service.js';
 
 /**
  * Roadmap 113: storage for LLM generations. Implements the `GenerationStore` contract of
@@ -33,18 +34,10 @@ export type LlmGenerationDto = Omit<LlmGenerationInput, 'input' | 'output'> & {
   hasOutput: boolean;
 };
 
-const monthStart = (now: Date) =>
-  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-
 export function llmGenerationStore(conn: ReturnTypeOfOpenDatabase) {
   return {
-    async monthSpendEur(now: Date) {
-      const r = await conn.pool.query<{ total: string | null }>(
-        'SELECT COALESCE(SUM(cost_eur), 0)::text AS total FROM llm_generations WHERE created_at >= $1::timestamptz',
-        [monthStart(now)],
-      );
-      return Number(r.rows[0]?.total ?? 0);
-    },
+    /** One pot for AI and TTS (policy 016, 124): LLM plus TTS spend of the month. */
+    monthSpendEur: (now: Date) => monthAiSpendEur(conn, now),
     async record(entry: LlmGenerationInput) {
       const [row] = await conn.db
         .insert(llmGenerations)

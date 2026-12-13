@@ -22,6 +22,7 @@ import {
 import { BrandMark } from './brand-mark';
 import { DiscoverTopics } from './discover-topics';
 import { ScriptStudio } from './script-studio';
+import { VoiceStudio } from './voice-studio';
 import { SourceRegister } from './source-register';
 import { UiState } from './ui-state';
 
@@ -782,6 +783,9 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                   ) : null}
                   {current === 5 ? (
                     <ScriptStudio projectId={projectId} readonly={!!readonly} />
+                  ) : null}
+                  {current === 6 ? (
+                    <VoiceStudio projectId={projectId} readonly={!!readonly} />
                   ) : null}
                   <nav className="studio-pager" aria-label="Previous and next step">
                     {current > 1 ? (
