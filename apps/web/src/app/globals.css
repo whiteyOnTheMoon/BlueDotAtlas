@@ -1953,3 +1953,27 @@ a.wizard-step-button:focus-visible {
 .script-version-view h5 {
   margin: 0;
 }
+/* Roadmap 120: script approval and downstream work. */
+.script-approval {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border-control);
+  border-left: 6px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+.script-approval[data-script-approved='true'] {
+  border-left-color: var(--accent-text);
+}
+.script-approval h4,
+.script-approval h5,
+.script-approval p {
+  margin: 0;
+}
+.script-approval ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.script-dependencies li[data-status='recheck'] {
+  font-weight: 600;
+}

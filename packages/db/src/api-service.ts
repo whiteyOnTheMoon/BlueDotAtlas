@@ -127,3 +127,12 @@ export {
 } from './outline-service.js';
 export type { OutlineOrigin, OutlineVersionDto } from './outline-service.js';
 export { FactReviewInvalid, listFactReviews, recordFactReview } from './fact-review-service.js';
+export {
+  listScriptApprovals,
+  listScriptDependencies,
+  recordScriptApproval,
+  recordScriptDependency,
+  ScriptApprovalInvalid,
+  ScriptApprovalNotReady,
+  scriptApprovalState,
+} from './script-approval-service.js';

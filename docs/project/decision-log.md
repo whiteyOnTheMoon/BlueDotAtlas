@@ -656,3 +656,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-139 | Studio-Schritt 5 bearbeitet das Skript szenenweise: Text eines Segments ändern, Szene freigeben oder wieder öffnen, einzelne Szene per LLM neu generieren, frühere Fassungen ansehen. Jede gespeicherte Fassung muss `approvalViolations` bestehen: freigegebene Szenen dürfen nur nach Wiedereröffnung geändert oder entfernt werden, nichts wird im selben Schritt geändert und freigegeben. Freigabe nur ohne offene Fakten-Issues (118). Komplett-Neugenerierung ist gesperrt, solange Szenen freigegeben sind. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Keine Segment-Umstrukturierung im Editor. Regeneration nur mit konfiguriertem LLM und Budget (113). Kein echter Modellaufruf im Test ([Doku](../editorial/script-editor.md)). |
 
+## Technische Entscheidung DEC-140 – Skriptfreigabe an Fassung und Hash gebunden, abhängige Arbeit wird abgeleitet neu geprüft (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-140 | Die Skriptfreigabe gilt nur für genau eine Fassung und ihren Inhalts-Hash. Sie setzt freigegebene Szenen und keine offenen Fakten-Issues voraus. Jede neue Fassung ist unfreigegeben. Stimme, Medien und Render speichern einen Fingerabdruck der freigegebenen Fassung (Text, Regie oder Ganzes je Szene). Ihr Status „Current“ oder „Recheck“ wird bei jeder Abfrage abgeleitet. Alte Aufnahmen werden nie für geänderten Text übernommen, auch nicht nach erneuter Freigabe. Entscheidungen und Fingerabdrücke sind append-only und auditiert. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | 070-Gating-Freigabe noch getrennt. Stimme und Render melden ihre Abhängigkeiten ab M10/M11. Migration 0020 ([Doku](../editorial/script-approval.md)). |
+

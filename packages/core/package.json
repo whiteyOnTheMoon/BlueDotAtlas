@@ -34,7 +34,8 @@
     "./visual-intents": "./dist/visual-intents.js",
     "./script-duration": "./dist/script-duration.js",
     "./fact-check": "./dist/fact-check.js",
-    "./script-editor": "./dist/script-editor.js"
+    "./script-editor": "./dist/script-editor.js",
+    "./script-approval": "./dist/script-approval.js"
   },
   "dependencies": {
     "zod": "4.6.7"

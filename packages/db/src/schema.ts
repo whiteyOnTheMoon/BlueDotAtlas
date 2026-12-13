@@ -970,3 +970,63 @@ export const scriptFactReviews = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 120: editorial approval of a script version, bound to its content hash.
+ * Append-only; the newest decision counts and holds only for that exact version.
+ */
+export const scriptApprovals = pgTable(
+  'script_approvals',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    scriptVersion: integer('script_version').notNull(),
+    contentHash: text('content_hash').notNull(),
+    decision: text('decision').notNull(),
+    note: text('note').notNull().default(''),
+    approver: text('approver').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('script_approvals_project_idx').on(table.projectId, table.createdAt),
+    check('script_approvals_decision', sql`${table.decision} IN ('approved', 'revoked')`),
+    check(
+      'script_approvals_bounded',
+      sql`${table.scriptVersion} > 0 AND ${table.contentHash} ~ '^[0-9a-f]{64}$' AND length(${table.note}) <= 1000 AND length(btrim(${table.approver})) > 0 AND length(${table.approver}) <= 100`,
+    ),
+    check(
+      'script_approvals_revoke_reason',
+      sql`${table.decision} <> 'revoked' OR length(btrim(${table.note})) >= 5`,
+    ),
+  ],
+);
+
+/**
+ * Roadmap 120: voice, media and render work records the script fingerprint it was made
+ * from. Whether it still matches is derived from the latest version, never stored.
+ */
+export const scriptDependencies = pgTable(
+  'script_dependencies',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    kind: text('kind').notNull(),
+    refId: text('ref_id').notNull(),
+    scriptVersion: integer('script_version').notNull(),
+    sectionIds: jsonb('section_ids').$type<string[]>().notNull().default([]),
+    fingerprint: jsonb('fingerprint').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('script_dependencies_project_idx').on(table.projectId, table.createdAt),
+    check('script_dependencies_kind', sql`${table.kind} IN ('voice', 'media', 'render')`),
+    check(
+      'script_dependencies_bounded',
+      sql`${table.scriptVersion} > 0 AND length(btrim(${table.refId})) > 0 AND length(${table.refId}) <= 120 AND jsonb_typeof(${table.sectionIds}) = 'array'`,
+    ),
+  ],
+);
