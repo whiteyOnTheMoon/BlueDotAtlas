@@ -46,6 +46,8 @@ export type ClaimInput = {
   unit: string | null;
   /** When the measured or described thing happened (091 separates this from publication). */
   observedAt: string | null;
+  /** Roadmap 091: end of the observation period (null = a single point in time). */
+  observedUntil: string | null;
   status: ClaimStatus;
   confidence: ClaimConfidence;
   uncertaintyNote: string | null;
@@ -75,6 +77,10 @@ export type EvidenceInput = {
   locator: string;
   excerpt: string | null;
   publishedAt: string | null;
+  /** Roadmap 091: when the source was last revised. */
+  updatedAt: string | null;
+  /** Roadmap 091: the data status the source reflects ("data as of"). */
+  dataAsOf: string | null;
   note: string | null;
 };
 
@@ -88,6 +94,7 @@ export type ClaimFieldError =
   | 'value'
   | 'unit'
   | 'observedAt'
+  | 'observedUntil'
   | 'status'
   | 'confidence'
   | 'uncertaintyNote'
@@ -98,6 +105,8 @@ export type ClaimFieldError =
   | 'locator'
   | 'excerpt'
   | 'publishedAt'
+  | 'updatedAt'
+  | 'dataAsOf'
   | 'note'
   | 'withdrawn';
 
@@ -173,6 +182,7 @@ const CLAIM_FIELDS = [
   'value',
   'unit',
   'observedAt',
+  'observedUntil',
   'status',
   'confidence',
   'uncertaintyNote',
@@ -183,6 +193,7 @@ const PATCH_FIELDS = [
   'value',
   'unit',
   'observedAt',
+  'observedUntil',
   'status',
   'confidence',
   'uncertaintyNote',
@@ -196,6 +207,8 @@ const EVIDENCE_FIELDS = [
   'locator',
   'excerpt',
   'publishedAt',
+  'updatedAt',
+  'dataAsOf',
   'note',
 ] as const;
 
@@ -231,6 +244,11 @@ function claimFields(input: Record<string, unknown>, allowed: readonly string[],
     if (d.ok) out.observedAt = d.value;
     else errors.add('observedAt');
   }
+  if (has('observedUntil') || !patch) {
+    const d = isoDate(input.observedUntil);
+    if (d.ok) out.observedUntil = d.value;
+    else errors.add('observedUntil');
+  }
   if (has('status') || !patch) {
     const s = input.status ?? (patch ? undefined : 'unverified');
     if ((claimStatuses as readonly unknown[]).includes(s)) out.status = s;
@@ -251,6 +269,13 @@ function claimFields(input: Record<string, unknown>, allowed: readonly string[],
     else errors.add('keyFigure');
   }
   return { out, errors };
+}
+
+/** Roadmap 091: a period needs a start and must not end before it starts. */
+export function periodInOrder(claim: { observedAt?: unknown; observedUntil?: unknown }) {
+  if (claim.observedUntil === null || claim.observedUntil === undefined) return true;
+  if (typeof claim.observedAt !== 'string' || typeof claim.observedUntil !== 'string') return false;
+  return Date.parse(claim.observedUntil) >= Date.parse(claim.observedAt);
 }
 
 export function parseClaimInput(value: unknown): ClaimInput {
@@ -277,6 +302,7 @@ export function parseClaimInput(value: unknown): ClaimInput {
   // Measurements are key figures unless explicitly marked otherwise.
   if (!Object.hasOwn(out, 'keyFigure')) out.keyFigure = out.kind === 'measurement';
   if (out.kind === 'measurement' && out.value === null && !errors.has('value')) errors.add('value');
+  if (!periodInOrder(out)) errors.add('observedUntil');
   if (errors.size) throw new ClaimValidationError([...errors]);
   return out as ClaimInput;
 }
@@ -321,6 +347,12 @@ export function parseEvidenceInput(value: unknown): EvidenceInput {
   const published = isoDate(input.publishedAt);
   if (published.ok) out.publishedAt = published.value;
   else errors.add('publishedAt');
+  const updated = isoDate(input.updatedAt);
+  if (updated.ok) out.updatedAt = updated.value;
+  else errors.add('updatedAt');
+  const asOf = isoDate(input.dataAsOf);
+  if (asOf.ok) out.dataAsOf = asOf.value;
+  else errors.add('dataAsOf');
   const note = optionalText(input.note, CLAIM_NOTE_MAX, { multiline: true });
   if (note.ok) out.note = note.value;
   else errors.add('note');

@@ -566,6 +566,8 @@ export const claims = pgTable(
     value: doublePrecision('value'),
     unit: text('unit'),
     observedAt: timestamp('observed_at', { withTimezone: true }),
+    // Roadmap 091: end of the observation period (null = point in time).
+    observedUntil: timestamp('observed_until', { withTimezone: true }),
     status: claimStatusEnum('status').default('unverified').notNull(),
     confidence: claimConfidenceEnum('confidence').default('low').notNull(),
     uncertaintyNote: text('uncertainty_note'),
@@ -583,6 +585,10 @@ export const claims = pgTable(
     check(
       'claims_measurement_value',
       sql`${table.kind} <> 'measurement' OR ${table.value} IS NOT NULL`,
+    ),
+    check(
+      'claims_observation_period',
+      sql`${table.observedUntil} IS NULL OR (${table.observedAt} IS NOT NULL AND ${table.observedUntil} >= ${table.observedAt})`,
     ),
     // A visible uncertainty marker always carries its explanation.
     check(
@@ -607,6 +613,9 @@ export const claimEvidence = pgTable(
     locator: text('locator').notNull(),
     excerpt: text('excerpt'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
+    // Roadmap 091: last revision of the source and the data status it reflects.
+    sourceUpdatedAt: timestamp('source_updated_at', { withTimezone: true }),
+    dataAsOf: timestamp('data_as_of', { withTimezone: true }),
     note: text('note'),
     addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
     /** Evidence is never deleted; a wrong link is withdrawn and stops counting. */

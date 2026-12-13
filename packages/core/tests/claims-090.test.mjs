@@ -32,6 +32,7 @@ test('090: claims parse with defaults; measurements are key figures and need a v
     value: 902,
     unit: 'hPa',
     observedAt: '2026-10-28T06:00:00.000Z',
+    observedUntil: null,
     status: 'unverified',
     confidence: 'low',
     uncertaintyNote: null,

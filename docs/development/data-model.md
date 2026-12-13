@@ -85,3 +85,9 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 - `claim_evidence` speichert die Belege: primär/sekundär, Haltung, Quelle, Herausgeber, genaue Fundstelle, Auszug, Datum und optional den NewsItem.
   - Belege werden nie gelöscht, nur mit `withdrawn_at` zurückgezogen.
 - Details: [090](../product/claims-evidence-090.md).
+
+### Research-Daten (091, Migration `0011_research_dates_091`)
+
+- `claims.observed_until` ergänzt `observed_at` zu einem Messzeitraum. Der CHECK `claims_observation_period` verlangt einen Anfang, und das Ende darf nicht davor liegen.
+- `claim_evidence.source_updated_at` (API `updatedAt`) und `claim_evidence.data_as_of` (API `dataAsOf`) stehen neben `published_at`.
+- Einordnung und Datenstand werden beim Lesen berechnet (`@bluedotatlas/core/research-dates`), nicht gespeichert. Details: [091](../product/research-dates-091.md).
