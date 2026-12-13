@@ -1,6 +1,13 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import { wizardSteps, type ApiWizardChange } from '@bluedotatlas/core';
-import { auditEvents, projectVersions, stepProgress, videoProjects } from './schema.js';
+import {
+  approvals,
+  artifacts,
+  auditEvents,
+  projectVersions,
+  stepProgress,
+  videoProjects,
+} from './schema.js';
 import { ProjectConflict, ProjectNotFound } from './project-service.js';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
 
@@ -73,7 +80,33 @@ export async function readWizard({ db }: ReturnTypeOfOpenDatabase, id: string) {
   if (steps.length !== wizardSteps.length || steps.some((item, n) => item.stepNumber !== n + 1)) {
     throw new ProjectConflict();
   }
-  return { project, steps: steps.map(fromRow) };
+  return {
+    project,
+    steps: steps.map(fromRow),
+    readiness: await readReadiness(db, version.id),
+  };
+}
+
+/**
+ * Roadmap 070: raw facts the studio needs to explain what still blocks a render.
+ * Only scope/status and counts; no decision notes, storage keys or source URIs.
+ */
+async function readReadiness(db: ReturnTypeOfOpenDatabase['db'], versionId: string) {
+  const approvalRows = await db
+    .select({ scope: approvals.scope, status: approvals.status })
+    .from(approvals)
+    .where(and(eq(approvals.projectVersionId, versionId), isNull(approvals.deletedAt)));
+  const rightsRows = await db
+    .select({ rightsStatus: artifacts.rightsStatus, n: count() })
+    .from(artifacts)
+    .where(and(eq(artifacts.projectVersionId, versionId), isNull(artifacts.deletedAt)))
+    .groupBy(artifacts.rightsStatus);
+  const tally = (...statuses: string[]) =>
+    rightsRows.filter((r) => statuses.includes(r.rightsStatus)).reduce((a, r) => a + r.n, 0);
+  return {
+    approvals: approvalRows,
+    artifacts: { unreviewed: tally('unreviewed'), blocked: tally('blocked', 'rejected') },
+  };
 }
 
 /**

@@ -202,8 +202,45 @@ try {
   await page.getByRole('heading', { name: 'New Video' }).waitFor();
   await page.screenshot({ path: resolve(out, 'wizard-initial-1440-dark.png'), fullPage: true });
 
+  // Roadmap 070: every missing prerequisite is named; drafts stay reachable.
+  // Step 7 was filled and submitted through the API above; steps 1-6 are empty.
+  const sidebar = page.locator('nav[aria-label="Studio steps"]');
+  assert.equal(await sidebar.locator('[data-gate="missing"]').count(), 6, 'steps 1-6 miss input');
+  assert.equal(await sidebar.locator('a').nth(6).locator('[data-gate="submitted"]').count(), 1);
+  assert.equal(await sidebar.locator('a').count(), 7, 'gating never hides a step');
+  await page.getByRole('heading', { name: 'Missing input for this step' }).waitFor();
+  await page.getByText('Add the topic in the first line of the brief', { exact: true }).waitFor();
+  const submitButton = page.getByRole('button', { name: 'Submit for editorial review' });
+  assert.equal(await submitButton.isDisabled(), true);
+  assert.equal(await submitButton.getAttribute('aria-describedby'), 'submit-blocked-reasons');
+  assert.equal((await page.locator('#submit-blocked-reasons').innerText()).trim(), 'Write notes for this step first.');
+  await page.getByText('Before render: 15 items are still missing.', { exact: false }).waitFor();
+  await page.getByRole('link', { name: 'View render checklist' }).click();
+  await page.waitForURL('**/studio/video-production');
+  await page.getByRole('heading', { name: 'Render checklist' }).waitFor();
+  const renderButton = page.getByRole('button', { name: 'Start render' });
+  assert.equal(await renderButton.isDisabled(), true);
+  const reasons = page.locator('#render-blocked-reasons > li');
+  assert.equal(await reasons.count(), 15, '6 inputs + 6 reviews + 3 approvals');
+  assert.match(await reasons.first().innerText(), /^New Video: Add the topic in the first line of the brief/);
+  assert.match(await reasons.nth(1).innerText(), /^News Sources: Add at least one source link/);
+  assert.deepEqual(
+    (await reasons.evaluateAll((items) => items.map((li) => li.dataset.code))).slice(-3),
+    ['script_approval_missing', 'rights_approval_missing', 'render_approval_missing'],
+  );
+  await page.screenshot({ path: resolve(out, 'studio-render-checklist-1440-dark.png'), fullPage: true });
+  await reasons.first().getByRole('link', { name: 'Go to step 1' }).click();
+  await page.waitForURL('**/studio/new-video');
+  await page.getByRole('heading', { name: 'New Video' }).waitFor();
+  assert.equal(await page.evaluate(() => window.__bdaNoReload), 'kept', 'checklist links must not reload the page');
+
   await page.locator('#wizard-editor-notes').fill('First step - durable verified notes');
+  await page.getByRole('heading', { name: 'Required input complete' }).waitFor();
   await savedRevision(page, 1);
+  await sidebar.locator('a').first().locator('[data-gate="ready"]').waitFor();
+  await page.getByText('Before render: 14 items are still missing.', { exact: false }).waitFor();
+  assert.equal(await submitButton.isDisabled(), false, 'saved notes can be submitted');
+  assert.equal(await page.locator('#submit-blocked-reasons').count(), 0);
   assert.equal((await query(
     'select draft->>\'editorNotes\' as notes from step_progress where project_version_id in (select id from project_versions where project_id=$1) and step_number=1',
     [id],
@@ -212,6 +249,9 @@ try {
   await page.waitForURL('**/studio/news-sources');
   await page.locator('#wizard-editor-notes').fill('Second step - independent notes');
   await savedRevision(page, 1);
+  // A draft without a link is saved (still reachable) but still marked as missing input.
+  await page.getByText('Add at least one source link (https://…)', { exact: true }).waitFor();
+  assert.equal(await sidebar.locator('a').nth(1).locator('[data-gate="missing"]').count(), 1);
   await page.locator('nav[aria-label="Studio steps"]').getByRole('link', { name: /New Video/ }).click();
   await page.waitForURL('**/studio/new-video');
   assert.equal(await page.locator('#wizard-editor-notes').inputValue(), 'First step - durable verified notes');
@@ -295,9 +335,10 @@ try {
     simultaneousTabs: '409 without overwrite',
     approvals: 0,
     renderJobs: 0,
-    screenshots: 5,
+    screenshots: 6,
+    gating070: '15 render blockers listed, buttons disabled with reasons, no step hidden',
   }, null, 2) + '\n');
-  console.log('032 wizard PASS: persisted seven step notes, close/reopen, 409 two-tab conflict, review submission only, desktop/mobile Chrome and no jobs/approvals.');
+  console.log('032/070 wizard PASS: step gating with reasons, persisted seven step notes, close/reopen, 409 two-tab conflict, review submission only, desktop/mobile Chrome and no jobs/approvals.');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');

@@ -1074,3 +1074,48 @@ a.wizard-step-button:focus-visible {
   flex-wrap: wrap;
   margin-top: 18px;
 }
+
+/* Roadmap 070: transparent step prerequisites */
+.step-requirements {
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+.step-requirements.has-missing {
+  border-color: var(--primary);
+  border-left-width: 4px;
+}
+.step-requirements h3 {
+  font-size: 1rem;
+  margin: 0 0 0.35rem;
+}
+.step-requirements ul,
+.gate-reasons {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+.gate-reasons li {
+  margin: 0.2rem 0;
+}
+.gate-badge {
+  display: block;
+  font-weight: 600;
+}
+.gate-badge.gate-missing {
+  color: var(--text);
+}
+.gate-badge.gate-missing::before {
+  content: '● ';
+  color: var(--primary);
+}
+.render-readiness-summary {
+  margin: 0.5rem 0 1rem;
+}
+.render-readiness {
+  margin-top: 1.5rem;
+}
+.render-readiness button[disabled] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
