@@ -439,3 +439,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-103 | Fehler- und Leerzustände kommen aus einer Quelle: Texte und Regeln in `core/ui-states.ts`, Darstellung in `<UiState>`. Jeder Zustand nennt, was passiert ist, ob die Arbeit sicher ist, und eine nächste Aktion. Angezeigt werden nur Aktionen, die der Bildschirm wirklich anbietet. Fehler sind `alert`, Leerzustände `status`; Rand und Symbol unterscheiden sie, nicht nur die Farbe. Scheitert das Laden, bleibt die Schrittnavigation sichtbar. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m05 weiter“ | Nur Darstellung und Navigation, keine neue API. Die Zustände für Quellen, Medien und Anbieter werden mit M06 bzw. der Medienbibliothek angebunden ([Doku](../product/ui-states-072.md)). |
+
+## Betreiberentscheidung DEC-104 – Automatischer UI-Review als CI-Gate, Akzent als Text nur mit Kontrast (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-104 | Tastaturbedienung, Layout und WCAG 2.1 A/AA werden bei jedem Web-PR automatisch geprüft (`ui-review-073-check.yml`, axe-core 4.10.3, Chrome, 1440/1024/768). Verstöße der Stufen serious/critical, Fokus-Halte ohne sichtbaren Fokus und horizontales Scrollen blockieren. Akzentfarbe als Text läuft über `--accent-text`: dunkel #37D6C4, hell die Markenfarbe cryosphere #087F74; auf getönten Flächen steht Text in Textfarbe. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m05 weiter“ | Ersetzt keine Prüfung mit einem echten Screenreader. Keine neuen Markenfarben, nur bestehende Tokens ([Review](../quality/ui-review.md)). |
