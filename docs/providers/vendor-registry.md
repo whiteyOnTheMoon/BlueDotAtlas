@@ -56,3 +56,5 @@
 - [x] **Inhaltliche Nutzerabnahme** am 19.11.2026 (UTC) durch „Ok“ auf die konkrete Freigabefrage erteilt; PR-Merge und Issue-Abschluss dokumentiert.
 
 **Wichtige Folgeaufgaben:** [014 Rechte](../legal/rights-matrix.md), **016 Budget und Freigabegrenzen**, 035–036 Pilot/Einzelasset-Rechte, M06/M08 für echte Quellen-/Mediendienste. Verfügbarkeit oder Bedingungen können sich vor Implementierung ändern; vor echter Aktivierung einen kurzen gezielten Recheck durchführen.
+
+**Nachtrag 13.12.2026 (Roadmap 122, DEC-142):** Für Voice Studio ist **Gemini 2.5 Flash TTS** gewählt (bezahlt freigegeben, DEC-075), **Kokoro-82M** (Apache-2.0) bleibt der lokale Ersatz. Vergleich und Rechte: [TTS-Evaluation](tts-evaluation.md).

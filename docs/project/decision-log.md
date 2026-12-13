@@ -668,3 +668,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-141 | Drei Themen wurden durch die M09-Pipeline geführt. Hurrikan Polo trägt eine Langform (9,7 min, quellentreu). Das sehr starke El Niño 2026/27 wird nur als Kurzform von 4–5 min empfohlen, eine Langform bräuchte erfundene Folgen. Die Todeszone 2026 ist als Langform abgelehnt (1,9 min Stoff, kein Bewegtbild). Maßgeblich für die Länge ist die Laufzeitschätzung auf dem geschriebenen Text (117), nicht der Strukturplan. Die automatischen Prüfungen erkennen keine Zuspitzungen ohne Zahl, deshalb bleibt die Szenenfreigabe eine Handprüfung gegen die Quellen. Die Hedge-Liste der Narrationsprüfung ist erweitert. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Ohne echten Modellaufruf; ein Gemini-Lauf auf dem VPS braucht Freigabe und eingetragene Preise ([Bericht](../quality/script-pilot.md)). |
 
+## Technische Entscheidung DEC-142 – Gemini TTS als Voice-Studio-Provider, Kokoro als Offline-Ersatz (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-142 | Voice Studio nutzt eine austauschbare TTS-Schnittstelle (`@bluedotatlas/providers/tts`). Hauptprovider ist Gemini 2.5 Flash TTS mit vorgefertigten Stimmen; Kore ist in 063 abgenommen, der bezahlte Zugang ist freigegeben (DEC-075). Kostenloser Offline-Ersatz ist Kokoro-82M (Apache-2.0, 042/063). Piper (GPL-Engine, unklare Stimmenrechte), ElevenLabs (Konto ab 18), Google Cloud TTS (zweites Billing) und OpenAI TTS (Legacy-Ende) werden nicht gewählt. Ohne eingetragenen Preis findet kein Aufruf statt. Die Kosten teilen sich den 25-€-Topf. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“; DEC-075 | Preise und Gemini-Bedingungen muss der Betreiber auf der offiziellen Seite prüfen (aus der Sandbox nicht erreichbar). Kein echter Aufruf ([Evaluation](../providers/tts-evaluation.md)). |
+
