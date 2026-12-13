@@ -662,3 +662,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-140 | Die Skriptfreigabe gilt nur für genau eine Fassung und ihren Inhalts-Hash. Sie setzt freigegebene Szenen und keine offenen Fakten-Issues voraus. Jede neue Fassung ist unfreigegeben. Stimme, Medien und Render speichern einen Fingerabdruck der freigegebenen Fassung (Text, Regie oder Ganzes je Szene). Ihr Status „Current“ oder „Recheck“ wird bei jeder Abfrage abgeleitet. Alte Aufnahmen werden nie für geänderten Text übernommen, auch nicht nach erneuter Freigabe. Entscheidungen und Fingerabdrücke sind append-only und auditiert. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | 070-Gating-Freigabe noch getrennt. Stimme und Render melden ihre Abhängigkeiten ab M10/M11. Migration 0020 ([Doku](../editorial/script-approval.md)). |
 
+## Technische Entscheidung DEC-141 – Script-Pilot: Länge folgt dem Stoff, Freigabe bleibt Handprüfung (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-141 | Drei Themen wurden durch die M09-Pipeline geführt. Hurrikan Polo trägt eine Langform (9,7 min, quellentreu). Das sehr starke El Niño 2026/27 wird nur als Kurzform von 4–5 min empfohlen, eine Langform bräuchte erfundene Folgen. Die Todeszone 2026 ist als Langform abgelehnt (1,9 min Stoff, kein Bewegtbild). Maßgeblich für die Länge ist die Laufzeitschätzung auf dem geschriebenen Text (117), nicht der Strukturplan. Die automatischen Prüfungen erkennen keine Zuspitzungen ohne Zahl, deshalb bleibt die Szenenfreigabe eine Handprüfung gegen die Quellen. Die Hedge-Liste der Narrationsprüfung ist erweitert. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Ohne echten Modellaufruf; ein Gemini-Lauf auf dem VPS braucht Freigabe und eingetragene Preise ([Bericht](../quality/script-pilot.md)). |
+
