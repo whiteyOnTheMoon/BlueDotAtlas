@@ -168,7 +168,7 @@
 
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
-| **097** | Asset-Datenmodell mit Rechtefeldern schaffen | [#121](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/121) | Backlog |
+| **097** | Asset-Datenmodell mit Rechtefeldern schaffen | [#121](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/121) | **Zur Abnahme (13.12.2026, DEC-128):** `media_assets` (Provider, Herkunft, Urheber, Typ, Länge, Auflösung, SHA-256) und append-only `asset_licenses` (Status, Rechtsgrundlage, Lizenz/Version/Link/Text, Credit, Auflagen, Einsatzkontexte, Dateiversion, Prüfdatum, Ablauf, Begründung; Migration 0015); `rightsGate` sperrt fail-closed: ohne dokumentierten Rechte-Status, bei anderer Dateiversion, nicht abgedecktem Kontext oder Ablauf; `cleared` ohne vollständigen 014-Datensatz lehnt auch die Datenbank ab; API `/api/v1/media-assets` ([Doku](../product/media-assets-097.md)) |
 | **098** | Gemeinsame Provider-Schnittstelle für Medien definieren | [#122](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/122) | Backlog |
 | **099** | NASA Image/Video Library anbinden | [#123](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/123) | Backlog |
 | **100** | Pixabay-Fotos und Videos anbinden | [#124](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/124) | Backlog |

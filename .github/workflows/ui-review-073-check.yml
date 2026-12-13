@@ -25,6 +25,7 @@ on:
       - 'scripts/check-research-brief-093.mjs'
       - 'scripts/check-discover-094.mjs'
       - 'scripts/check-topic-snapshot-095.mjs'
+      - 'scripts/check-media-assets-097.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -121,6 +122,8 @@ jobs:
         run: node scripts/check-discover-094.mjs
       - name: 095 topic snapshots (frozen per project, changes listed, accept as new version)
         run: node scripts/check-topic-snapshot-095.mjs
+      - name: 097 media assets and rights chain (undocumented rights stay blocked)
+        run: node scripts/check-media-assets-097.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -156,6 +159,7 @@ jobs:
             .tmp-research-brief-093-qa/
             .tmp-discover-094-qa/
             .tmp-topic-snapshot-095-qa/
+            .tmp-media-assets-097-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

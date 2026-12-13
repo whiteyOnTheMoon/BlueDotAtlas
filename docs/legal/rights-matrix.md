@@ -53,7 +53,7 @@ Ein einzelner Nachweis pro fremdem Asset / Quelle genügt als Beginn; zusätzlic
 
 - **Roadmap 014:** Risikoarten und Blockierregeln festlegen (dieses Dokument). **Keine** konkrete Freigabe aller Anbieter und keine vollständige juristische Einzelprüfung.
 - **015:** Offizielle, aktuelle Nutzungsbedingungen und Zugriff für NASA, NOAA, USGS, ESA/Copernicus, Pixabay, Pexels, Wikimedia, Remotion und TTS-Kandidaten mit Prüfdatum/Links feststellen. **Keine NASA-/NOAA-/CC-Pauschalfreigabe vor diesem Check.**
-- **036, 097–110:** Konkrete Pilotmedien prüfen und später Rechte-/Assetfelder sowie echte technische Sperren implementieren.
+- **036, 097–110:** Konkrete Pilotmedien prüfen und später Rechte-/Assetfelder sowie echte technische Sperren implementieren. *Stand 13.12.2026: Der Prüfdatensatz ist mit 097 als `asset_licenses` umgesetzt; ohne ihn bleibt ein Asset gesperrt ([Doku](../product/media-assets-097.md)).*
 - **011 / V08 & V09:** Wissenschaftliche Claims müssen gesondert belegt sein (**V08**); Medien-/Musik-/Karten-/TTS-Rechte für jedes verwendete Drittasset geklärt (**V09**). **Faktenbeleg ersetzt keine Nutzungsrechte und Nutzungsrechte ersetzen keinen Faktenbeleg.**
 - **M12:** Manuelle Veröffentlichungsprüfung mit finalem Asset-Verzeichnis und Credits; kein Autopublish.
 

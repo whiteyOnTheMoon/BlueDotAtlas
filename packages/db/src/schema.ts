@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   doublePrecision,
@@ -35,6 +36,7 @@ import {
   evidenceKinds,
   evidenceStances,
 } from '@bluedotatlas/core/claims';
+import { licenseKinds, mediaKinds, usageContexts } from '@bluedotatlas/core/media-assets';
 
 /** M02/023 technical baseline: unchanged, preserving the existing first migration. */
 export const appMetadata = pgTable(
@@ -665,5 +667,105 @@ export const topicSnapshots = pgTable(
     check('topic_snapshots_reason', sql`${table.reason} IN ('selected', 'accepted_updates')`),
     check('topic_snapshots_hash', sql`${table.contentHash} ~ '^[0-9a-f]{64}$'`),
     check('topic_snapshots_key', sql`${table.topicKey} ~ '^c-[0-9a-f-]{36}$'`),
+  ],
+);
+
+export const mediaKindEnum = pgEnum('bda_media_kind', mediaKinds);
+
+/**
+ * Roadmap 097: one file from one provider (NASA, Pixabay, Commons, Pexels, own upload, …).
+ * Technical facts only; rights live in asset_licenses. Never deleted: a file that must not be
+ * used is blocked or rejected there, and a new SHA-256 voids clearances for the old file.
+ */
+export const mediaAssets = pgTable(
+  'media_assets',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    provider: text('provider').notNull(),
+    providerAssetId: text('provider_asset_id').notNull(),
+    kind: mediaKindEnum('kind').notNull(),
+    title: text('title').notNull(),
+    originUrl: text('origin_url').notNull(),
+    creator: text('creator'),
+    mimeType: text('mime_type'),
+    fileSha256: text('file_sha256'),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }),
+    durationMs: integer('duration_ms'),
+    width: integer('width'),
+    height: integer('height'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('media_assets_provider_unique').on(table.provider, table.providerAssetId),
+    index('media_assets_kind_idx').on(table.kind),
+    check(
+      'media_assets_bounded',
+      sql`${table.provider} ~ '^[a-z][a-z0-9_]{1,39}$' AND length(btrim(${table.providerAssetId})) > 0 AND length(${table.providerAssetId}) <= 300 AND length(btrim(${table.title})) > 0 AND length(${table.title}) <= 300 AND length(${table.originUrl}) <= 2048 AND ${table.originUrl} ~ '^https?://' AND (${table.creator} IS NULL OR length(${table.creator}) <= 300)`,
+    ),
+    check(
+      'media_assets_file',
+      sql`(${table.fileSha256} IS NULL OR ${table.fileSha256} ~ '^[0-9a-f]{64}$') AND (${table.mimeType} IS NULL OR ${table.mimeType} ~ '^(image|video|audio)/[a-z0-9.+-]{1,60}$') AND (${table.sizeBytes} IS NULL OR ${table.sizeBytes} > 0)`,
+    ),
+    check(
+      'media_assets_shape',
+      sql`(${table.durationMs} IS NULL OR ${table.durationMs} > 0) AND (${table.kind} IN ('video', 'audio') OR ${table.durationMs} IS NULL) AND ((${table.width} IS NULL) = (${table.height} IS NULL)) AND (${table.width} IS NULL OR (${table.width} > 0 AND ${table.height} > 0 AND ${table.kind} <> 'audio'))`,
+    ),
+  ],
+);
+
+/**
+ * Roadmap 097: rights decisions per asset (014 minimal record). Append only (trigger): every
+ * review is a new revision, the newest counts. A `cleared` revision without license basis,
+ * evidence, check date, covered use, file version or required credit cannot be stored.
+ */
+export const assetLicenses = pgTable(
+  'asset_licenses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    revision: integer('revision').notNull(),
+    status: artifactRightsStatusEnum('status').notNull(),
+    licenseKind: text('license_kind').notNull(),
+    licenseName: text('license_name'),
+    licenseVersion: text('license_version'),
+    licenseUrl: text('license_url'),
+    licenseText: text('license_text'),
+    attributionRequired: boolean('attribution_required').default(false).notNull(),
+    attribution: text('attribution'),
+    conditions: text('conditions'),
+    usageContexts: jsonb('usage_contexts').$type<string[]>().default([]).notNull(),
+    /** The file version this decision covers (SHA-256 of the asset at review time). */
+    fileSha256: text('file_sha256'),
+    checkedAt: timestamp('checked_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    reviewer: text('reviewer').notNull(),
+    reason: text('reason').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('asset_licenses_asset_revision_unique').on(table.assetId, table.revision),
+    check('asset_licenses_revision_positive', sql`${table.revision} > 0`),
+    check(
+      'asset_licenses_kind',
+      sql.raw(`license_kind IN (${licenseKinds.map((k) => `'${k}'`).join(', ')})`),
+    ),
+    check(
+      'asset_licenses_contexts',
+      sql.raw(
+        `jsonb_typeof(usage_contexts) = 'array' AND usage_contexts <@ '${JSON.stringify(usageContexts)}'::jsonb`,
+      ),
+    ),
+    check(
+      'asset_licenses_bounded',
+      sql`length(btrim(${table.reason})) > 0 AND length(${table.reason}) <= 1000 AND length(btrim(${table.reviewer})) > 0 AND length(${table.reviewer}) <= 100 AND (${table.licenseName} IS NULL OR length(${table.licenseName}) <= 200) AND (${table.licenseVersion} IS NULL OR length(${table.licenseVersion}) <= 40) AND (${table.licenseUrl} IS NULL OR (length(${table.licenseUrl}) <= 2048 AND ${table.licenseUrl} ~ '^https?://')) AND (${table.licenseText} IS NULL OR length(${table.licenseText}) <= 4000) AND (${table.attribution} IS NULL OR length(${table.attribution}) <= 500) AND (${table.conditions} IS NULL OR length(${table.conditions}) <= 1000) AND (${table.fileSha256} IS NULL OR ${table.fileSha256} ~ '^[0-9a-f]{64}$') AND (${table.expiresAt} IS NULL OR ${table.checkedAt} IS NULL OR ${table.expiresAt} > ${table.checkedAt})`,
+    ),
+    // Assets without documented rights stay blocked: "cleared" needs the full record.
+    check(
+      'asset_licenses_cleared_documented',
+      sql`${table.status} <> 'cleared' OR (${table.licenseKind} <> 'unknown' AND ${table.licenseName} IS NOT NULL AND (${table.licenseUrl} IS NOT NULL OR ${table.licenseText} IS NOT NULL) AND ${table.checkedAt} IS NOT NULL AND ${table.fileSha256} IS NOT NULL AND jsonb_array_length(${table.usageContexts}) > 0 AND (NOT ${table.attributionRequired} OR ${table.attribution} IS NOT NULL))`,
+    ),
   ],
 );
