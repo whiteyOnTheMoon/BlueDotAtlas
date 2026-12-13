@@ -208,7 +208,7 @@
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
 | **122** | TTS-Provider und Stimmrechtsregeln definieren | [#146](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/146) | **Zur Abnahme (13.12.2026, DEC-142):** TTS-Vergleich (Natürlichkeit, Sprachen, Kosten, Ausgabe, Tempo, Aussprache, Zeitmarken, kommerzielle Nutzung); Gemini 2.5 Flash TTS gewählt (Kore abgenommen, bezahlt freigegeben), Kokoro als Offline-Ersatz; austauschbare Schnittstelle `@bluedotatlas/providers/tts` mit Stimmkatalog samt Rechten ([Evaluation](../providers/tts-evaluation.md)) |
-| **123** | Stimmenkatalog und Presets erstellen | [#147](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/147) | Backlog |
+| **123** | Stimmenkatalog und Presets erstellen | [#147](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/147) | **Zur Abnahme (13.12.2026, DEC-143):** VoicePreset-Modell mit Documentary Female/Male, Calm Narrator und Science Presenter, zugeordnet zu echten Gemini-Stimmen (Kore, Charon, Achernar, Sadaltager + Alternativen); nicht lieferbare Stile und Stimmen ohne eindeutige Bedingungen werden mit Grund ausgeblendet; API `GET /api/v1/voice-presets` ([Doku](../voice/voice-presets.md)) |
 | **124** | Voice-Preview mit eigenem Skript bauen | [#148](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/148) | Backlog |
 | **125** | Ausspracheglossar für Wissenschaftsbegriffe anlegen | [#149](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/149) | Backlog |
 | **126** | Abschnittsweise Audiogenerierung implementieren | [#150](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/150) | Backlog |

@@ -674,3 +674,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-142 | Voice Studio nutzt eine austauschbare TTS-Schnittstelle (`@bluedotatlas/providers/tts`). Hauptprovider ist Gemini 2.5 Flash TTS mit vorgefertigten Stimmen; Kore ist in 063 abgenommen, der bezahlte Zugang ist freigegeben (DEC-075). Kostenloser Offline-Ersatz ist Kokoro-82M (Apache-2.0, 042/063). Piper (GPL-Engine, unklare Stimmenrechte), ElevenLabs (Konto ab 18), Google Cloud TTS (zweites Billing) und OpenAI TTS (Legacy-Ende) werden nicht gewählt. Ohne eingetragenen Preis findet kein Aufruf statt. Die Kosten teilen sich den 25-€-Topf. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“; DEC-075 | Preise und Gemini-Bedingungen muss der Betreiber auf der offiziellen Seite prüfen (aus der Sandbox nicht erreichbar). Kein echter Aufruf ([Evaluation](../providers/tts-evaluation.md)). |
 
+## Technische Entscheidung DEC-143 – Vier Voice-Presets nur mit verfügbaren, eindeutig lizenzierten Stimmen (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-143 | Voice Studio bietet die Presets Documentary – Female (Kore), Documentary – Male (Charon), Calm Narrator (Achernar) und Science Presenter (Sadaltager), jeweils mit Ersatzstimmen, Sprechanweisung und Tempo. Ein Preset erscheint nur mit einer online nutzbaren Stimme mit eindeutigen Bedingungen. Presets, die über die Sprechweise definiert sind, brauchen Stilsteuerung. Alles andere wird mit Grund ausgeblendet. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Vier der Gemini-Stimmen sind noch nicht angehört (124). Gemini-Bedingungen prüft der Betreiber ([Doku](../voice/voice-presets.md)). |
+
