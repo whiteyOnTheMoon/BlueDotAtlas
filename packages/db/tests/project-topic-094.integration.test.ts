@@ -100,7 +100,7 @@ test('094: a topic is assigned to a project bindingly, audited, and locked in re
     const changed = await selectProjectTopic(conn, project.id, second.key);
     assert.equal(changed.topicKey, second.key);
     const audit = await conn.pool.query(
-      `SELECT event_type, details FROM audit_events WHERE project_id = $1 AND event_type LIKE 'project.topic%' ORDER BY created_at, id`,
+      `SELECT event_type, details FROM audit_events WHERE project_id = $1 AND event_type IN ('project.topic_selected', 'project.topic_cleared') ORDER BY created_at, id`,
       [project.id],
     );
     assert.deepEqual(

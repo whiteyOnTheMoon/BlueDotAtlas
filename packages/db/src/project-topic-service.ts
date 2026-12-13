@@ -2,12 +2,14 @@ import { sql } from 'drizzle-orm';
 import { auditEvents } from './schema.js';
 import { ProjectNotFound } from './project-service.js';
 import { getTopicClusterByKey, type TopicClusterDto } from './topic-cluster-service.js';
+import { insertSnapshot, liveTopicState } from './topic-snapshot-service.js';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
 
 /**
  * Roadmap 094: the topic a video project is about (studio step 3). The project stores the
  * stable cluster key and the label at selection time; 095 freezes the full topic later.
  * Selecting is binding: it is audited and only possible while the project is editable.
+ * Every selection freezes a topic snapshot (095).
  */
 export class ProjectTopicLocked extends Error {
   constructor() {
@@ -76,6 +78,8 @@ export async function selectProjectTopic(
 ): Promise<ProjectTopicDto> {
   const topic = topicKey ? await getTopicClusterByKey(conn, topicKey) : null;
   if (topicKey && !topic) throw new TopicNotFound();
+  // Roadmap 095: the state frozen as the next snapshot when the topic changes.
+  const live = topic ? await liveTopicState(conn, topic.key, topic) : null;
   const updated = await conn.db.transaction(async (tx) => {
     const locked = await tx.execute<Row>(
       // Raw SQL keeps the row lock and the column list explicit.
@@ -98,6 +102,7 @@ export async function selectProjectTopic(
         ...(topic ? { label: topic.label, score: topic.scorecard.overall } : {}),
       },
     });
+    if (live) await insertSnapshot(tx, projectId, live, 'selected');
     return after.rows[0]!;
   });
   return toDto(conn, updated);

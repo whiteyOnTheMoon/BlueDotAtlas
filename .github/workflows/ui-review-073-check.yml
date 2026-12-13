@@ -24,6 +24,7 @@ on:
       - 'scripts/check-research-review-092.mjs'
       - 'scripts/check-research-brief-093.mjs'
       - 'scripts/check-discover-094.mjs'
+      - 'scripts/check-topic-snapshot-095.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -118,6 +119,8 @@ jobs:
         run: node scripts/check-research-brief-093.mjs
       - name: 094 Discover Topics in studio step 3 (cards, compare, binding selection)
         run: node scripts/check-discover-094.mjs
+      - name: 095 topic snapshots (frozen per project, changes listed, accept as new version)
+        run: node scripts/check-topic-snapshot-095.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -152,6 +155,7 @@ jobs:
             .tmp-research-review-092-qa/
             .tmp-research-brief-093-qa/
             .tmp-discover-094-qa/
+            .tmp-topic-snapshot-095-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

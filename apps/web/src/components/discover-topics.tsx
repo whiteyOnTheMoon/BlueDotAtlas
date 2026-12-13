@@ -39,6 +39,12 @@ type Topic = {
     publishedAt: string | null;
   }[];
 };
+type Snapshots = {
+  latest: { version: number; reason: string; contentHash: string; createdAt: string } | null;
+  versions: { version: number }[];
+  updates: { changed: boolean; changes: { kind: string; text: string }[] } | null;
+  locked: boolean;
+};
 type ProjectTopic = {
   topicKey: string | null;
   label: string | null;
@@ -86,6 +92,7 @@ export function DiscoverTopics({ projectId, readonly }: { projectId: string; rea
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [shown, setShown] = useState(PAGE);
+  const [snapshots, setSnapshots] = useState<Snapshots | null>(null);
 
   const load = useCallback(async () => {
     setFailed(null);
@@ -99,6 +106,40 @@ export function DiscoverTopics({ projectId, readonly }: { projectId: string; rea
     setTopics((list.body as { clusters: Topic[] }).clusters);
     if (chosen.status === 200) setSelection(chosen.body as ProjectTopic);
   }, [category, sort, projectId]);
+
+  // Roadmap 095: the frozen snapshot of the selected topic and what changed since.
+  const loadSnapshots = useCallback(async () => {
+    const res = await api('/api/v1/projects/' + projectId + '/topic/snapshots');
+    setSnapshots(res.status === 200 ? (res.body as Snapshots) : null);
+  }, [projectId]);
+
+  useEffect(() => {
+    void loadSnapshots();
+  }, [loadSnapshots, selection?.topicKey]);
+
+  async function acceptUpdates() {
+    setBusy(true);
+    setNotice('');
+    const res = await api('/api/v1/projects/' + projectId + '/topic/snapshots', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    setBusy(false);
+    if (res.status === 201 || res.status === 200) {
+      const next = res.body as Snapshots;
+      setSnapshots(next);
+      setNotice(
+        res.status === 201
+          ? 'Updates accepted as snapshot version ' + next.latest?.version + '.'
+          : 'Nothing new to accept.',
+      );
+    } else if (res.status === 409) {
+      setNotice('The snapshot cannot be updated now: ' + lockReason);
+    } else {
+      setNotice('The updates could not be accepted. The snapshot is unchanged.');
+    }
+  }
 
   useEffect(() => {
     setShown(PAGE);
@@ -194,6 +235,48 @@ export function DiscoverTopics({ projectId, readonly }: { projectId: string; rea
         ) : null}
         {notice ? <p className="source-message">{notice}</p> : null}
       </div>
+      {selection?.topicKey && snapshots?.latest ? (
+        <div className="discover-snapshot" data-snapshot-version={snapshots.latest.version}>
+          <p>
+            <strong>Snapshot v{snapshots.latest.version}</strong> frozen{' '}
+            {day(snapshots.latest.createdAt)} ({snapshots.versions.length}{' '}
+            {snapshots.versions.length === 1 ? 'version' : 'versions'}). Scripts use this frozen
+            state; later news never change it.{' '}
+            <a href={`/api/v1/projects/${projectId}/topic/snapshots/${snapshots.latest.version}`}>
+              Snapshot JSON
+            </a>
+          </p>
+          {snapshots.updates?.changed ? (
+            <>
+              <p role="note" data-snapshot-changes={snapshots.updates.changes.length}>
+                <strong>
+                  {snapshots.updates.changes.length}{' '}
+                  {snapshots.updates.changes.length === 1 ? 'change' : 'changes'} in the news since
+                  this snapshot:
+                </strong>
+              </p>
+              <ul>
+                {snapshots.updates.changes.map((c, i) => (
+                  <li key={i} data-change={c.kind}>
+                    {c.text}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={locked || busy}
+                aria-describedby={locked ? 'discover-lock-reason' : undefined}
+                onClick={() => void acceptUpdates()}
+              >
+                Accept updates as snapshot v{snapshots.latest.version + 1}
+              </button>
+            </>
+          ) : (
+            <p className="muted">No changes in the news since this snapshot.</p>
+          )}
+        </div>
+      ) : null}
 
       <div className="discover-filters">
         <div className="source-filter">

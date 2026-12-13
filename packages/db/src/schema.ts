@@ -639,3 +639,31 @@ export const claimEvidence = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 095: frozen topic state per project (brief, claims, reports, data stand). Append
+ * only: a snapshot is never updated or deleted, so a script written against it stays
+ * reproducible; later news become a new version only when an editor accepts them.
+ */
+export const topicSnapshots = pgTable(
+  'topic_snapshots',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    topicKey: text('topic_key').notNull(),
+    reason: text('reason').notNull(),
+    content: jsonb('content').$type<Record<string, unknown>>().notNull(),
+    contentHash: text('content_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('topic_snapshots_project_version_unique').on(table.projectId, table.version),
+    check('topic_snapshots_version_positive', sql`${table.version} > 0`),
+    check('topic_snapshots_reason', sql`${table.reason} IN ('selected', 'accepted_updates')`),
+    check('topic_snapshots_hash', sql`${table.contentHash} ~ '^[0-9a-f]{64}$'`),
+    check('topic_snapshots_key', sql`${table.topicKey} ~ '^c-[0-9a-f-]{36}$'`),
+  ],
+);
