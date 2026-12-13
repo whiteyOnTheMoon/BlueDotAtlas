@@ -1,0 +1,723 @@
+{
+  "id": "noaa-cpc-oni",
+  "title": "Oceanic Niño Index (ONI), 3-month running mean SST anomaly, Niño 3.4 region",
+  "publisher": "NOAA Climate Prediction Center",
+  "url": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
+  "retrieved": "2026-12-13",
+  "rights": "US Government work (NOAA), public domain",
+  "unit": "°C",
+  "referencePeriod": "Anomalies relative to centred 30-year base periods updated every 5 years (NOAA CPC ONI method)",
+  "sourceSha256": "437ecb9a1775e8954a4cb88abbf52d6f436077b0e3799c637228d364768c14e8",
+  "rows": [
+    {
+      "season": "DJF",
+      "year": 2015,
+      "anomaly": 0.73
+    },
+    {
+      "season": "JFM",
+      "year": 2015,
+      "anomaly": 0.65
+    },
+    {
+      "season": "FMA",
+      "year": 2015,
+      "anomaly": 0.72
+    },
+    {
+      "season": "MAM",
+      "year": 2015,
+      "anomaly": 0.86
+    },
+    {
+      "season": "AMJ",
+      "year": 2015,
+      "anomaly": 1.04
+    },
+    {
+      "season": "MJJ",
+      "year": 2015,
+      "anomaly": 1.19
+    },
+    {
+      "season": "JJA",
+      "year": 2015,
+      "anomaly": 1.44
+    },
+    {
+      "season": "JAS",
+      "year": 2015,
+      "anomaly": 1.73
+    },
+    {
+      "season": "ASO",
+      "year": 2015,
+      "anomaly": 2.02
+    },
+    {
+      "season": "SON",
+      "year": 2015,
+      "anomaly": 2.28
+    },
+    {
+      "season": "OND",
+      "year": 2015,
+      "anomaly": 2.45
+    },
+    {
+      "season": "NDJ",
+      "year": 2015,
+      "anomaly": 2.59
+    },
+    {
+      "season": "DJF",
+      "year": 2016,
+      "anomaly": 2.5
+    },
+    {
+      "season": "JFM",
+      "year": 2016,
+      "anomaly": 2.21
+    },
+    {
+      "season": "FMA",
+      "year": 2016,
+      "anomaly": 1.69
+    },
+    {
+      "season": "MAM",
+      "year": 2016,
+      "anomaly": 1.11
+    },
+    {
+      "season": "AMJ",
+      "year": 2016,
+      "anomaly": 0.57
+    },
+    {
+      "season": "MJJ",
+      "year": 2016,
+      "anomaly": 0.09
+    },
+    {
+      "season": "JJA",
+      "year": 2016,
+      "anomaly": -0.19
+    },
+    {
+      "season": "JAS",
+      "year": 2016,
+      "anomaly": -0.34
+    },
+    {
+      "season": "ASO",
+      "year": 2016,
+      "anomaly": -0.42
+    },
+    {
+      "season": "SON",
+      "year": 2016,
+      "anomaly": -0.51
+    },
+    {
+      "season": "OND",
+      "year": 2016,
+      "anomaly": -0.49
+    },
+    {
+      "season": "NDJ",
+      "year": 2016,
+      "anomaly": -0.37
+    },
+    {
+      "season": "DJF",
+      "year": 2017,
+      "anomaly": -0.08
+    },
+    {
+      "season": "JFM",
+      "year": 2017,
+      "anomaly": 0.08
+    },
+    {
+      "season": "FMA",
+      "year": 2017,
+      "anomaly": 0.27
+    },
+    {
+      "season": "MAM",
+      "year": 2017,
+      "anomaly": 0.32
+    },
+    {
+      "season": "AMJ",
+      "year": 2017,
+      "anomaly": 0.35
+    },
+    {
+      "season": "MJJ",
+      "year": 2017,
+      "anomaly": 0.32
+    },
+    {
+      "season": "JJA",
+      "year": 2017,
+      "anomaly": 0.14
+    },
+    {
+      "season": "JAS",
+      "year": 2017,
+      "anomaly": -0.07
+    },
+    {
+      "season": "ASO",
+      "year": 2017,
+      "anomaly": -0.23
+    },
+    {
+      "season": "SON",
+      "year": 2017,
+      "anomaly": -0.44
+    },
+    {
+      "season": "OND",
+      "year": 2017,
+      "anomaly": -0.61
+    },
+    {
+      "season": "NDJ",
+      "year": 2017,
+      "anomaly": -0.76
+    },
+    {
+      "season": "DJF",
+      "year": 2018,
+      "anomaly": -0.71
+    },
+    {
+      "season": "JFM",
+      "year": 2018,
+      "anomaly": -0.67
+    },
+    {
+      "season": "FMA",
+      "year": 2018,
+      "anomaly": -0.55
+    },
+    {
+      "season": "MAM",
+      "year": 2018,
+      "anomaly": -0.35
+    },
+    {
+      "season": "AMJ",
+      "year": 2018,
+      "anomaly": -0.07
+    },
+    {
+      "season": "MJJ",
+      "year": 2018,
+      "anomaly": 0.13
+    },
+    {
+      "season": "JJA",
+      "year": 2018,
+      "anomaly": 0.2
+    },
+    {
+      "season": "JAS",
+      "year": 2018,
+      "anomaly": 0.3
+    },
+    {
+      "season": "ASO",
+      "year": 2018,
+      "anomaly": 0.52
+    },
+    {
+      "season": "SON",
+      "year": 2018,
+      "anomaly": 0.82
+    },
+    {
+      "season": "OND",
+      "year": 2018,
+      "anomaly": 1.04
+    },
+    {
+      "season": "NDJ",
+      "year": 2018,
+      "anomaly": 1.05
+    },
+    {
+      "season": "DJF",
+      "year": 2019,
+      "anomaly": 0.99
+    },
+    {
+      "season": "JFM",
+      "year": 2019,
+      "anomaly": 0.94
+    },
+    {
+      "season": "FMA",
+      "year": 2019,
+      "anomaly": 0.87
+    },
+    {
+      "season": "MAM",
+      "year": 2019,
+      "anomaly": 0.82
+    },
+    {
+      "season": "AMJ",
+      "year": 2019,
+      "anomaly": 0.71
+    },
+    {
+      "season": "MJJ",
+      "year": 2019,
+      "anomaly": 0.59
+    },
+    {
+      "season": "JJA",
+      "year": 2019,
+      "anomaly": 0.38
+    },
+    {
+      "season": "JAS",
+      "year": 2019,
+      "anomaly": 0.2
+    },
+    {
+      "season": "ASO",
+      "year": 2019,
+      "anomaly": 0.31
+    },
+    {
+      "season": "SON",
+      "year": 2019,
+      "anomaly": 0.51
+    },
+    {
+      "season": "OND",
+      "year": 2019,
+      "anomaly": 0.72
+    },
+    {
+      "season": "NDJ",
+      "year": 2019,
+      "anomaly": 0.75
+    },
+    {
+      "season": "DJF",
+      "year": 2020,
+      "anomaly": 0.71
+    },
+    {
+      "season": "JFM",
+      "year": 2020,
+      "anomaly": 0.66
+    },
+    {
+      "season": "FMA",
+      "year": 2020,
+      "anomaly": 0.57
+    },
+    {
+      "season": "MAM",
+      "year": 2020,
+      "anomaly": 0.33
+    },
+    {
+      "season": "AMJ",
+      "year": 2020,
+      "anomaly": 0.04
+    },
+    {
+      "season": "MJJ",
+      "year": 2020,
+      "anomaly": -0.18
+    },
+    {
+      "season": "JJA",
+      "year": 2020,
+      "anomaly": -0.29
+    },
+    {
+      "season": "JAS",
+      "year": 2020,
+      "anomaly": -0.43
+    },
+    {
+      "season": "ASO",
+      "year": 2020,
+      "anomaly": -0.77
+    },
+    {
+      "season": "SON",
+      "year": 2020,
+      "anomaly": -1
+    },
+    {
+      "season": "OND",
+      "year": 2020,
+      "anomaly": -1.11
+    },
+    {
+      "season": "NDJ",
+      "year": 2020,
+      "anomaly": -1.06
+    },
+    {
+      "season": "DJF",
+      "year": 2021,
+      "anomaly": -0.99
+    },
+    {
+      "season": "JFM",
+      "year": 2021,
+      "anomaly": -0.85
+    },
+    {
+      "season": "FMA",
+      "year": 2021,
+      "anomaly": -0.74
+    },
+    {
+      "season": "MAM",
+      "year": 2021,
+      "anomaly": -0.56
+    },
+    {
+      "season": "AMJ",
+      "year": 2021,
+      "anomaly": -0.4
+    },
+    {
+      "season": "MJJ",
+      "year": 2021,
+      "anomaly": -0.31
+    },
+    {
+      "season": "JJA",
+      "year": 2021,
+      "anomaly": -0.35
+    },
+    {
+      "season": "JAS",
+      "year": 2021,
+      "anomaly": -0.46
+    },
+    {
+      "season": "ASO",
+      "year": 2021,
+      "anomaly": -0.64
+    },
+    {
+      "season": "SON",
+      "year": 2021,
+      "anomaly": -0.77
+    },
+    {
+      "season": "OND",
+      "year": 2021,
+      "anomaly": -0.91
+    },
+    {
+      "season": "NDJ",
+      "year": 2021,
+      "anomaly": -0.83
+    },
+    {
+      "season": "DJF",
+      "year": 2022,
+      "anomaly": -0.76
+    },
+    {
+      "season": "JFM",
+      "year": 2022,
+      "anomaly": -0.68
+    },
+    {
+      "season": "FMA",
+      "year": 2022,
+      "anomaly": -0.77
+    },
+    {
+      "season": "MAM",
+      "year": 2022,
+      "anomaly": -0.86
+    },
+    {
+      "season": "AMJ",
+      "year": 2022,
+      "anomaly": -0.83
+    },
+    {
+      "season": "MJJ",
+      "year": 2022,
+      "anomaly": -0.73
+    },
+    {
+      "season": "JJA",
+      "year": 2022,
+      "anomaly": -0.7
+    },
+    {
+      "season": "JAS",
+      "year": 2022,
+      "anomaly": -0.78
+    },
+    {
+      "season": "ASO",
+      "year": 2022,
+      "anomaly": -0.87
+    },
+    {
+      "season": "SON",
+      "year": 2022,
+      "anomaly": -0.89
+    },
+    {
+      "season": "OND",
+      "year": 2022,
+      "anomaly": -0.82
+    },
+    {
+      "season": "NDJ",
+      "year": 2022,
+      "anomaly": -0.7
+    },
+    {
+      "season": "DJF",
+      "year": 2023,
+      "anomaly": -0.55
+    },
+    {
+      "season": "JFM",
+      "year": 2023,
+      "anomaly": -0.33
+    },
+    {
+      "season": "FMA",
+      "year": 2023,
+      "anomaly": -0.11
+    },
+    {
+      "season": "MAM",
+      "year": 2023,
+      "anomaly": 0.19
+    },
+    {
+      "season": "AMJ",
+      "year": 2023,
+      "anomaly": 0.46
+    },
+    {
+      "season": "MJJ",
+      "year": 2023,
+      "anomaly": 0.73
+    },
+    {
+      "season": "JJA",
+      "year": 2023,
+      "anomaly": 1
+    },
+    {
+      "season": "JAS",
+      "year": 2023,
+      "anomaly": 1.25
+    },
+    {
+      "season": "ASO",
+      "year": 2023,
+      "anomaly": 1.5
+    },
+    {
+      "season": "SON",
+      "year": 2023,
+      "anomaly": 1.74
+    },
+    {
+      "season": "OND",
+      "year": 2023,
+      "anomaly": 1.9
+    },
+    {
+      "season": "NDJ",
+      "year": 2023,
+      "anomaly": 1.99
+    },
+    {
+      "season": "DJF",
+      "year": 2024,
+      "anomaly": 1.84
+    },
+    {
+      "season": "JFM",
+      "year": 2024,
+      "anomaly": 1.53
+    },
+    {
+      "season": "FMA",
+      "year": 2024,
+      "anomaly": 1.18
+    },
+    {
+      "season": "MAM",
+      "year": 2024,
+      "anomaly": 0.77
+    },
+    {
+      "season": "AMJ",
+      "year": 2024,
+      "anomaly": 0.43
+    },
+    {
+      "season": "MJJ",
+      "year": 2024,
+      "anomaly": 0.18
+    },
+    {
+      "season": "JJA",
+      "year": 2024,
+      "anomaly": 0.06
+    },
+    {
+      "season": "JAS",
+      "year": 2024,
+      "anomaly": -0.04
+    },
+    {
+      "season": "ASO",
+      "year": 2024,
+      "anomaly": -0.12
+    },
+    {
+      "season": "SON",
+      "year": 2024,
+      "anomaly": -0.19
+    },
+    {
+      "season": "OND",
+      "year": 2024,
+      "anomaly": -0.29
+    },
+    {
+      "season": "NDJ",
+      "year": 2024,
+      "anomaly": -0.43
+    },
+    {
+      "season": "DJF",
+      "year": 2025,
+      "anomaly": -0.46
+    },
+    {
+      "season": "JFM",
+      "year": 2025,
+      "anomaly": -0.22
+    },
+    {
+      "season": "FMA",
+      "year": 2025,
+      "anomaly": -0.08
+    },
+    {
+      "season": "MAM",
+      "year": 2025,
+      "anomaly": 0.02
+    },
+    {
+      "season": "AMJ",
+      "year": 2025,
+      "anomaly": -0.04
+    },
+    {
+      "season": "MJJ",
+      "year": 2025,
+      "anomaly": -0.02
+    },
+    {
+      "season": "JJA",
+      "year": 2025,
+      "anomaly": -0.11
+    },
+    {
+      "season": "JAS",
+      "year": 2025,
+      "anomaly": -0.26
+    },
+    {
+      "season": "ASO",
+      "year": 2025,
+      "anomaly": -0.43
+    },
+    {
+      "season": "SON",
+      "year": 2025,
+      "anomaly": -0.57
+    },
+    {
+      "season": "OND",
+      "year": 2025,
+      "anomaly": -0.61
+    },
+    {
+      "season": "NDJ",
+      "year": 2025,
+      "anomaly": -0.6
+    },
+    {
+      "season": "DJF",
+      "year": 2026,
+      "anomaly": -0.39
+    },
+    {
+      "season": "JFM",
+      "year": 2026,
+      "anomaly": -0.21
+    },
+    {
+      "season": "FMA",
+      "year": 2026,
+      "anomaly": 0.11
+    },
+    {
+      "season": "MAM",
+      "year": 2026,
+      "anomaly": 0.46
+    },
+    {
+      "season": "AMJ",
+      "year": 2026,
+      "anomaly": 0.95
+    },
+    {
+      "season": "MJJ",
+      "year": 2026,
+      "anomaly": 1.39
+    },
+    {
+      "season": "JJA",
+      "year": 2026,
+      "anomaly": 1.8
+    },
+    {
+      "season": "JAS",
+      "year": 2026,
+      "anomaly": 2.16
+    },
+    {
+      "season": "ASO",
+      "year": 2026,
+      "anomaly": 2.51
+    },
+    {
+      "season": "SON",
+      "year": 2026,
+      "anomaly": 2.73
+    }
+  ]
+}
