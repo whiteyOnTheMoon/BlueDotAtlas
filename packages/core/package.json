@@ -40,7 +40,8 @@
     "./voice-preview": "./dist/voice-preview.js",
     "./pronunciation": "./dist/pronunciation.js",
     "./narration-audio": "./dist/narration-audio.js",
-    "./audio-qa": "./dist/audio-qa.js"
+    "./audio-qa": "./dist/audio-qa.js",
+    "./narration-timing": "./dist/narration-timing.js"
   },
   "dependencies": {
     "zod": "4.6.7"

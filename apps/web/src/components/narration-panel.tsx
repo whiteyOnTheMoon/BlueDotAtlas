@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { NarrationTiming } from './narration-timing';
 
 /**
  * Roadmap 126: narration takes in Voice Studio. A take speaks every segment of the approved
@@ -252,6 +253,9 @@ export function NarrationPanel({
                 </button>
               ) : null}
             </div>
+          ) : null}
+          {take.status === 'succeeded' ? (
+            <NarrationTiming key={take.id + (qa?.createdAt ?? '')} base={base} takeId={take.id} />
           ) : null}
           {take.dependency?.status === 'recheck' ? (
             <p className="muted" data-take-recheck>

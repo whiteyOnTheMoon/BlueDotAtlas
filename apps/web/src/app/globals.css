@@ -2154,3 +2154,62 @@ a.wizard-step-button:focus-visible {
   margin: 0;
   padding-left: 18px;
 }
+/* Roadmap 128: timing and subtitles. */
+.narration-timing {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.narration-timing h5,
+.narration-timing p {
+  margin: 0;
+}
+.narration-timing audio {
+  width: 100%;
+  max-width: 520px;
+}
+.narration-live-cue {
+  display: grid;
+  justify-items: center;
+  min-height: 3.2em;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #111827;
+  color: #f9fafb;
+  font-size: 1.05rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.narration-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.narration-timeline li {
+  flex-basis: 0;
+  min-width: 7rem;
+  padding: 4px 8px;
+  border: 1px solid var(--border, #c9ced6);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.narration-timeline li[data-active='true'],
+.narration-cue-scroll li[data-active='true'] {
+  border-color: #1d4ed8;
+  outline: 2px solid #1d4ed8;
+}
+.narration-cue-scroll {
+  max-height: 16rem;
+  overflow: auto;
+}
+.narration-cue-scroll ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.narration-downloads a {
+  overflow-wrap: anywhere;
+}

@@ -426,12 +426,13 @@ export async function narrationTakeAudio(
   takeId: string,
 ) {
   const r = await conn.pool.query<{
+    section_id: string;
     segment_id: string;
     text: string;
     audio_id: string;
     audio: Buffer;
   }>(
-    `SELECT s.segment_id, s.text, s.audio_id, a.audio
+    `SELECT s.section_id, s.segment_id, s.text, s.audio_id, a.audio
      FROM narration_take_segments s
      JOIN narration_takes t ON t.id = s.take_id
      JOIN narration_audio a ON a.id = s.audio_id
@@ -439,6 +440,7 @@ export async function narrationTakeAudio(
     [projectId, takeId],
   );
   return r.rows.map((x) => ({
+    sectionId: x.section_id,
     segmentId: x.segment_id,
     text: x.text,
     audioId: x.audio_id,

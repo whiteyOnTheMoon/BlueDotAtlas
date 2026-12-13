@@ -23,6 +23,14 @@ import {
   voicePreviewKey,
 } from '@bluedotatlas/db/api';
 import { audioQaReport } from '@bluedotatlas/core/audio-qa';
+import {
+  assembleNarration,
+  buildNarrationTiming,
+  subtitleCues,
+  subtitleQa,
+  toSrt,
+  toWebVtt,
+} from '@bluedotatlas/core/narration-timing';
 import { NARRATION_STEP_SEGMENTS, planNarration } from '@bluedotatlas/core/narration-audio';
 import { normalisePreviewSettings } from '@bluedotatlas/core/voice-preview';
 import { monthlyCapFromEnv } from '@bluedotatlas/providers/llm';
@@ -433,5 +441,86 @@ export function rejectAudioQaMethod(request: NextRequest) {
 }
 
 export function rejectNarrationAudioMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD');
+}
+
+/**
+ * Roadmap 128: word/segment timestamps, scene timeline and subtitles of a finished take,
+ * derived deterministically from its stored audio (the providers return no word timings).
+ */
+export type TakeTimingFile = 'timing' | 'timestamps' | 'vtt' | 'srt' | 'wav';
+
+const timingFiles: Record<Exclude<TakeTimingFile, 'timing'>, [string, string]> = {
+  timestamps: ['application/json; charset=utf-8', 'timestamps.json'],
+  vtt: ['text/vtt; charset=utf-8', 'subtitles.vtt'],
+  srt: ['application/x-subrip; charset=utf-8', 'subtitles.srt'],
+  wav: ['audio/wav', 'narration.wav'],
+};
+
+export async function readTakeTimingRoute(
+  request: NextRequest,
+  params: Promise<{ id: string; takeId: string }>,
+  file: TakeTimingFile,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  if (request.nextUrl.searchParams.size)
+    return problem(400, 'invalid_input', 'Query parameters are not allowed', 'query');
+  const raw = await params;
+  const id = projectId(raw.id);
+  const takeId = projectId(raw.takeId);
+  if (!id || !takeId) return problem(400, 'invalid_input', 'Invalid identifier', 'id');
+  return databaseAction(async (connection) => {
+    const take = await getNarrationTake(connection, id, takeId);
+    if (!take) return problem(404, 'not_found', 'Resource not found');
+    if (take.status !== 'succeeded')
+      return problem(409, 'take_not_finished', 'Timestamps need a finished take');
+    const inputs = (await narrationTakeAudio(connection, id, takeId)).map((a) => {
+      const wav = parseWav(a.wav);
+      return {
+        sectionId: a.sectionId,
+        segmentId: a.segmentId,
+        text: a.text,
+        samples: wav.samples,
+        sampleRate: wav.sampleRate,
+      };
+    });
+    const timing = buildNarrationTiming({ takeId, scriptVersion: take.scriptVersion }, inputs);
+    const cues = subtitleCues(timing);
+    if (file === 'timing') return result({ timing, cues, qa: subtitleQa(timing, cues) });
+    let body: Uint8Array;
+    if (file === 'wav') {
+      if (timing.sampleRate === null)
+        return problem(409, 'sample_rate_mismatch', 'The segments differ in sample rate');
+      const pcm = assembleNarration(timing, inputs);
+      body = pcmToWav(
+        new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength),
+        timing.sampleRate,
+      );
+    } else {
+      const text =
+        file === 'vtt'
+          ? toWebVtt(cues)
+          : file === 'srt'
+            ? toSrt(cues)
+            : JSON.stringify({ ...timing, subtitles: { cues: cues.length } }, null, 2) + '\n';
+      body = new TextEncoder().encode(text);
+    }
+    const [type, name] = timingFiles[file];
+    return new NextResponse(new Uint8Array(body), {
+      status: 200,
+      headers: {
+        'Content-Type': type,
+        'Content-Length': String(body.length),
+        'Cache-Control': 'private, no-store',
+        Vary: 'Cookie',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': `${file === 'wav' || file === 'vtt' ? 'inline' : 'attachment'}; filename="${name}"`,
+      },
+    });
+  });
+}
+
+export function rejectTakeTimingMethod(request: NextRequest) {
   return methodDenied(request, 'GET, HEAD');
 }
