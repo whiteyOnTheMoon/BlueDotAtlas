@@ -137,6 +137,9 @@ export async function testApiCredential(
       };
     }
     await response.body?.cancel().catch(() => undefined);
+    const quota = quotaFrom(provider, response.headers);
+    // The key gateway reports the quota only for keys it accepted. A server error from the
+    // service behind it (e.g. 503) therefore still means: the key is valid.
     const status: CredentialStatus =
       response.status >= 200 && response.status <= 299
         ? 'valid'
@@ -144,13 +147,15 @@ export async function testApiCredential(
           ? 'invalid'
           : response.status === 429
             ? 'rate_limited'
-            : 'unexpected_response';
+            : response.status >= 500 && quota
+              ? 'valid'
+              : 'unexpected_response';
     return {
       ...base,
       status,
       durationMs: now() - started,
       httpStatus: response.status,
-      quota: quotaFrom(provider, response.headers),
+      quota,
     };
   } finally {
     clearTimeout(timer);

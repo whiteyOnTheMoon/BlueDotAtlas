@@ -65,6 +65,13 @@ test('082: an invalid key, a used-up quota and other answers are told apart', as
     assert.equal(r.quota, null);
     assert.ok(!JSON.stringify(r).includes(KEY));
   }
+  // 503 from the service behind the gateway, but the gateway reported the key's quota: valid.
+  const upstream = await testApiCredential(nasaApiProvider, KEY, {
+    fetchImpl: provider(503, { 'X-RateLimit-Remaining': '9', 'X-RateLimit-Limit': '10' }).fetchImpl,
+  });
+  assert.equal(upstream.status, 'valid');
+  assert.equal(upstream.httpStatus, 503);
+  assert.deepEqual(upstream.quota, { remaining: 9, limit: 10 });
   const down = await testApiCredential(nasaApiProvider, KEY, { fetchImpl: async () => { throw new Error('ECONNREFUSED ' + KEY); } });
   assert.equal(down.status, 'unreachable');
   assert.ok(!JSON.stringify(down).includes(KEY), 'error text with the key is not passed on');

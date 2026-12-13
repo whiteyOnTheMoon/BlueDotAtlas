@@ -446,7 +446,13 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
         >
           <strong>Key test {formatTime(credential.checkedAt)}:</strong>{' '}
           {credentialText[credential.status]}
-          {credential.httpStatus ? ' HTTP ' + credential.httpStatus + '.' : ''}
+          {credential.status === 'valid' && (credential.httpStatus ?? 0) >= 500
+            ? ' The service behind the key answered with a temporary error (HTTP ' +
+              credential.httpStatus +
+              ').'
+            : credential.httpStatus
+              ? ' HTTP ' + credential.httpStatus + '.'
+              : ''}
           {credential.status !== 'missing' ? ' Took ' + credential.durationMs + ' ms.' : ''}
           {credential.quota
             ? ' Quota: ' +

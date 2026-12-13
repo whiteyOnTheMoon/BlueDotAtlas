@@ -21,7 +21,7 @@ Abnahme: Ein ungültiger Key wird erkannt; ein gültiger Key erscheint nie im Fr
 
 | Status | Bedeutung |
 | --- | --- |
-| `valid` | Der Anbieter hat den Schlüssel angenommen (2xx). |
+| `valid` | Der Anbieter hat den Schlüssel angenommen (2xx). Auch bei 5xx, wenn das Schlüssel-Gateway ein Kontingent meldet: Dann ist der Schlüssel gültig, nur der Dienst dahinter war gestört (in der CI beobachtet: APOD mit HTTP 503). |
 | `invalid` | Der Anbieter hat ihn abgelehnt (401/403). |
 | `missing` | Auf dem Server ist kein Wert gesetzt. **Es wird nichts gesendet.** |
 | `rate_limited` | Das Kontingent ist aufgebraucht (429). |
