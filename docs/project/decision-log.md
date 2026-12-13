@@ -391,3 +391,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-095 | Die beiden TTS-Jobs in `scene-render-v1-check.yml` (Pilot-V2-Stimme, 063-Erzählung, zusammen etwa 25–40 min) laufen nur noch, wenn sich etwas ändert, wovon sie abhängen: TTS-/Musik-Generatoren, Gemini-Abruf, `deploy/Dockerfile`, Skripttexte, Sprach-Timelines, Pilot-V2-Szene. Sonst werden sie übersprungen; Renderer-, Linter- und Planner-Tests laufen weiter immer. | Gilt | Betreiber 13.12.2026: „können wir die tts cis überspringen?“ | Nach Änderungen an den TTS-Jobs selbst wird der Workflow von Hand gestartet (`workflow_dispatch` führt alles aus). |
+
+## Betreiberentscheidung DEC-096 – Wissenschaftsdiagramme nur aus belegten Daten und ohne verzerrende Bewegung (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-096 | `packages/video/charts` liefert Line-Chart, Vergleichsbalken, Messwert-Callout und Heatmap als deterministische SVG-Frames. Jedes Diagramm braucht Titel, Einheit, Referenzzeitraum und Quellenzeile. Die Zahlen kommen nur aus belegten Datensätzen (Film-DataRefs, NOAA-CPC-ONI, gemeinfrei). Die Animation hält Achsen und Farbskala ab Frame 0 fest. Balken starten bei null und wachsen gleichmäßig. Zahlen zählen nicht hoch. Danach folgt eine Haltezeit von ≥ 2 s. | Zur Abnahme | Betreiber 13.12.2026: „aufgaben aus m04 fertigmachen und abschließen“ | Diagramme ersetzen keine Quellenprüfung. Neue Datensätze brauchen Herkunft, Abrufdatum und Rechtehinweis ([Doku](../video/charts-055.md)). |
