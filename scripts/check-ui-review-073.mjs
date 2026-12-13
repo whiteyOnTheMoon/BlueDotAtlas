@@ -131,6 +131,9 @@ try {
   await page.keyboard.type(password);
   await page.keyboard.press('Enter');
   await page.waitForURL('**/admin');
+  // Wait until the dashboard is rendered and idle; Tab presses before that land nowhere.
+  await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
+  await page.waitForLoadState('networkidle');
   report.keyboard.push('sign in with Tab/typing/Enter');
 
   // Create a project with the keyboard from the dashboard form.
@@ -182,6 +185,7 @@ try {
     { name: 'projects', path: '/admin/projects', signedIn: true },
     { name: 'project-detail', path: '/admin/projects/' + projectId, signedIn: true },
     { name: 'studio-step-1', path: '/admin/projects/' + projectId + '/studio/new-video', signedIn: true, wait: 'New Video' },
+    { name: 'studio-sources', path: '/admin/projects/' + projectId + '/studio/news-sources', signedIn: true, wait: 'Source register' },
     { name: 'studio-checklist', path: '/admin/projects/' + projectId + '/studio/video-production', signedIn: true, wait: 'Render checklist' },
     { name: 'ui-states', path: '/admin/ui-states', signedIn: true },
   ];

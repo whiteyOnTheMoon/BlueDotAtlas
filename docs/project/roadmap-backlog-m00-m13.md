@@ -133,7 +133,7 @@
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
 | **075** | Quellenmodell entwerfen | [#99](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/99) | **Zur Abnahme (DEC-106):** Tabelle `news_sources` mit Name, Typ RSS/API, Basis-URL, Schlüssel-Referenz, aktiv, Intervall, Nutzungsauflagen und letztem Erfolg. Schlüssel werden nur per Namen referenziert; Validierung, Datenbank-CHECK und DTO verhindern Klartext ([Doku](../product/sources-075.md)). |
-| **076** | Quellen-Verwaltungsoberfläche bauen | [#100](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/100) | Backlog |
+| **076** | Quellen-Verwaltungsoberfläche bauen | [#100](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/100) | **Zur Abnahme (DEC-107):** Quellenregister in Studio-Schritt 2 mit Karten (Typ, Status, letzter Abruf, Schlüssel nur als Name), Test, Aktivieren/Deaktivieren, Bearbeiten und Hinzufügen; Warnungen in Klartext. Für alle Videos gemeinsam, nichts pro Video ([Doku](../product/sources-076.md)). |
 | **077** | RSS-Adapter und Parser implementieren | [#101](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/101) | Backlog |
 | **078** | NASA Earth Observatory als Pilotquelle anbinden | [#102](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/102) | Backlog |
 | **079** | NOAA-Feed(s) hinzufügen | [#103](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/103) | Backlog |

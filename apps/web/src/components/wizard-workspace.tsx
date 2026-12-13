@@ -20,6 +20,7 @@ import {
   type StepVersion,
 } from '@bluedotatlas/core/autosave';
 import { BrandMark } from './brand-mark';
+import { SourceRegister } from './source-register';
 import { UiState } from './ui-state';
 
 type Step = {
@@ -773,6 +774,7 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                     onReload={reloadStep}
                     registerFlush={registerFlush}
                   />
+                  {current === 2 ? <SourceRegister /> : null}
                   <nav className="studio-pager" aria-label="Previous and next step">
                     {current > 1 ? (
                       <Link

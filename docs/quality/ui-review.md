@@ -18,10 +18,10 @@ Der Review ist automatisiert und läuft bei jedem PR, der Web, Core, DB oder die
    - Über „Go to step 1“ in der Render-Checkliste zurückspringen.
 
    An **jedem** Fokus-Halt wird geprüft, ob ein sichtbarer Fokusrahmen da ist (Outline oder Box-Shadow).
-2. **Layout.** Acht Kernansichten in drei Größen: 1440 dunkel, Tablet quer 1024 × 768 hell, Tablet hoch 768 × 1024 dunkel.
-   - Ansichten: öffentliche Startseite, Login, Dashboard, Projektliste, Projektdetail, Studio Schritt 1, Studio Render-Checkliste, `/admin/ui-states`.
+2. **Layout.** Neun Kernansichten in drei Größen: 1440 dunkel, Tablet quer 1024 × 768 hell, Tablet hoch 768 × 1024 dunkel.
+   - Ansichten: öffentliche Startseite, Login, Dashboard, Projektliste, Projektdetail, Studio Schritt 1, Studio Schritt 2 mit Quellenregister (seit 076), Studio Render-Checkliste, `/admin/ui-states`.
    - Bedingung: kein horizontales Scrollen.
-3. **WCAG 2.1 A/AA mit axe-core 4.10.3.** Geprüft werden alle 24 Kombinationen aus Ansicht und Größe, darunter Kontrast, Labels, Namen von Buttons und Links, Landmarks und ARIA. Blockierend sind Verstöße der Stufen `serious` und `critical`.
+3. **WCAG 2.1 A/AA mit axe-core 4.10.3.** Geprüft werden alle 27 Kombinationen aus Ansicht und Größe, darunter Kontrast, Labels, Namen von Buttons und Links, Landmarks und ARIA. Blockierend sind Verstöße der Stufen `serious` und `critical`.
 
 Screenshots und `results.json` lädt die CI als Artefakt `bda-073-ui-review-qa` hoch.
 
@@ -31,7 +31,7 @@ Screenshots und `results.json` lädt die CI als Artefakt `bda-073-ui-review-qa` 
 | --- | --- |
 | Tastatur-Aufgaben | 7/7 ohne Maus |
 | Fokus-Halte ohne sichtbaren Fokus | 0 |
-| Horizontales Scrollen (24 Kombinationen) | 0 |
+| Horizontales Scrollen (27 Kombinationen) | 0 |
 | axe-Verstöße serious/critical | 0 (vor der Korrektur 10, siehe unten) |
 | axe-Verstöße moderate/minor | 0 |
 
