@@ -57,6 +57,13 @@
       "when": 1797153360755,
       "tag": "0007_news_items_085",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797154491986,
+      "tag": "0008_topic_clusters_086",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { openDatabase } from '@bluedotatlas/db';
+import { openDatabase, rebuildTopicClusters } from '@bluedotatlas/db';
 import { defaultWorkerName, runIngestionTick } from './ingest-083.js';
 
 // Roadmap 083: news ingestion loop. BDA_INGEST_ONCE=1 runs a single tick (CI, cron).
@@ -19,6 +19,17 @@ async function main() {
         process.stdout.write(
           `083 ${r.outcome} "${r.name.slice(0, 80)}" new=${r.entriesNew}/${r.entriesTotal} next=${r.nextFetchAt ?? '-'}\n`,
         );
+      }
+      // Roadmap 086: new items → rebuild the topic clusters of the last 30 days.
+      if (results.some((r) => r.entriesNew > 0)) {
+        try {
+          const built = await rebuildTopicClusters(conn);
+          process.stdout.write(
+            `086 clusters=${built.clusters} multi=${built.multiItemClusters} items=${built.items}\n`,
+          );
+        } catch {
+          process.stderr.write('086 cluster rebuild failed; ingestion continues\n');
+        }
       }
       if (process.env.BDA_INGEST_ONCE === '1') break;
       await new Promise<void>((resolve) => {
