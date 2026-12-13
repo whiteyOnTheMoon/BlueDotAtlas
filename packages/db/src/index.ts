@@ -57,3 +57,5 @@ export {
   withdrawVideo,
 } from './publication-service.js';
 export type { PublicationRefusalReason, VideoMetadataPatch } from './publication-service.js';
+export { listDashboard } from './dashboard-service.js';
+export type { DashboardCard } from './dashboard-service.js';

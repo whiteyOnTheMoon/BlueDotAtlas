@@ -88,7 +88,7 @@ try {
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.waitForURL('**/admin');
-    await page.getByRole('heading', { name: 'Studio overview' }).waitFor();
+    await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
     // Same-origin browser fetch must carry the actual HttpOnly session cookie.
     const apiOk = await page.evaluate(async () => {
       const response = await fetch('/api/admin/session', { credentials: 'same-origin' });
@@ -102,7 +102,7 @@ try {
     assert.equal(adminCookie.sameSite, 'Strict', 'session cookie must use Strict SameSite');
 
     await page.reload();
-    await page.getByRole('heading', { name: 'Studio overview' }).waitFor();
+    await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
     const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
     assert.ok(noOverflow, 'admin must not overflow viewport');
     await page.screenshot({ path: resolve(screenshots, 'authenticated-admin-' + width + '-' + scheme + '.png'), fullPage: true });

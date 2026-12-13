@@ -409,3 +409,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-098 | Jedes Overlay wird automatisch geprüft. Blocker sind: 5-%-Safe-Area, Textüberlauf, Worst-Case-Kontrast ≥ 4,5:1 über Weiß und Schwarz, Schrift ≥ 28 px, Überlappung gleichzeitiger Texte, eingetragene wichtige Bildbereiche. Warnungen sind: zentrale Motivzone, Lesedauer max(1,5 s; Wörter/3 + 0,5 s), Text in der Blende. Kurze Einblendungen für Ort, Institut, Jahr und Kernwert haben feste Längen. Ein Kernwert muss den Wert seiner DataRef zeigen. | Zur Abnahme | Betreiber 13.12.2026: „aufgaben aus m04 fertigmachen und abschließen“ | Wichtige Bildbereiche je Clip werden erst nach Sichtung eingetragen. Bis dahin schützt nur die Motivzone ([Doku](../video/text-graphics-058.md)). |
+
+## Betreiberentscheidung DEC-099 – Admin-Dashboard mit Projektkarten, ohne automatischen Render (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-099 | `/admin` ist das Dashboard. Ganz oben steht „+ Create New Video“. Der Button legt nur einen Entwurf an und erzeugt keinen Render-Job. Jede Projektkarte zeigt Titel, Status, Thema (erste Zeile des „New Video“-Briefings), letzte Änderung, Rendertempo (Fortschritt bzw. Minuten pro Filmminute) und Freigabestufe als lückenlose Leiter Script → Rights → Render → Publish → Published, dazu Schnellzugriffe Open/Wizard/Video. Archivierte Projekte stehen nur unter „All projects“. | Zur Abnahme | Betreiber 13.12.2026: „machen wir mit m05 weiter“ | Das Dashboard liest nur. Rendern bleibt eine ausdrückliche Aktion im Projekt ([Doku](../product/admin-dashboard-068.md)). |

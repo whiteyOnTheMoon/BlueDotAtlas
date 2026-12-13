@@ -934,3 +934,119 @@ h3 {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* Roadmap 068: admin dashboard */
+.dashboard-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.dashboard-heading h1 {
+  margin: 4px 0 0;
+}
+.dashboard-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.dashboard-nav .signout-form {
+  margin: 0;
+}
+.dashboard-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 36px;
+}
+.dashboard-create h2 {
+  margin: 0 0 6px;
+}
+.dashboard-create-form {
+  display: grid;
+  gap: 8px;
+}
+.dashboard-create-form label {
+  font-size: 0.9rem;
+}
+.dashboard-create-row {
+  display: flex;
+  gap: 10px;
+}
+.dashboard-create-row input {
+  flex: 1;
+  min-width: 0;
+}
+.dashboard-section-title {
+  font-size: 1.3rem;
+  margin: 0 0 16px;
+}
+.dashboard-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.dashboard-card {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 20px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-lg);
+}
+.dashboard-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dashboard-card-head h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+.dashboard-card-head h3 a {
+  text-underline-offset: 4px;
+}
+.dashboard-topic {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dashboard-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.dashboard-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dashboard-facts dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.dashboard-facts dd {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: right;
+}
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 680px) {
+  .dashboard-create {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-create-row {
+    flex-direction: column;
+  }
+}
