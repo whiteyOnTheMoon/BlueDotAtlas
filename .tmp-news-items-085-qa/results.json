@@ -1,0 +1,9 @@
+{
+  "result": "PASS",
+  "checks": [
+    "list: anonymous 401, admin 200 with 3 items newest first, original link, metadata_only, language, credit and full provenance",
+    "second fetch run: no duplicates, first run kept, last run moved",
+    "validation: 7 bad queries 400, paging limit/offset, detail 400/404, POST and DELETE 405",
+    "items of a deleted source are hidden (list and detail)"
+  ]
+}

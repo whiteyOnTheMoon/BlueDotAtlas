@@ -15,7 +15,8 @@
     "./gating": "./dist/gating.js",
     "./autosave": "./dist/autosave.js",
     "./ui-states": "./dist/ui-states.js",
-    "./sources": "./dist/sources.js"
+    "./sources": "./dist/sources.js",
+    "./clustering": "./dist/clustering.js"
   },
   "dependencies": {
     "zod": "4.6.7"

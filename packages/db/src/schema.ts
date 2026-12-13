@@ -8,6 +8,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -460,5 +461,60 @@ export const sourceEntries = pgTable(
       sql`(${table.guid} IS NULL OR length(${table.guid}) <= 1024) AND (${table.credit} IS NULL OR length(${table.credit}) <= 200)`,
     ),
     check('source_entries_content_access_known', sql`${table.contentAccess} IN ('metadata_only')`),
+  ],
+);
+
+/**
+ * Roadmap 086: topic clusters (news items about the same event). Derived data: rebuilt from
+ * `source_entries` by the clustering service; every member keeps the reasons for its link.
+ */
+export const topicClusters = pgTable(
+  'topic_clusters',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clusterKey: text('cluster_key').notNull(),
+    label: text('label').notNull(),
+    eventType: text('event_type'),
+    namedEvent: text('named_event'),
+    places: jsonb('places').$type<string[]>().default([]).notNull(),
+    institutions: jsonb('institutions').$type<string[]>().default([]).notNull(),
+    topTerms: jsonb('top_terms').$type<string[]>().default([]).notNull(),
+    keptApartFrom: jsonb('kept_apart_from')
+      .$type<{ key: string; reason: string }[]>()
+      .default([])
+      .notNull(),
+    firstPublishedAt: timestamp('first_published_at', { withTimezone: true }),
+    lastPublishedAt: timestamp('last_published_at', { withTimezone: true }),
+    itemCount: integer('item_count').notNull(),
+    algorithmVersion: text('algorithm_version').notNull(),
+    builtAt: timestamp('built_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('topic_clusters_key_unique').on(table.clusterKey),
+    check(
+      'topic_clusters_bounded',
+      sql`length(${table.clusterKey}) <= 200 AND length(btrim(${table.label})) > 0 AND length(${table.label}) <= 200 AND ${table.itemCount} > 0`,
+    ),
+    index('topic_clusters_last_published_idx').on(table.lastPublishedAt),
+  ],
+);
+
+export const topicClusterMembers = pgTable(
+  'topic_cluster_members',
+  {
+    clusterId: uuid('cluster_id')
+      .notNull()
+      .references(() => topicClusters.id, { onDelete: 'cascade' }),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => sourceEntries.id, { onDelete: 'cascade' }),
+    score: integer('score_milli').notNull(),
+    linkedTo: uuid('linked_to').references(() => sourceEntries.id, { onDelete: 'set null' }),
+    reasons: jsonb('reasons').$type<string[]>().default([]).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.clusterId, table.entryId] }),
+    uniqueIndex('topic_cluster_members_entry_unique').on(table.entryId),
+    check('topic_cluster_members_score_range', sql`${table.score} BETWEEN 0 AND 1000`),
   ],
 );

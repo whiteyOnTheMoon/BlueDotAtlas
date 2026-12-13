@@ -47,3 +47,5 @@ export { sourceHealth } from './ingestion-service.js';
 export type { FetchRunDto, SourceHealthRow } from './ingestion-service.js';
 export { getNewsItem, listNewsItems } from './news-item-service.js';
 export type { NewsItemDto } from './news-item-service.js';
+export { getTopicCluster, listTopicClusters } from './topic-cluster-service.js';
+export type { TopicClusterDto } from './topic-cluster-service.js';

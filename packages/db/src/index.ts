@@ -91,3 +91,14 @@ export { SourceValidationError } from '@bluedotatlas/core';
 export type { SourceDto } from '@bluedotatlas/core';
 export { getNewsItem, listNewsItems } from './news-item-service.js';
 export type { NewsItemDto, NewsItemQuery } from './news-item-service.js';
+export {
+  getTopicCluster,
+  listTopicClusters,
+  rebuildTopicClusters,
+} from './topic-cluster-service.js';
+export type {
+  RebuildOptions,
+  RebuildResult,
+  TopicClusterDto,
+  TopicClusterQuery,
+} from './topic-cluster-service.js';

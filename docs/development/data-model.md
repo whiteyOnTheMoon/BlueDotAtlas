@@ -70,3 +70,9 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 - Herkunft: `first_run_id`/`first_seen_at` bleiben beim ersten Import stehen, `last_run_id`/`last_seen_at` wandern mit jedem Abruf, der den Eintrag erneut sieht.
 - Details: [085](../product/news-items-085.md).
 
+### Topic-Cluster (086, Migration `0008_topic_clusters_086`)
+
+- `topic_clusters` hält ein Ereignis-Cluster: Schlüssel, Label, Typ, benanntes Ereignis, Orte, Institutionen, Begriffe, Fast-Treffer, Zeitraum und Algorithmus-Version.
+- `topic_cluster_members` verknüpft genau einen NewsItem mit einem Cluster, mit Wert, Verknüpfung und Begründungen.
+- Beide Tabellen sind abgeleitete Daten, die der Worker neu aufbaut. Details: [086](../product/topic-clustering-086.md).
+
