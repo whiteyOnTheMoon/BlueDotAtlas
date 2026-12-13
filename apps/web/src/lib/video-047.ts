@@ -3,7 +3,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { RENDER_046_FILM_MANIFEST, RENDER_046_MANIFEST } from '@bluedotatlas/db/queue-046';
 import { parseApiUuid } from '@bluedotatlas/db/api';
 import { FILM_063_IMPORT_MANIFEST } from '@bluedotatlas/db/film-063';
-import { LocalStorage } from '@bluedotatlas/storage';
+import { parseByteRange } from './byte-range';
+import { openVideoStorage } from './media-storage';
+
+export { parseByteRange };
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
 import { render046Enabled } from './render-046';
 
@@ -13,18 +16,6 @@ import { render046Enabled } from './render-046';
  */
 export function videoPreviewEnabled() {
   return render046Enabled('pilot_film') || render046Enabled('synthetic');
-}
-
-async function openVideoStorage(): Promise<LocalStorage> {
-  if (
-    process.env.BDA_RENDER_046_VPS_PILOT_FILM === 'TRUE' ||
-    process.env.BDA_RENDER_046_VPS_SYNTHETIC === 'TRUE'
-  ) {
-    return LocalStorage.openRender046VpsReadRoot('/bda-media');
-  }
-  const root = process.env.BDA_046_TEST_STORAGE_ROOT;
-  if (!root) throw new Error('047 test storage root missing');
-  return LocalStorage.openIsolatedTestRoot(root);
 }
 
 type VideoRow = {
@@ -109,31 +100,6 @@ export async function getProjectVideos(request: NextRequest, params: Promise<{ i
     }
     return result({ items });
   });
-}
-
-/** Single `bytes=` range, RFC 9110; returns null for unsatisfiable or multi-range. */
-export function parseByteRange(
-  header: string | null,
-  size: number,
-): { start: number; end: number } | 'none' | null {
-  if (!header) return 'none';
-  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
-  if (!match || (match[1] === '' && match[2] === '') || size <= 0) return null;
-  let start: number;
-  let end: number;
-  if (match[1] === '') {
-    const suffix = Number(match[2]);
-    if (!Number.isSafeInteger(suffix) || suffix <= 0) return null;
-    start = Math.max(0, size - suffix);
-    end = size - 1;
-  } else {
-    start = Number(match[1]);
-    end = match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1);
-  }
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= size) {
-    return null;
-  }
-  return { start, end };
 }
 
 export async function getVideoFile(request: NextRequest, params: Promise<{ id: string }>) {

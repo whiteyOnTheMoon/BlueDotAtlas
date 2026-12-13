@@ -37,12 +37,16 @@ export default async function Home() {
                 const runtime = formatRuntime(video.durationMs);
                 return (
                   <li key={video.slug}>
-                    <Link
-                      className="video-card"
-                      href={'/videos/' + encodeURIComponent(video.slug)}
-                      prefetch={false}
-                    >
+                    <Link className="video-card" href={'/videos/' + encodeURIComponent(video.slug)}>
                       <span className="video-card-art" aria-hidden="true">
+                        {video.hasPoster ? (
+                          <img
+                            src={'/videos/' + encodeURIComponent(video.slug) + '/poster'}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : null}
                         <span className="video-card-play" />
                         {runtime ? <span className="video-card-runtime">{runtime}</span> : null}
                       </span>

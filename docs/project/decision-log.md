@@ -336,3 +336,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-086 | Die öffentliche Startseite (065) zeigt Logo, Claim und ein Raster nur der Videos, die veröffentlicht sind, einen Slug und ein Veröffentlichungsdatum in der Vergangenheit haben, deren Hauptdatei den Rechte-Status `cleared` hat und deren Projekt nicht gelöscht ist. Sonst erscheint ein leerer Zustand; bei Datenbankausfall ein neutraler Hinweis. Der Studio-Login wandert aus der Navigation in die Fußzeile. | Entschieden | Betreiber 13.12.2026: „klappt alles, weiter gehts“ (Start 065); Abnahme auf dem VPS: „passt alles, weiter gehts“ | Liest nur über `@bluedotatlas/db/public`; nichts wird veröffentlicht. Detailseite 066, Sichtbarkeitsmodell 067 ([Doku](../product/public-start-page-065.md)). |
+
+## Betreiberentscheidung DEC-087 – Öffentliche Video-Detailseite mit Player (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-087 | `/videos/<slug>` zeigt veröffentlichte, rechtegeprüfte Filme mit HTML5-Player, Poster (sonst Marken-Ersatzbild) und optionalen WebVTT-Untertiteln. Medien kommen über drei nur lesende Routen, die jede Anfrage neu gegen die Veröffentlichungsregeln prüfen (`public, no-cache`). Alles Nicht-Öffentliche ist eine 404. Die öffentliche Abfrage schließt jetzt auch gelöschte Videos und Hauptdateien aus. | Zur Abnahme | Betreiber 13.12.2026: „passt alles, weiter gehts“ (Start 066) | Keine Veröffentlichungsfunktion (067 ff.); private Filme bleiben privat ([Doku](../product/public-video-page-066.md)). |

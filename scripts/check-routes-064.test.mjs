@@ -2,7 +2,7 @@
 // Every page and API route must be classified here; a new, unclassified route fails the test.
 // The runtime counterpart against a real production build is scripts/check-access-064.mjs.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import test from 'node:test';
 
@@ -24,11 +24,13 @@ const pages = files.filter((f) => f.endsWith('/page.tsx')).map((f) => ({ file: f
 const routes = files.filter((f) => f.endsWith('/route.ts')).map((f) => ({ file: f, url: urlOf(f) }));
 
 // ---- The access contract (064) ----
-export const PUBLIC_PAGES = ['/']; // later: /videos/[slug] (066) – published videos only
+export const PUBLIC_PAGES = ['/', '/videos/[slug]']; // 066: published videos only
 export const LOGIN_PAGE = '/admin/login';
 export const DEV_ONLY_PAGES = ['/preview/admin'];
 export const PUBLIC_API = ['/api/auth/login', '/api/auth/logout']; // same-origin (CSRF) checked
 export const ADMIN_API_SENTINEL = '/api/admin/session';
+// 066: read-only media of published videos, looked up through getPublishedVideo only.
+export const PUBLIC_MEDIA = ['/videos/[slug]/media', '/videos/[slug]/poster', '/videos/[slug]/subtitles'];
 
 test('064: every page is public, the login page, dev-only, or behind the protected admin layout', () => {
   for (const p of pages) {
@@ -101,7 +103,7 @@ test('064: every /api/v1 handler (all methods) verifies the admin session first'
 });
 
 test('064: no other API routes; auth endpoints are same-origin checked; session sentinel answers 401', () => {
-  const known = new Set([...PUBLIC_API, ADMIN_API_SENTINEL]);
+  const known = new Set([...PUBLIC_API, ADMIN_API_SENTINEL, ...PUBLIC_MEDIA]);
   for (const r of routes.filter((x) => !x.url.startsWith('/api/v1/'))) assert.ok(known.has(r.url), `${r.url} is unclassified`);
   for (const url of PUBLIC_API) {
     const src = readFileSync(routes.find((r) => r.url === url).file, 'utf8');
@@ -162,10 +164,34 @@ test('065: the public start page reads only the public library (no admin or writ
   assert.deepEqual([...lib.matchAll(/from '([^']+)'/g)].map((m) => m[1]), ['@bluedotatlas/db/public']);
   const entry = readFileSync(join(repo, 'packages/db/src/public-entry.ts'), 'utf8');
   const exported = [...entry.matchAll(/^\s+(?:type )?(\w+),?$/gm)].map((m) => m[1]).sort();
-  assert.deepEqual(exported, ['PUBLIC_LIBRARY_LIMIT', 'PublicLibraryVideo', 'listPublishedVideos']);
+  assert.deepEqual(exported, ['PUBLIC_LIBRARY_LIMIT', 'PublicLibraryVideo', 'PublicVideoDetail', 'getPublishedVideo', 'isPublicSlug', 'listPublishedVideos']);
   const service = readFileSync(join(repo, 'packages/db/src/public-library-service.ts'), 'utf8');
-  for (const rule of [/eq\(videos\.status, 'published'\)/, /isNotNull\(videos\.slug\)/, /lte\(videos\.publishedAt, sql`now\(\)`\)/, /eq\(artifacts\.rightsStatus, 'cleared'\)/, /isNull\(videoProjects\.deletedAt\)/]) {
+  for (const rule of [/eq\(videos\.status, 'published'\)/, /isNotNull\(videos\.slug\)/, /lte\(videos\.publishedAt, sql`now\(\)`\)/, /isNull\(videos\.deletedAt\)/, /eq\(finalArtifact\.rightsStatus, 'cleared'\)/, /isNull\(finalArtifact\.deletedAt\)/, /isNull\(videoProjects\.deletedAt\)/, /eq\(artifacts\.rightsStatus, 'cleared'\)/]) {
     assert.match(service, rule);
   }
   assert.doesNotMatch(service, /\.(insert|update|delete)\(/);
+});
+
+test('066: the public video page and its media routes only serve published videos, read-only', () => {
+  const page = readFileSync(pages.find((p) => p.url === '/videos/[slug]').file, 'utf8');
+  assert.match(page, /if \(lookup\.state === 'missing'\) notFound\(\);/);
+  assert.match(page, /export const dynamic = 'force-dynamic'/);
+  assert.match(page, /<video[\s\S]*controls[\s\S]*playsInline[\s\S]*poster=/);
+  assert.match(page, /'\/brand\/poster-fallback\.svg'/);
+  assert.match(page, /<track kind="subtitles"/);
+  const lib = readFileSync(join(repo, 'apps/web/src/lib/public-video.ts'), 'utf8');
+  assert.deepEqual([...lib.matchAll(/from '([^']+)'/g)].map((m) => m[1]).sort(), ['./byte-range', './media-storage', '@bluedotatlas/db/public', 'next/server', 'node:stream']);
+  assert.match(lib, /const video = await getPublishedVideo\(connection, slug\);/);
+  assert.match(lib, /if \(!isPublicSlug\(slug\)\) return \{ state: 'missing' \};/);
+  assert.match(lib, /'Cache-Control': 'public, no-cache'/);
+  for (const url of PUBLIC_MEDIA) {
+    const route = routes.find((r) => r.url === url);
+    assert.ok(route, url + ' exists');
+    const src = readFileSync(route.file, 'utf8');
+    const which = url.split('/').at(-1);
+    assert.match(src, new RegExp(`servePublicVideoFile\\(request, params, '${which}'\\)`));
+    for (const m of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) assert.match(src, new RegExp(`export const ${m} = publicMethodDenied;`));
+    assert.match(src, /export const HEAD = GET;/);
+  }
+  assert.ok(existsSync(join(repo, 'apps/web/public/brand/poster-fallback.svg')));
 });

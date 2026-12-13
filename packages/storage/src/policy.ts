@@ -37,7 +37,7 @@ export class StorageError extends Error {
 const segmentPattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/;
 const writableAreas: ReadonlySet<string> = new Set(['uploads', 'cache', 'temp', 'rendered']);
 const allowedExtensions: Readonly<Record<WritableArea, ReadonlySet<string>>> = {
-  uploads: new Set(['bin', 'mp4', 'webp', 'jpg', 'png', 'wav', 'mp3', 'srt']),
+  uploads: new Set(['bin', 'mp4', 'webp', 'jpg', 'png', 'wav', 'mp3', 'srt', 'vtt']),
   cache: new Set(['bin', 'dat', 'json', 'mp4', 'webp', 'jpg', 'png', 'wav']),
   temp: new Set(['bin', 'dat', 'json', 'mp4', 'wav', 'png']),
   rendered: new Set(['mp4']),

@@ -68,3 +68,4 @@ __pycache__/
 # DEC-077: project-local PostgreSQL data (bind mount) and local compose settings — NEVER commit
 .data/
 .tmp-public-065-qa/
+.tmp-video-066-qa/
