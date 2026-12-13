@@ -15,6 +15,7 @@ import {
   ScriptGenerationMissing,
   ScriptInvalid,
   ScriptSnapshotMismatch,
+  ScriptApprovalViolation,
   ScriptVersionConflict,
 } from '@bluedotatlas/db/api';
 import {
@@ -26,6 +27,12 @@ import {
 } from '@bluedotatlas/core/narration';
 import { factCheckScript, factReviewDecisions } from '@bluedotatlas/core/fact-check';
 import { estimateScriptDuration } from '@bluedotatlas/core/script-duration';
+import {
+  applyScriptEdit,
+  approvedSections,
+  type ScriptEditOp,
+} from '@bluedotatlas/core/script-editor';
+import { ScriptEditError } from '@bluedotatlas/core/script-model';
 import { applyVisualIntents, visualIntentsReport } from '@bluedotatlas/core/visual-intents';
 import {
   definePrompt,
@@ -92,6 +99,12 @@ function failure(error: unknown) {
         : 502;
     return problem(status, 'llm_' + error.code, error.message);
   }
+  if (error instanceof ScriptApprovalViolation)
+    return problem(409, 'approved_section_protected', error.message, 'sections');
+  if (error instanceof ScriptEditError)
+    return error.code === 'segment_not_found'
+      ? problem(404, 'not_found', error.message)
+      : problem(400, 'invalid_script', error.message, 'text');
   if (error instanceof ScriptVersionConflict)
     return problem(
       409,
@@ -239,6 +252,13 @@ export async function generateScriptRoute(request: NextRequest, params: Promise<
           409,
           'outline_not_checked',
           'The latest outline has open issues; fix them before writing the script',
+        );
+      const current = await getScriptVersion(connection, parsed.id);
+      if (current && approvedSections(current.document).length)
+        return problem(
+          409,
+          'approved_sections_exist',
+          'Approved sections exist; regenerate single sections or reopen them first (119)',
         );
       const brief = await snapshotBrief(connection, parsed.id, outline.snapshotVersion);
       if (!brief) throw new OutlineNoSnapshot();
@@ -458,6 +478,177 @@ export async function recordFactReviewRoute(request: NextRequest, params: Promis
       return result({ scriptVersion: checked.latest.version, ...after!.report }, 201);
     }),
   );
+}
+
+const SECTION_ID = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+
+function editOp(raw: unknown): ScriptEditOp | string {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'op must be an object';
+  const o = raw as Record<string, unknown>;
+  const keys = Object.keys(o);
+  if (o.op === 'edit_segment') {
+    if (keys.some((k) => !['op', 'segmentId', 'text'].includes(k))) return 'Unknown field in op';
+    if (typeof o.segmentId !== 'string' || !SECTION_ID.test(o.segmentId))
+      return 'segmentId is not valid';
+    if (typeof o.text !== 'string' || !o.text.trim() || o.text.length > 600)
+      return 'text must be 1–600 characters';
+    return { op: 'edit_segment', segmentId: o.segmentId, text: o.text.trim() };
+  }
+  if (o.op === 'approve_section' || o.op === 'reopen_section') {
+    if (keys.some((k) => !['op', 'sectionId'].includes(k))) return 'Unknown field in op';
+    if (typeof o.sectionId !== 'string' || !SECTION_ID.test(o.sectionId))
+      return 'sectionId is not valid';
+    return { op: o.op, sectionId: o.sectionId };
+  }
+  return 'op must be edit_segment, approve_section or reopen_section';
+}
+
+/**
+ * Roadmap 119: one editor operation on the latest version (wizard step 5). Only the named
+ * section changes; the save guard (approvalViolations) protects every other approved section.
+ * A section with open fact-check issues (118) cannot be approved.
+ */
+export async function editScriptRoute(request: NextRequest, params: Promise<{ id: string }>) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json))
+    return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
+  const extra = Object.keys(json).filter((k) => !['parentVersion', 'op'].includes(k));
+  if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  if (!(Number.isInteger(json.parentVersion) && (json.parentVersion as number) > 0))
+    return problem(400, 'invalid_input', 'parentVersion must be a version', 'parentVersion');
+  const op = editOp(json.op);
+  if (typeof op === 'string') return problem(400, 'invalid_input', op, 'op');
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const latest = await getScriptVersion(connection, parsed.id);
+      if (!latest) return problem(409, 'no_script', 'The project has no script yet');
+      if (latest.version !== json.parentVersion) throw new ScriptVersionConflict(latest.version);
+      if (op.op === 'approve_section') {
+        const checked = await factCheckFor(connection, parsed.id);
+        const open = checked?.report.findings.filter(
+          (f) => f.open && f.severity === 'issue' && f.sectionId === op.sectionId,
+        );
+        if (open?.length)
+          return problem(
+            409,
+            'open_issues',
+            `Section ${op.sectionId} has ${open.length} open fact-check issue(s) (118)`,
+            'sectionId',
+          );
+      }
+      const next = applyScriptEdit(latest.document, op);
+      const target = op.op === 'edit_segment' ? op.segmentId : op.sectionId;
+      const saved = await saveScriptVersion(connection, parsed.id, {
+        document: next,
+        parentVersion: latest.version,
+        origin: 'edited',
+        note: `${op.op} ${target}`,
+      });
+      return result(saved, saved.created ? 201 : 200);
+    }),
+  );
+}
+
+/**
+ * Roadmap 119: regenerates one section with the configured LLM from its outline chapter.
+ * Every other section stays byte-identical; the new section always needs a fresh approval.
+ */
+export async function regenerateSectionRoute(
+  request: NextRequest,
+  params: Promise<{ id: string; sectionId: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const json = body.json as Record<string, unknown> | null;
+  if (!json || typeof json !== 'object' || Array.isArray(json))
+    return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
+  const extra = Object.keys(json).filter((k) => !['parentVersion', 'approvedMaxEur'].includes(k));
+  if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  if (!(Number.isInteger(json.parentVersion) && (json.parentVersion as number) > 0))
+    return problem(400, 'invalid_input', 'parentVersion must be a version', 'parentVersion');
+  const approved = json.approvedMaxEur;
+  if (
+    approved !== undefined &&
+    !(typeof approved === 'number' && Number.isFinite(approved) && approved > 0 && approved <= 25)
+  )
+    return problem(400, 'invalid_input', 'approvedMaxEur must be 0–25', 'approvedMaxEur');
+  const raw = await params;
+  const sectionId = raw.sectionId;
+  if (!SECTION_ID.test(sectionId))
+    return problem(400, 'invalid_input', 'Invalid section identifier', 'sectionId');
+  const parsed = await ids(Promise.resolve({ id: raw.id }));
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const latest = await getScriptVersion(connection, parsed.id);
+      if (!latest) return problem(409, 'no_script', 'The project has no script yet');
+      if (latest.version !== json.parentVersion) throw new ScriptVersionConflict(latest.version);
+      const section = latest.document.sections.find((s) => s.id === sectionId);
+      if (!section) return problem(404, 'not_found', 'No such section');
+      if (section.status === 'approved')
+        return problem(409, 'section_approved', 'Reopen the section before regenerating it');
+      const outline = await getOutline(connection, parsed.id);
+      const chapter = outline?.outline.chapters.find(
+        (c) => 's-' + c.id.replace(/^ch-/, '') === sectionId,
+      );
+      if (!outline || !chapter)
+        return problem(409, 'no_outline', 'The section has no chapter in the latest outline');
+      const brief = await snapshotBrief(connection, parsed.id, latest.snapshotVersion);
+      if (!brief) throw new OutlineNoSnapshot();
+      const single = { ...outline.outline, chapters: [chapter] };
+      const { id: generationId, record } = await runGeneration({
+        adapter: llmAdapterFromEnv(process.env),
+        prompt: draftPrompt,
+        input: draftPromptInput(single, brief),
+        store: llmGenerationStore(connection),
+        purpose: 'script_section',
+        projectId: parsed.id,
+        monthlyCapEur: monthlyCapFromEnv(process.env),
+        ...(typeof approved === 'number' ? { approvedMaxEur: approved } : {}),
+      });
+      const draft = scriptFromModel(record.output ?? '', single, brief);
+      if (!draft.ok)
+        return problem(
+          422,
+          'model_output_invalid',
+          `The model answer is not a valid section (generation ${generationId}): ${draft.errors.slice(0, 3).join('; ')}`,
+        );
+      const next = applyScriptEdit(latest.document, {
+        op: 'replace_section',
+        sectionId,
+        section: draft.script.sections[0]!,
+      });
+      const check = checkNarration(next, brief, outline.outline);
+      const flagged = check.sectionsToRevise.includes(sectionId);
+      const document = flagged
+        ? applyScriptEdit(next, {
+            op: 'replace_section',
+            sectionId,
+            section: { ...next.sections.find((s) => s.id === sectionId)!, status: 'needs_review' },
+          })
+        : next;
+      const saved = await saveScriptVersion(connection, parsed.id, {
+        document,
+        parentVersion: latest.version,
+        origin: 'regenerated',
+        generationId,
+        note: `regenerate ${sectionId}` + (flagged ? ' (needs review)' : ''),
+      });
+      return result({ ...saved, generationId, check }, 201);
+    }),
+  );
+}
+
+export function rejectScriptEditMethod(request: NextRequest) {
+  return methodDenied(request, 'POST');
 }
 
 export function rejectFactCheckMethod(request: NextRequest) {

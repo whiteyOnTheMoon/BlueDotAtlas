@@ -650,3 +650,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-138 | `ScriptFactCheck` prüft die neueste Skriptfassung regelbasiert gegen Brief und Gliederung: Zahlen, Daten und Einheiten gegen den zitierten Claim, widersprüchliche Werte, Claims ohne (Primär-)Quelle, Einschränkungen, Wiederholungen. Befunde haben stabile IDs. Issues blockieren und lassen sich nur beheben oder als Fehlalarm mit Begründung schließen. Warnungen dürfen bewusst akzeptiert werden. Entscheidungen sind append-only, auditiert und in der Datenbank per CHECK abgesichert. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Wortmuster, kein inhaltliches Quellenverständnis. Kein Modell, keine Kosten. Migration 0019 ([Doku](../editorial/fact-check.md)). |
 
+## Technische Entscheidung DEC-139 – Szenenweiser Skripteditor mit geschützten Freigaben (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-139 | Studio-Schritt 5 bearbeitet das Skript szenenweise: Text eines Segments ändern, Szene freigeben oder wieder öffnen, einzelne Szene per LLM neu generieren, frühere Fassungen ansehen. Jede gespeicherte Fassung muss `approvalViolations` bestehen: freigegebene Szenen dürfen nur nach Wiedereröffnung geändert oder entfernt werden, nichts wird im selben Schritt geändert und freigegeben. Freigabe nur ohne offene Fakten-Issues (118). Komplett-Neugenerierung ist gesperrt, solange Szenen freigegeben sind. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Keine Segment-Umstrukturierung im Editor. Regeneration nur mit konfiguriertem LLM und Budget (113). Kein echter Modellaufruf im Test ([Doku](../editorial/script-editor.md)). |
+

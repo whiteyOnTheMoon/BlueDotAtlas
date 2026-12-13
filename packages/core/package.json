@@ -33,7 +33,8 @@
     "./narration": "./dist/narration.js",
     "./visual-intents": "./dist/visual-intents.js",
     "./script-duration": "./dist/script-duration.js",
-    "./fact-check": "./dist/fact-check.js"
+    "./fact-check": "./dist/fact-check.js",
+    "./script-editor": "./dist/script-editor.js"
   },
   "dependencies": {
     "zod": "4.6.7"
