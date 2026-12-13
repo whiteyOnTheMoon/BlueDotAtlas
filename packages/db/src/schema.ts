@@ -616,6 +616,8 @@ export const claimEvidence = pgTable(
     // Roadmap 091: last revision of the source and the data status it reflects.
     sourceUpdatedAt: timestamp('source_updated_at', { withTimezone: true }),
     dataAsOf: timestamp('data_as_of', { withTimezone: true }),
+    // Roadmap 092: the figure this source itself reports, in the claim's unit.
+    reportedValue: doublePrecision('reported_value'),
     note: text('note'),
     addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
     /** Evidence is never deleted; a wrong link is withdrawn and stops counting. */

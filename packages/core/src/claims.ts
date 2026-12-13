@@ -12,6 +12,7 @@
  * primary evidence — or a visible uncertainty marker (status `uncertain`/`disputed` with a
  * note). A key figure can never be marked `supported` on secondary evidence alone.
  */
+import { spectacularSignals } from './research-review.js';
 
 export const claimKinds = ['measurement', 'event', 'attribution', 'context', 'forecast'] as const;
 export const claimStatuses = [
@@ -61,6 +62,7 @@ export type ClaimPatch = Partial<
     | 'value'
     | 'unit'
     | 'observedAt'
+    | 'observedUntil'
     | 'status'
     | 'confidence'
     | 'uncertaintyNote'
@@ -81,6 +83,8 @@ export type EvidenceInput = {
   updatedAt: string | null;
   /** Roadmap 091: the data status the source reflects ("data as of"). */
   dataAsOf: string | null;
+  /** Roadmap 092: the figure this source itself reports, in the claim's unit. */
+  reportedValue: number | null;
   note: string | null;
 };
 
@@ -107,6 +111,7 @@ export type ClaimFieldError =
   | 'publishedAt'
   | 'updatedAt'
   | 'dataAsOf'
+  | 'reportedValue'
   | 'note'
   | 'withdrawn';
 
@@ -209,6 +214,7 @@ const EVIDENCE_FIELDS = [
   'publishedAt',
   'updatedAt',
   'dataAsOf',
+  'reportedValue',
   'note',
 ] as const;
 
@@ -353,6 +359,10 @@ export function parseEvidenceInput(value: unknown): EvidenceInput {
   const asOf = isoDate(input.dataAsOf);
   if (asOf.ok) out.dataAsOf = asOf.value;
   else errors.add('dataAsOf');
+  const reported = input.reportedValue;
+  if (reported === null || reported === undefined) out.reportedValue = null;
+  else if (typeof reported === 'number' && Number.isFinite(reported)) out.reportedValue = reported;
+  else errors.add('reportedValue');
   const note = optionalText(input.note, CLAIM_NOTE_MAX, { multiline: true });
   if (note.ok) out.note = note.value;
   else errors.add('note');
@@ -361,7 +371,10 @@ export function parseEvidenceInput(value: unknown): EvidenceInput {
 }
 
 export type EvidenceLike = { kind: EvidenceKind; stance: EvidenceStance; withdrawn?: boolean };
-export type ClaimLike = Pick<ClaimInput, 'keyFigure' | 'status' | 'uncertaintyNote'>;
+export type ClaimLike = Pick<ClaimInput, 'keyFigure' | 'status' | 'uncertaintyNote'> & {
+  /** Roadmap 092: spectacular wording needs primary evidence before "supported". */
+  statement?: string;
+};
 
 /** What the UI shows next to a claim. */
 export type ClaimMarker =
@@ -372,7 +385,8 @@ export type ClaimIssue =
   | 'contradicted'
   | 'uncertain_without_note'
   | 'supported_without_evidence'
-  | 'refuted_without_contradiction';
+  | 'refuted_without_contradiction'
+  | 'spectacular_without_primary';
 
 export type ClaimAssessment = {
   marker: ClaimMarker;
@@ -436,6 +450,9 @@ export function statusChangeProblems(claim: ClaimLike, evidence: EvidenceLike[])
   if (claim.status === 'supported') {
     if (a.primarySupport + a.secondarySupport === 0) blocking.push('supported_without_evidence');
     else if (claim.keyFigure && a.primarySupport === 0) blocking.push('key_figure_without_primary');
+    // Roadmap 092: an extraordinary statement is never accepted on secondary reports alone.
+    if (claim.statement && a.primarySupport === 0 && spectacularSignals(claim.statement).length)
+      blocking.push('spectacular_without_primary');
   }
   if ((claim.status === 'uncertain' || claim.status === 'disputed') && !claim.uncertaintyNote) {
     blocking.push('uncertain_without_note');
