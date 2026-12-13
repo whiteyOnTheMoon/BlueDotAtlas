@@ -698,3 +698,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-146 | Ein Take vertont eine freigegebene Skriptversion Segment für Segment. Audio wird einmal pro Projekt und Schlüssel gespeichert (Provider, Modell, Stimme, Sprache, Tempo, Anweisung, gesprochener Text) und von jedem späteren Take mit gleichem Schlüssel wiederverwendet. Eine Szenenänderung erzeugt nur deren geänderte Segmente neu. Kosten gehen über den gemeinsamen 25-€-Topf; ab 1 € braucht ein Take eine Freigabe. Ein fertiger Take wird als Sprecharbeit am Skript registriert (120) und wird bei Textänderung „recheck“. Schritte laufen über das Studio, höchstens ein Take pro Projekt gleichzeitig. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Noch kein Worker-Job und kein echter TTS-Aufruf ([Doku](../voice/narration.md)). |
 
+## Technische Entscheidung DEC-147 – Audio-QA nach BS.1770 mit Normalisierung auf −16 LUFS; Probleme sperren den Render (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-147 | Nach jedem fertigen Take prüft die QA jedes Segment: Lautheit (BS.1770, gated), Abweichung vom Median, Stille, Clipping, Klicks, Pausen, Randstille, Sample-Rate und Tempo. Jedes Segment erhält eine Verstärkung auf −16 LUFS, begrenzt auf −1 dBFS Spitze, die der Renderer anwendet. Probleme markieren das Segment vor dem Render; die Vertonungsfreigabe (129) verweigert Takes mit Problemen. Reports sind append-only. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Sample-Peak statt True-Peak; Heuristiken werden an echten Takes nachjustiert ([Doku](../voice/audio-qa.md)). |
+

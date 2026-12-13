@@ -35,7 +35,25 @@ type Take = {
   errorCode: string | null;
   createdAt: string;
   segments?: Segment[];
+  qa?: Qa | null;
   dependency?: { status: 'current' | 'recheck'; reasons: string[] } | null;
+};
+type Finding = { severity: 'issue' | 'warning'; code: string; message: string };
+type Qa = {
+  issues: number;
+  warnings: number;
+  createdAt: string;
+  report: {
+    targetLufs: number;
+    medianLufs: number | null;
+    sampleRate: number | null;
+    segments: {
+      segmentId: string;
+      gainDb: number;
+      analysis: { integratedLufs: number | null; peakDb: number };
+      findings: Finding[];
+    }[];
+  };
 };
 type State = {
   script: { version: number | null; approved: boolean };
@@ -127,6 +145,14 @@ export function NarrationPanel({
     await load();
   }
 
+  async function recheck(take: Take) {
+    setBusy(true);
+    const r = await post('/takes/' + take.id + '/qa', {});
+    setBusy(false);
+    setNotice(r.status === 201 ? 'Audio checked again.' : (problem(r.body).message ?? 'Failed.'));
+    await load();
+  }
+
   async function resume(take: Take) {
     setBusy(true);
     await runTake({ ...take, status: 'running' });
@@ -136,6 +162,8 @@ export function NarrationPanel({
 
   if (!state) return null;
   const take = state.latest;
+  const qa = take?.qa ?? null;
+  const qaOf = (segmentId: string) => qa?.report.segments.find((q) => q.segmentId === segmentId);
   const sections: [string, Segment[]][] = [];
   for (const s of take?.segments ?? []) {
     const last = sections.at(-1);
@@ -199,6 +227,32 @@ export function NarrationPanel({
             new, {take.reusedSegments} reused of {take.totalSegments} · {take.costEur.toFixed(4)}{' '}
             EUR
           </p>
+          {qa ? (
+            <div className="narration-qa" data-qa-issues={qa.issues} data-qa-warnings={qa.warnings}>
+              <p>
+                Audio QA: <strong>{qa.issues}</strong> {qa.issues === 1 ? 'problem' : 'problems'},{' '}
+                {qa.warnings} {qa.warnings === 1 ? 'warning' : 'warnings'} · median{' '}
+                {qa.report.medianLufs ?? '–'} LUFS, normalised to {qa.report.targetLufs} LUFS ·{' '}
+                {qa.report.sampleRate ?? '–'} Hz
+              </p>
+              {qa.issues ? (
+                <p className="muted" data-qa-blocks>
+                  Flagged segments must be fixed before render (new text, voice or pace).
+                </p>
+              ) : null}
+              {!readonly && take.status === 'succeeded' ? (
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void recheck(take)}
+                  data-qa-run
+                >
+                  Check audio again
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {take.dependency?.status === 'recheck' ? (
             <p className="muted" data-take-recheck>
               Needs a new take: {take.dependency.reasons.join('; ')}
@@ -210,8 +264,31 @@ export function NarrationPanel({
                 <strong>{sectionId}</strong>
                 <ul>
                   {segs.map((s) => (
-                    <li key={s.id} data-narration-segment={s.segmentId} data-status={s.status}>
+                    <li
+                      key={s.id}
+                      data-narration-segment={s.segmentId}
+                      data-status={s.status}
+                      data-qa={
+                        qaOf(s.segmentId)?.findings.some((f) => f.severity === 'issue')
+                          ? 'issue'
+                          : qaOf(s.segmentId)?.findings.length
+                            ? 'warning'
+                            : qaOf(s.segmentId)
+                              ? 'ok'
+                              : 'none'
+                      }
+                    >
                       <span className="script-status">{statusLabel[s.status]}</span> {s.text}
+                      {qaOf(s.segmentId)?.findings.length ? (
+                        <ul className="narration-findings">
+                          {qaOf(s.segmentId)!.findings.map((f) => (
+                            <li key={f.code} data-finding={f.code} data-severity={f.severity}>
+                              <strong>{f.severity === 'issue' ? 'Problem' : 'Check'}:</strong>{' '}
+                              {f.message}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                       {s.audioId ? (
                         <audio controls preload="none" src={`${base}/audio/${s.audioId}`}>
                           <track kind="captions" />
