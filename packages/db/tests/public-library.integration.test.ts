@@ -4,6 +4,8 @@ import { eq, inArray } from 'drizzle-orm';
 import {
   artifacts,
   createProject,
+  getPublishedVideo,
+  isPublicSlug,
   listPublishedVideos,
   migrateDatabase,
   openDatabase,
@@ -111,11 +113,102 @@ test('065: the public library lists only published, rights-cleared, live videos'
       ours.map((v) => v.title),
       ['Newest film', 'Older film'],
     );
-    assert.deepEqual(Object.keys(ours[0]).sort(), ['durationMs', 'publishedAt', 'slug', 'title']);
+    assert.deepEqual(Object.keys(ours[0]).sort(), [
+      'durationMs',
+      'hasPoster',
+      'publishedAt',
+      'slug',
+      'title',
+    ]);
     assert.equal(ours[1].durationMs, 540_000);
     assert.ok(ours[0].publishedAt instanceof Date);
     assert.ok((await listPublishedVideos(conn, 1000)).length <= PUBLIC_LIBRARY_LIMIT);
     assert.equal((await listPublishedVideos(conn, 1)).length, 1);
+  } finally {
+    if (videoIds.length) await conn.db.delete(videos).where(inArray(videos.id, videoIds));
+    if (artifactIds.length)
+      await conn.db.delete(artifacts).where(inArray(artifacts.id, artifactIds));
+    await conn.pool.end();
+  }
+});
+
+test('066: detail lookup by slug with poster and subtitles; every hidden case is null', async () => {
+  const conn = openDatabase();
+  await migrateDatabase(conn);
+  const tag = Date.now().toString(36);
+  const project = await createProject(conn, { title: 'Public detail ' + tag });
+  const versionId = project.version.id;
+  const videoIds: string[] = [];
+  const artifactIds: string[] = [];
+  try {
+    const artifact = async (
+      kind: 'render' | 'thumbnail' | 'subtitle',
+      key: string,
+      rights: 'cleared' | 'unreviewed' = 'cleared',
+      deleted = false,
+    ) => {
+      const [row] = await conn.db
+        .insert(artifacts)
+        .values({
+          projectVersionId: versionId,
+          kind,
+          rightsStatus: rights,
+          storageKey: `${key.startsWith('rendered') ? '' : 'uploads/'}${key}`.replace('TAG', tag),
+          checksumSha256: 'a'.repeat(64),
+          deletedAt: deleted ? new Date() : null,
+        })
+        .returning({ id: artifacts.id });
+      artifactIds.push(row.id);
+      return row.id;
+    };
+    const video = async (slug: string, values: Partial<typeof videos.$inferInsert> = {}) => {
+      const [row] = await conn.db
+        .insert(videos)
+        .values({
+          projectId: project.project.id,
+          projectVersionId: versionId,
+          title: 'Film ' + slug,
+          slug: `${slug}-${tag}`,
+          status: 'published',
+          publishedAt: new Date(Date.now() - 3600_000),
+          durationMs: 61_000,
+          ...values,
+        })
+        .returning({ id: videos.id });
+      videoIds.push(row.id);
+    };
+    const media = await artifact('render', 'rendered/test-066/TAG-main.mp4');
+    await artifact('thumbnail', 'test-066/TAG-poster-unreviewed.png', 'unreviewed');
+    await artifact('thumbnail', 'test-066/TAG-poster-deleted.png', 'cleared', true);
+    await artifact('thumbnail', 'test-066/TAG-poster.jpg');
+    await artifact('subtitle', 'test-066/TAG-captions.srt'); // not WebVTT → ignored
+    await artifact('subtitle', 'test-066/TAG-captions.vtt');
+    await video('shown', { finalArtifactId: media });
+    await video('video-deleted', { finalArtifactId: media, deletedAt: new Date() });
+    await video('artifact-deleted', {
+      finalArtifactId: await artifact('render', 'rendered/test-066/TAG-gone.mp4', 'cleared', true),
+    });
+    await video('in-review', { finalArtifactId: media, status: 'in_review', publishedAt: null });
+
+    const found = await getPublishedVideo(conn, `shown-${tag}`);
+    assert.ok(found);
+    assert.equal(found.title, 'Film shown');
+    assert.equal(found.media.storageKey, `rendered/test-066/${tag}-main.mp4`);
+    assert.equal(found.poster?.storageKey, `uploads/test-066/${tag}-poster.jpg`);
+    assert.equal(found.subtitles?.storageKey, `uploads/test-066/${tag}-captions.vtt`);
+    assert.equal(found.hasPoster, true);
+    for (const hidden of ['video-deleted', 'artifact-deleted', 'in-review', 'unknown']) {
+      assert.equal(await getPublishedVideo(conn, `${hidden}-${tag}`), null, hidden);
+    }
+    for (const bad of ['Shown', '../etc', 'a--b', '-a', 'a'.repeat(121), '']) {
+      assert.equal(isPublicSlug(bad), false, bad);
+      assert.equal(await getPublishedVideo(conn, bad), null);
+    }
+    const listed = (await listPublishedVideos(conn)).filter((v) => v.slug.endsWith(tag));
+    assert.deepEqual(
+      listed.map((v) => [v.slug, v.hasPoster]),
+      [[`shown-${tag}`, true]],
+    );
   } finally {
     if (videoIds.length) await conn.db.delete(videos).where(inArray(videos.id, videoIds));
     if (artifactIds.length)
