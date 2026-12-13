@@ -205,3 +205,23 @@ Das Skript prüft Benutzer, Ordner, Remote, Branch `main` und sauberen Git-Stand
 ```
 
 Das Skript fragt E-Mail und Passwort (12–256 Zeichen, verdeckt, doppelt) ab, berechnet den scrypt-Hash im vorhandenen `bluedotatlas-migrate`-Image (Passwort nur über stdin, nie als Argument oder Datei), schreibt `BDA_ADMIN_EMAIL` und `BDA_ADMIN_PASSWORD_HASH` (in einfachen Anführungszeichen, damit Compose die `$` nicht ersetzt) in `.env.bda.web` (0600) und erstellt **nur** den `web`-Container neu. Ein vorhandener Admin wird nur nach Rückfrage ersetzt. Datenbank, Tunnel und andere Projekte bleiben unberührt.
+
+## Gemini für Script- und Voice-Studio (DEC-150, 14.12.2026)
+
+Script Studio (113–118) und Voice Studio (122–129) rufen Gemini nur auf, wenn Schlüssel **und** Preise gesetzt sind. Fehlt eines davon, zeigt das Studio „nicht konfiguriert“, und es entstehen keine Kosten.
+
+- **Schlüssel:** Er liegt nur in `.private-046/secrets/.env.gemini` (eine Zeile `GEMINI_API_KEY=…`, 0600, Eigentümer `ap`). `compose.yml` liest diese Datei für `web` zusätzlich und optional ein. Der Schlüssel wird nicht nach `.env.bda.web` kopiert und nie angezeigt.
+- **Modelle und Preise** stehen in `.env.bda.web`. Die Preise sind die „Paid Tier“-Werte in USD pro 1 Mio. Tokens laut ai.google.dev/gemini-api/docs/pricing; der Betreiber trägt sie ein.
+
+  | Variable | Bedeutung |
+  | --- | --- |
+  | `BDA_LLM_PROVIDER=gemini` | Gemini als Text-KI einschalten |
+  | `BDA_LLM_MODEL=<Modell-ID>` | Modell der Text-KI |
+  | `BDA_LLM_PRICE_INPUT_USD_PER_M=<Input-Preis Text>` | Input-Preis |
+  | `BDA_LLM_PRICE_OUTPUT_USD_PER_M=<Output-Preis inkl. Thinking>` | Output-Preis |
+  | `BDA_TTS_PROVIDER=gemini` | Gemini als Stimme einschalten |
+  | `BDA_TTS_MODEL=gemini-2.5-flash-preview-tts` | Modell der Stimme |
+  | `BDA_TTS_PRICE_USD_PER_M_AUDIO_TOKENS=<Audio-Output-Preis>` | Audio-Output-Preis; am 14.12.2026 laut Betreiber-Screenshot 10.00 |
+  | `BDA_LLM_MONTHLY_CAP_EUR=<höchstens 25>` | Monatslimit für LLM und TTS gemeinsam |
+- **Übernehmen:** Pull, Werte in `.env.bda.web` setzen, dann nur `web` neu erstellen (`docker compose up -d --no-deps web`). `db`, `cloudflared` und der Worker bleiben unberührt.
+- **Kontrolle:** Das Voice Studio zeigt den Provider als bereit, ohne dass etwas aufgerufen wird. Der erste bezahlte Aufruf ist eine Stimmprobe, die der Betreiber selbst auslöst.
