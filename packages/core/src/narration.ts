@@ -117,7 +117,7 @@ export function monthsIn(text: string): string[] {
 }
 
 const HEDGE =
-  /\b(may|might|could|not (?:yet )?(?:known|clear|confirmed)|unclear|uncertain|unknown|estimated?|preliminary|early (?:estimates|reports)|it is (?:not )?(?:yet )?too early|scientists (?:are )?(?:still )?(?:debat|stud|investigat)\w*|open question|remains? to be seen|according to)\b/i;
+  /\b(may|might|could|not (?:yet )?(?:known|clear|confirmed|explained|understood|guaranteed)|unclear|unexplained|uncertain|unknown|estimated?|preliminary|early (?:estimates|reports)|it is (?:not )?(?:yet )?too early|scientists (?:are )?(?:still )?(?:debat|stud|investigat)\w*|open question|remains? to be seen|according to)\b/i;
 const EXAGGERATION =
   /\b(unprecedented|apocalyptic|catastroph\w*|cataclysm\w*|never (?:before|seen)|worst ever|of all time|biggest ever|monster|terrifying|shocking|devastat\w*|mind-blowing|insane|record[- ]breaking|historic)\b/i;
 const FACTUAL =
