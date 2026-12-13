@@ -1152,3 +1152,125 @@ export const projectPronunciations = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 126: NarrationAudio — the audio of one narration segment, stored once per project
+ * and cache key (provider, model, voice, language, pace, delivery, spoken text) and reused by
+ * every later take with the same key. Append-only; never published (PRIVATE_INTERNAL_TEST_ONLY).
+ */
+export const narrationAudio = pgTable(
+  'narration_audio',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    cacheKey: text('cache_key').notNull(),
+    generationId: uuid('generation_id')
+      .notNull()
+      .references(() => ttsGenerations.id, { onDelete: 'restrict' }),
+    provider: text('provider').notNull(),
+    model: text('model').notNull(),
+    voiceId: text('voice_id').notNull(),
+    language: text('language').notNull(),
+    speed: doublePrecision('speed').notNull(),
+    style: text('style'),
+    spokenText: text('spoken_text').notNull(),
+    audio: bytea('audio').notNull(),
+    sampleRate: integer('sample_rate').notNull(),
+    audioSeconds: doublePrecision('audio_seconds').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('narration_audio_key_idx').on(table.projectId, table.cacheKey),
+    check(
+      'narration_audio_bounded',
+      sql`${table.cacheKey} ~ '^[0-9a-f]{64}$' AND length(${table.spokenText}) BETWEEN 1 AND 2000 AND octet_length(${table.audio}) BETWEEN 44 AND 12000000 AND ${table.sampleRate} BETWEEN 8000 AND 48000 AND ${table.audioSeconds} > 0 AND ${table.audioSeconds} <= 240`,
+    ),
+  ],
+);
+
+export const narrationTakeStatuses = ['running', 'succeeded', 'failed'] as const;
+
+/**
+ * Roadmap 126: AudioJob ("take") — one narration run of an approved script version with one
+ * voice setting. Counters and status change while it runs; its segments say which audio was
+ * reused and which was generated.
+ */
+export const narrationTakes = pgTable(
+  'narration_takes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    scriptVersion: integer('script_version').notNull(),
+    contentHash: text('content_hash').notNull(),
+    presetId: text('preset_id').notNull(),
+    provider: text('provider').notNull(),
+    model: text('model').notNull(),
+    voiceId: text('voice_id').notNull(),
+    language: text('language').notNull(),
+    speed: doublePrecision('speed').notNull(),
+    style: text('style'),
+    pronunciationVersion: integer('pronunciation_version'),
+    status: text('status').notNull().default('running'),
+    totalSegments: integer('total_segments').notNull(),
+    reusedSegments: integer('reused_segments').notNull().default(0),
+    generatedSegments: integer('generated_segments').notNull().default(0),
+    failedSegments: integer('failed_segments').notNull().default(0),
+    estimatedCostEur: numeric('estimated_cost_eur', { precision: 12, scale: 6 }).notNull(),
+    costEur: numeric('cost_eur', { precision: 12, scale: 6 }).notNull().default('0'),
+    errorCode: text('error_code'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('narration_takes_project_idx').on(table.projectId, table.createdAt),
+    uniqueIndex('narration_takes_one_running_idx')
+      .on(table.projectId)
+      .where(sql`${table.status} = 'running'`),
+    check('narration_takes_status', sql`${table.status} IN ('running', 'succeeded', 'failed')`),
+    check(
+      'narration_takes_bounded',
+      sql`${table.scriptVersion} > 0 AND ${table.contentHash} ~ '^[0-9a-f]{64}$' AND ${table.totalSegments} BETWEEN 1 AND 500 AND ${table.reusedSegments} >= 0 AND ${table.generatedSegments} >= 0 AND ${table.failedSegments} >= 0 AND ${table.reusedSegments} + ${table.generatedSegments} <= ${table.totalSegments} AND ${table.estimatedCostEur} >= 0 AND ${table.costEur} >= 0 AND (${table.errorCode} IS NULL OR length(${table.errorCode}) <= 40)`,
+    ),
+  ],
+);
+
+export const narrationSegmentStatuses = ['pending', 'reused', 'generated', 'failed'] as const;
+
+export const narrationTakeSegments = pgTable(
+  'narration_take_segments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    takeId: uuid('take_id')
+      .notNull()
+      .references(() => narrationTakes.id, { onDelete: 'restrict' }),
+    sectionId: text('section_id').notNull(),
+    segmentId: text('segment_id').notNull(),
+    position: integer('position').notNull(),
+    text: text('text').notNull(),
+    spokenText: text('spoken_text').notNull(),
+    cacheKey: text('cache_key').notNull(),
+    status: text('status').notNull().default('pending'),
+    audioId: uuid('audio_id').references(() => narrationAudio.id, { onDelete: 'restrict' }),
+    errorCode: text('error_code'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('narration_take_segments_position_idx').on(table.takeId, table.position),
+    check(
+      'narration_take_segments_status',
+      sql`${table.status} IN ('pending', 'reused', 'generated', 'failed')`,
+    ),
+    check(
+      'narration_take_segments_audio',
+      sql`(${table.status} IN ('reused', 'generated')) = (${table.audioId} IS NOT NULL)`,
+    ),
+    check(
+      'narration_take_segments_bounded',
+      sql`${table.position} >= 0 AND ${table.cacheKey} ~ '^[0-9a-f]{64}$' AND length(${table.text}) BETWEEN 1 AND 600 AND length(${table.spokenText}) BETWEEN 1 AND 2000 AND (${table.errorCode} IS NULL OR length(${table.errorCode}) <= 40)`,
+    ),
+  ],
+);

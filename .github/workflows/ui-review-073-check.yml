@@ -37,6 +37,7 @@ on:
       - 'scripts/check-script-approval-120.mjs'
       - 'scripts/check-voice-preview-124.mjs'
       - 'scripts/check-pronunciation-125.mjs'
+      - 'scripts/check-narration-126.mjs'
       - 'docs/editorial/script.v1.example.json'
       - 'scripts/check-nasa-images-099.mjs'
       - 'packages/providers/**'
@@ -159,6 +160,8 @@ jobs:
         run: node scripts/check-voice-preview-124.mjs
       - name: 125 pronunciation dictionary (test words, per-video override)
         run: node scripts/check-pronunciation-125.mjs
+      - name: 126 section-wise narration (only changed segments regenerated)
+        run: node scripts/check-narration-126.mjs
       - name: 099 NASA Image and Video Library with mandatory live search, preview and unreviewed import
         env:
           BDA_099_LIVE: '1'
@@ -210,6 +213,7 @@ jobs:
             .tmp-script-approval-120-qa/
             .tmp-voice-preview-124-qa/
             .tmp-pronunciation-125-qa/
+            .tmp-narration-126-qa/
             .tmp-nasa-images-099-qa/
           if-no-files-found: error
           include-hidden-files: true

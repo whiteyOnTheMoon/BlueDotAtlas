@@ -152,3 +152,23 @@ export {
   savePronunciations,
 } from './pronunciation-service.js';
 export type { PronunciationVersionDto } from './pronunciation-service.js';
+export {
+  completeNarrationSegment,
+  createNarrationTake,
+  existingNarrationKeys,
+  failNarrationTake,
+  finishNarrationTake,
+  getNarrationTake,
+  listNarrationTakes,
+  narrationAudioBytes,
+  narrationAudioId,
+  NarrationTakeRunning,
+  nextNarrationSegments,
+  resumeNarrationTake,
+  runningNarrationTake,
+} from './narration-service.js';
+export type {
+  NarrationSegmentDto,
+  NarrationTakeDto,
+  NarrationTakeSettings,
+} from './narration-service.js';
