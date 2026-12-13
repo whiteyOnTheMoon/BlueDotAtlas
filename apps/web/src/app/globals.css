@@ -1977,3 +1977,74 @@ a.wizard-step-button:focus-visible {
 .script-dependencies li[data-status='recheck'] {
   font-weight: 600;
 }
+/* Roadmap 124: Voice Studio (step 6). */
+.voice-studio {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.voice-studio h3 {
+  margin: 0 0 6px;
+}
+.voice-excerpt {
+  margin: 0;
+}
+.voice-excerpt blockquote {
+  margin: 6px 0 0;
+  padding: 10px 14px;
+  background: var(--surface-soft);
+  border-left: 6px solid var(--accent-text);
+  border-radius: var(--radius-sm);
+}
+.voice-presets {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+.voice-preset {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.voice-controls {
+  display: grid;
+  gap: 12px;
+}
+.voice-controls label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.voice-controls select,
+.voice-controls textarea {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+.voice-license {
+  overflow-wrap: anywhere;
+}
+.voice-player audio,
+.voice-cache audio {
+  width: 100%;
+  max-width: 480px;
+}
+.voice-cache ul,
+.voice-hidden ul {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.voice-cache li {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}

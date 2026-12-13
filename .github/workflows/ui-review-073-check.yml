@@ -35,6 +35,7 @@ on:
       - 'scripts/check-fact-check-118.mjs'
       - 'scripts/check-script-editor-119.mjs'
       - 'scripts/check-script-approval-120.mjs'
+      - 'scripts/check-voice-preview-124.mjs'
       - 'docs/editorial/script.v1.example.json'
       - 'scripts/check-nasa-images-099.mjs'
       - 'packages/providers/**'
@@ -153,6 +154,8 @@ jobs:
         run: node scripts/check-script-editor-119.mjs
       - name: 120 script approval and dependency invalidation
         run: node scripts/check-script-approval-120.mjs
+      - name: 124 Voice Studio preview (every selectable voice playable, cached)
+        run: node scripts/check-voice-preview-124.mjs
       - name: 099 NASA Image and Video Library with mandatory live search, preview and unreviewed import
         env:
           BDA_099_LIVE: '1'
@@ -202,6 +205,7 @@ jobs:
             .tmp-fact-check-118-qa/
             .tmp-script-editor-119-qa/
             .tmp-script-approval-120-qa/
+            .tmp-voice-preview-124-qa/
             .tmp-nasa-images-099-qa/
           if-no-files-found: error
           include-hidden-files: true

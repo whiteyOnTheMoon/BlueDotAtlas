@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   doublePrecision,
   foreignKey,
   index,
@@ -1027,6 +1028,97 @@ export const scriptDependencies = pgTable(
     check(
       'script_dependencies_bounded',
       sql`${table.scriptVersion} > 0 AND length(btrim(${table.refId})) > 0 AND length(${table.refId}) <= 120 AND jsonb_typeof(${table.sectionIds}) = 'array'`,
+    ),
+  ],
+);
+
+/** Roadmap 124: raw bytes (preview WAV). */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
+
+/**
+ * Roadmap 124: every text-to-speech call (preview now, narration in 126) with voice,
+ * settings, the spoken text, audio length and cost. Append-only; its monthly sum shares the
+ * one AI/TTS pot with `llm_generations` (policy 016).
+ */
+export const ttsGenerations = pgTable(
+  'tts_generations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id').references(() => videoProjects.id, { onDelete: 'restrict' }),
+    purpose: text('purpose').notNull(),
+    provider: text('provider').notNull(),
+    model: text('model').notNull(),
+    modelVersion: text('model_version'),
+    voiceId: text('voice_id').notNull(),
+    language: text('language').notNull(),
+    speed: doublePrecision('speed').notNull(),
+    style: text('style'),
+    text: text('text').notNull(),
+    status: text('status').notNull(),
+    errorCode: text('error_code'),
+    audioSeconds: doublePrecision('audio_seconds').notNull().default(0),
+    estimatedCostEur: numeric('estimated_cost_eur', { precision: 12, scale: 6 }).notNull(),
+    costEur: numeric('cost_eur', { precision: 12, scale: 6 }).notNull(),
+    durationMs: integer('duration_ms').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('tts_generations_created_idx').on(table.createdAt),
+    index('tts_generations_project_idx').on(table.projectId, table.createdAt),
+    check('tts_generations_status', sql`${table.status} IN ('succeeded', 'failed')`),
+    check(
+      'tts_generations_outcome',
+      sql`(${table.status} = 'succeeded' AND ${table.errorCode} IS NULL) OR (${table.status} = 'failed' AND ${table.errorCode} IS NOT NULL)`,
+    ),
+    check(
+      'tts_generations_bounded',
+      sql`length(${table.purpose}) BETWEEN 1 AND 60 AND length(${table.provider}) BETWEEN 1 AND 40 AND length(${table.model}) BETWEEN 1 AND 80 AND length(${table.voiceId}) BETWEEN 1 AND 60 AND length(${table.language}) BETWEEN 2 AND 10 AND ${table.speed} BETWEEN 0.5 AND 2 AND (${table.style} IS NULL OR length(${table.style}) <= 400) AND length(${table.text}) BETWEEN 1 AND 5000 AND (${table.errorCode} IS NULL OR length(${table.errorCode}) <= 40) AND (${table.modelVersion} IS NULL OR length(${table.modelVersion}) <= 120)`,
+    ),
+    check(
+      'tts_generations_non_negative',
+      sql`${table.audioSeconds} >= 0 AND ${table.estimatedCostEur} >= 0 AND ${table.costEur} >= 0 AND ${table.durationMs} >= 0`,
+    ),
+  ],
+);
+
+/**
+ * Roadmap 124: cached voice previews. One row per project and cache key (provider, model,
+ * voice, language, pace, delivery, text); the audio is a short PCM16 WAV kept for listening
+ * in Voice Studio only (PRIVATE_INTERNAL_TEST_ONLY), never published.
+ */
+export const voicePreviews = pgTable(
+  'voice_previews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    cacheKey: text('cache_key').notNull(),
+    generationId: uuid('generation_id')
+      .notNull()
+      .references(() => ttsGenerations.id, { onDelete: 'restrict' }),
+    scriptVersion: integer('script_version').notNull(),
+    presetId: text('preset_id').notNull(),
+    provider: text('provider').notNull(),
+    model: text('model').notNull(),
+    voiceId: text('voice_id').notNull(),
+    language: text('language').notNull(),
+    speed: doublePrecision('speed').notNull(),
+    style: text('style'),
+    text: text('text').notNull(),
+    audio: bytea('audio').notNull(),
+    sampleRate: integer('sample_rate').notNull(),
+    audioSeconds: doublePrecision('audio_seconds').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('voice_previews_key_idx').on(table.projectId, table.cacheKey),
+    index('voice_previews_project_idx').on(table.projectId, table.createdAt),
+    check(
+      'voice_previews_bounded',
+      sql`${table.cacheKey} ~ '^[0-9a-f]{64}$' AND ${table.scriptVersion} > 0 AND length(${table.presetId}) BETWEEN 1 AND 60 AND length(${table.voiceId}) BETWEEN 1 AND 60 AND length(${table.text}) BETWEEN 1 AND 400 AND octet_length(${table.audio}) BETWEEN 44 AND 4000000 AND ${table.sampleRate} BETWEEN 8000 AND 48000 AND ${table.audioSeconds} > 0 AND ${table.audioSeconds} <= 60`,
     ),
   ],
 );

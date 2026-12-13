@@ -680,3 +680,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | --- | --- | --- | --- | --- |
 | DEC-143 | Voice Studio bietet die Presets Documentary – Female (Kore), Documentary – Male (Charon), Calm Narrator (Achernar) und Science Presenter (Sadaltager), jeweils mit Ersatzstimmen, Sprechanweisung und Tempo. Ein Preset erscheint nur mit einer online nutzbaren Stimme mit eindeutigen Bedingungen. Presets, die über die Sprechweise definiert sind, brauchen Stilsteuerung. Alles andere wird mit Grund ausgeblendet. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Vier der Gemini-Stimmen sind noch nicht angehört (124). Gemini-Bedingungen prüft der Betreiber ([Doku](../voice/voice-presets.md)). |
 
+## Technische Entscheidung DEC-144 – Stimmprobe nur aus dem freigegebenen Skript, gecacht, aus dem gemeinsamen 25-€-Topf (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-144 | Voice Studio (Schritt 6) spricht den Anfang des freigegebenen Skripts (höchstens 320 Zeichen) mit wählbarem Preset, wählbarer Stimme, Sprache, Tempo (0,8–1,2) und Sprechanweisung. Proben werden unter einem SHA-256 aller klangrelevanten Einstellungen gecacht und nie doppelt bezahlt. Jeder TTS-Aufruf steht append-only in `tts_generations`. LLM- und TTS-Kosten bilden einen Monatstopf von 25 €. Ab 1 € braucht ein Auftrag eine Freigabe. Audio ist nur für Admins abrufbar und wird nie veröffentlicht. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Bisher kein echter TTS-Aufruf. Preis und Schlüssel setzt der Betreiber ([Doku](../voice/voice-preview.md)). |
+
