@@ -1585,3 +1585,36 @@ a.wizard-step-button:focus-visible {
   border-bottom: 1px solid var(--divider);
   white-space: nowrap;
 }
+
+/* Roadmap 093: research brief. Verdicts are written out, not shown by colour alone. */
+.brief section {
+  margin: 0 0 24px;
+}
+.brief h2 {
+  margin: 0 0 10px;
+}
+.brief-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+.brief-list p {
+  margin: 0 0 4px;
+}
+.brief-list a {
+  color: var(--text);
+}
+.brief-verdict {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 0.85em;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+.brief-verdict-confirmed {
+  border-left: 5px solid var(--accent-text);
+}
+.brief-verdict-qualified {
+  border-left: 5px solid var(--primary);
+}
