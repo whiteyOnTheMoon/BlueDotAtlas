@@ -403,3 +403,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-097 | `packages/video/maps` rendert Karten offline aus gemeinfreien Natural-Earth-Daten. Der Datensatz ist ein Ausschnitt mit festem Commit und SHA-256, Web Mercator, ohne Kachelserver und Key. Die Kamera fährt mit höchstens 1 Zoomstufe pro Sekunde und bleibt immer im Datensatz. Marker kommen nur aus dem Datensatz, liegen an Land und bleiben in der Safe-Area. Gradnetz, Maßstab, Quelle und Kartenlizenz stehen in jedem Frame. | Zur Abnahme | Betreiber 13.12.2026: „aufgaben aus m04 fertigmachen und abschließen“ | Ein Ort wird nur markiert, wenn eine Quelle ihn belegt. Ohne belegte Koordinaten wird kein Landfall- oder Zugbahnpunkt gezeichnet ([Doku](../video/maps-056.md)). |
+
+## Betreiberentscheidung DEC-098 – Automatische Textgrafik-Prüfung vor jedem Render (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-098 | Jedes Overlay wird automatisch geprüft. Blocker sind: 5-%-Safe-Area, Textüberlauf, Worst-Case-Kontrast ≥ 4,5:1 über Weiß und Schwarz, Schrift ≥ 28 px, Überlappung gleichzeitiger Texte, eingetragene wichtige Bildbereiche. Warnungen sind: zentrale Motivzone, Lesedauer max(1,5 s; Wörter/3 + 0,5 s), Text in der Blende. Kurze Einblendungen für Ort, Institut, Jahr und Kernwert haben feste Längen. Ein Kernwert muss den Wert seiner DataRef zeigen. | Zur Abnahme | Betreiber 13.12.2026: „aufgaben aus m04 fertigmachen und abschließen“ | Wichtige Bildbereiche je Clip werden erst nach Sichtung eingetragen. Bis dahin schützt nur die Motivzone ([Doku](../video/text-graphics-058.md)). |

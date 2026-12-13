@@ -1,0 +1,4 @@
+{
+  "note": "Important image regions per clip (0..1 frame units) that no overlay may cover (058 TEXT_PROTECTED). Add a region only after viewing the clip's contact sheet; unknown positions are not guessed. The central subject zone of all footage is protected by the TEXT_SUBJECT rule.",
+  "regions": {}
+}

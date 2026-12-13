@@ -9,6 +9,8 @@ on:
       - 'packages/video/render-manifest/**'
       - 'packages/video/charts/**'
       - 'packages/video/maps/**'
+      - 'packages/video/graphics/**'
+      - 'scripts/check-text-graphics-058.mjs'
       - 'scripts/import-geodata-056.mjs'
       - 'scripts/render-map-056.mjs'
       - 'scripts/import-oni-055.mjs'
@@ -70,9 +72,11 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter @bluedotatlas/core build
       - name: Plan unit tests (incl. 061 benchmark plan and 062 resume planning)
-        run: node --test scripts/check-scene-render-v1.test.mjs scripts/check-bench-061.test.mjs scripts/check-film-063-scene.test.mjs packages/video/qa/scene-lint.test.mjs packages/video/scene-director/shot-planner.test.mjs packages/video/scene-director/asset-ranker.test.mjs packages/video/scene-director/scene-taxonomy.test.mjs scripts/check-render-recovery-062.test.mjs packages/video/render-manifest/v1.test.mjs packages/video/charts/charts.test.mjs packages/video/maps/maps.test.mjs
+        run: node --test scripts/check-scene-render-v1.test.mjs scripts/check-bench-061.test.mjs scripts/check-film-063-scene.test.mjs packages/video/qa/scene-lint.test.mjs packages/video/scene-director/shot-planner.test.mjs packages/video/scene-director/asset-ranker.test.mjs packages/video/scene-director/scene-taxonomy.test.mjs scripts/check-render-recovery-062.test.mjs packages/video/render-manifest/v1.test.mjs packages/video/charts/charts.test.mjs packages/video/maps/maps.test.mjs packages/video/graphics/text-graphics.test.mjs
       - name: 059 scene lint of the current film (no blockers)
         run: node scripts/scene-lint-059.mjs docs/film/hurricanes-9min-v2g.scene.json --timing docs/film/hurricanes-9min-v2g.narration-timing.json
+      - name: 058 text graphics check of the current film (no blockers)
+        run: node scripts/check-text-graphics-058.mjs docs/film/hurricanes-9min-v2g.scene.json --protected docs/film/protected-regions-058.json
       - name: Install FFmpeg, rsvg and fonts (CI only)
         run: |
           sudo apt-get update -qq
