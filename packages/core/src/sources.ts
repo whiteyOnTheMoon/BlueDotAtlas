@@ -373,3 +373,42 @@ export function nextFetchAfter(
   }
   return new Date(now.getTime() + minutes * 60_000);
 }
+
+/** Roadmap 084: health of a source for /admin/sources. No network access. */
+export const sourceHealthStates = ['ok', 'failing', 'overdue', 'never', 'inactive'] as const;
+export type SourceHealthState = (typeof sourceHealthStates)[number];
+
+export type SourceHealthInput = {
+  active: boolean;
+  fetchIntervalMinutes: number;
+  lastSuccessAt: string | null;
+  lastAttemptAt: string | null;
+  failureCount: number;
+};
+
+/**
+ * failing: the latest attempts failed (failure count > 0).
+ * overdue: active, no failure recorded, but no success for three intervals (worker not running?).
+ * never: active and never attempted. inactive: switched off. ok: otherwise.
+ */
+export function sourceHealthState(source: SourceHealthInput, now = new Date()): SourceHealthState {
+  if (!source.active) return 'inactive';
+  if (source.failureCount > 0) return 'failing';
+  const reference = source.lastSuccessAt ?? source.lastAttemptAt;
+  if (!reference) return 'never';
+  if (now.getTime() - Date.parse(reference) > 3 * source.fetchIntervalMinutes * 60_000) {
+    return 'overdue';
+  }
+  return source.lastSuccessAt ? 'ok' : 'never';
+}
+
+/** True when the newest successful fetch used another feed format than the one before. */
+export function feedFormatChanged(
+  runs: readonly { outcome: string; feedFormat: string | null }[],
+): { from: string; to: string } | null {
+  const formats = runs
+    .filter((r) => r.outcome === 'ok' && r.feedFormat)
+    .map((r) => r.feedFormat as string);
+  const [latest, previous] = formats;
+  return latest && previous && latest !== previous ? { from: previous, to: latest } : null;
+}

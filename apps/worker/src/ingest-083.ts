@@ -37,6 +37,7 @@ export const fetchClaimedSource: SourceFetcher = async (claim) => {
       return {
         outcome: 'ok',
         httpStatus: 200,
+        feedFormat: r.format,
         etag: r.etag,
         lastModified: r.lastModified,
         entries: r.items.map(({ dedupeKey, url, title, summary, author, publishedAt }) => ({

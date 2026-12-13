@@ -1490,3 +1490,98 @@ a.wizard-step-button:focus-visible {
   background: var(--page);
   font: inherit;
 }
+
+/* Roadmap 084: source health. Failures are marked by shape and text, not by colour alone. */
+.source-alert,
+.source-ok {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--border-control);
+  border-left: 6px solid var(--primary);
+  border-radius: var(--radius-sm);
+}
+.source-ok {
+  border-left-color: var(--accent-text);
+}
+.source-alert a {
+  color: var(--text);
+  font-weight: 700;
+}
+.health-summary {
+  margin: 0 0 14px;
+}
+.health-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.health-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  background: var(--surface);
+}
+.health-card h2 {
+  margin: 0;
+  margin-right: auto;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.health-card[data-health='failing'],
+.health-card[data-health='overdue'] {
+  border-left: 6px solid var(--primary);
+}
+.health-state {
+  border: 1px solid var(--border-control);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.health-state-failing,
+.health-state-overdue {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--page);
+}
+.health-state-ok {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.health-state-inactive {
+  border-style: dashed;
+}
+.health-problem {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--page);
+  border-left: 3px solid var(--primary);
+  font-size: 0.9rem;
+}
+.health-runs-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.health-runs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.health-runs caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 6px;
+}
+.health-runs th,
+.health-runs td {
+  padding: 4px 10px 4px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--divider);
+  white-space: nowrap;
+}

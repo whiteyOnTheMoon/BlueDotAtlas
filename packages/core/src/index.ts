@@ -91,6 +91,9 @@ export {
   fetchOutcomes,
   FETCH_BACKOFF_MAX_MINUTES,
   nextFetchAfter,
+  feedFormatChanged,
+  sourceHealthState,
+  sourceHealthStates,
 } from './sources.js';
 export type {
   SourceDto,
@@ -103,4 +106,6 @@ export type {
   SourceWarning,
   SourceWarningCode,
   FetchOutcome,
+  SourceHealthInput,
+  SourceHealthState,
 } from './sources.js';

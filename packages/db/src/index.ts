@@ -77,6 +77,7 @@ export {
   countSourceEntries,
   INGEST_MAX_ENTRIES,
   listFetchRuns,
+  sourceHealth,
 } from './ingestion-service.js';
 export type {
   FetchRecord,
@@ -84,6 +85,7 @@ export type {
   FetchRunDto,
   IngestEntry,
   SourceClaim,
+  SourceHealthRow,
 } from './ingestion-service.js';
 export { SourceValidationError } from '@bluedotatlas/core';
 export type { SourceDto } from '@bluedotatlas/core';
