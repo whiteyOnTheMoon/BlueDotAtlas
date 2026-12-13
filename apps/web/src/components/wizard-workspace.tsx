@@ -4,6 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { stepNumberFromSlug, wizardStepSlugs } from '@bluedotatlas/core/status';
+import {
+  renderBlockers,
+  stepGateSummary,
+  stepMissing,
+  submitBlockers,
+  type GateReason,
+} from '@bluedotatlas/core/gating';
 import { BrandMark } from './brand-mark';
 
 type Step = {
@@ -23,6 +30,10 @@ type Wizard = {
     currentVersion: number;
   };
   steps: Step[];
+  readiness: {
+    approvals: { scope: string; status: string }[];
+    artifacts: { unreviewed: number; blocked: number };
+  };
 };
 
 class WizardError extends Error {
@@ -78,6 +89,15 @@ function StepEditor({
   const [lastSaved, setLastSaved] = useState(step.updatedAt);
   const [reviewState, setReviewState] = useState(step.reviewState);
   const dirty = notes !== savedNotes;
+  const missing = stepMissing(step.number, notes);
+  const submitReasons = submitBlockers({
+    readonly,
+    dirty,
+    saving,
+    failed: !!error || conflict,
+    notes,
+    reviewState,
+  });
 
   useEffect(() => {
     onBusy(dirty || saving || error !== null);
@@ -129,16 +149,7 @@ function StepEditor({
   }, [readonly, dirty, saving, error, conflict, notes, revision, patch]);
 
   async function submitForReview() {
-    if (
-      readonly ||
-      dirty ||
-      saving ||
-      error ||
-      conflict ||
-      !notes.trim() ||
-      reviewState === 'submitted'
-    )
-      return;
+    if (submitReasons.length > 0) return;
     setSaving(true);
     try {
       await patch({ expectedRevision: revision, action: 'submit' });
@@ -167,6 +178,26 @@ function StepEditor({
           {reviewState === 'submitted' ? 'Submitted · not approved' : 'Editorial draft'}
         </span>
         <span>Draft revision {revision}</span>
+      </div>
+      <div
+        className={'step-requirements' + (missing.length ? ' has-missing' : '')}
+        aria-labelledby="step-requirements-heading"
+        role="group"
+      >
+        <h3 id="step-requirements-heading">
+          {missing.length ? 'Missing input for this step' : 'Required input complete'}
+        </h3>
+        {missing.length ? (
+          <ul>
+            {missing.map((reason) => (
+              <li key={reason.code}>{reason.message}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">
+            The draft stays editable. Submit it for editorial review when it is ready.
+          </p>
+        )}
       </div>
       <label htmlFor="wizard-editor-notes">Editorial notes for {step.label}</label>
       <textarea
@@ -234,23 +265,80 @@ function StepEditor({
         <button
           className="button button-secondary"
           type="button"
-          disabled={
-            readonly ||
-            dirty ||
-            saving ||
-            !!error ||
-            conflict ||
-            !notes.trim() ||
-            reviewState === 'submitted'
-          }
+          disabled={submitReasons.length > 0}
+          aria-describedby={submitReasons.length ? 'submit-blocked-reasons' : undefined}
           onClick={() => void submitForReview()}
         >
           Submit for editorial review
         </button>
+        {submitReasons.length ? (
+          <ul id="submit-blocked-reasons" className="gate-reasons">
+            {submitReasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        ) : null}
         <p className="muted">
           Submission records a review request, not a content, rights, render or publish approval.
         </p>
       </div>
+    </section>
+  );
+}
+
+/**
+ * Roadmap 070: the render button stays disabled and lists every reason, each linked to
+ * the step that resolves it. Even with no reasons left, rendering is not started here.
+ */
+function RenderReadiness({
+  projectId,
+  blockers,
+  guard,
+}: {
+  projectId: string;
+  blockers: GateReason[];
+  guard: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  return (
+    <section
+      id="render-readiness"
+      className="panel-card render-readiness"
+      aria-labelledby="render-readiness-heading"
+    >
+      <h2 id="render-readiness-heading">Render checklist</h2>
+      <p className="muted">
+        Everything below must be resolved before this version can be rendered. Drafts stay editable
+        in every step.
+      </p>
+      <button
+        className="button button-primary"
+        type="button"
+        disabled
+        aria-describedby="render-blocked-reasons"
+      >
+        Start render
+      </button>
+      <ol id="render-blocked-reasons" className="gate-reasons">
+        {blockers.map((reason, i) => (
+          <li key={reason.code + ':' + i} data-code={reason.code}>
+            {reason.message}
+            {reason.step ? (
+              <>
+                {' · '}
+                <Link href={studioStepHref(projectId, reason.step)} onClick={guard} scroll={false}>
+                  Go to step {reason.step}
+                </Link>
+              </>
+            ) : null}
+          </li>
+        ))}
+        {blockers.length === 0 ? (
+          <li data-code="studio_render_not_connected">
+            All prerequisites are met. Starting a render from the studio is not connected yet; it
+            arrives with the production pipeline in a later roadmap step.
+          </li>
+        ) : null}
+      </ol>
     </section>
   );
 }
@@ -304,6 +392,16 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
         : prior,
     );
   }, []);
+
+  const gate = wizard ? stepGateSummary(wizard.steps) : [];
+  const blockers: GateReason[] = wizard
+    ? renderBlockers({
+        projectStatus: wizard.project.status,
+        steps: wizard.steps,
+        approvals: wizard.readiness.approvals,
+        artifacts: wizard.readiness.artifacts,
+      })
+    : [];
 
   const handleBusy = useCallback((pending: boolean) => setPendingChanges(pending), []);
 
@@ -374,6 +472,19 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                 Project revision {wizard.project.currentVersion}
               </span>
             </div>
+            <p className="render-readiness-summary" role="status">
+              {blockers.length === 0
+                ? 'Before render: nothing is missing.'
+                : 'Before render: ' +
+                  blockers.length +
+                  (blockers.length === 1 ? ' item is' : ' items are') +
+                  ' still missing.'}{' '}
+              {current !== 7 ? (
+                <Link href={studioStepHref(projectId, 7)} onClick={guard} scroll={false}>
+                  View render checklist
+                </Link>
+              ) : null}
+            </p>
             <div className="wizard-content">
               <nav aria-label="Studio steps" className="wizard-steps">
                 <ol className="studio-step-list">
@@ -395,6 +506,16 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                           <strong>{step.label}</strong>
                           <small>
                             {step.reviewState === 'submitted' ? 'Review requested' : step.status}
+                          </small>
+                          <small
+                            className={'gate-badge gate-' + gate[step.number - 1]?.state}
+                            data-gate={gate[step.number - 1]?.state}
+                          >
+                            {gate[step.number - 1]?.state === 'missing'
+                              ? 'Missing input'
+                              : gate[step.number - 1]?.state === 'submitted'
+                                ? 'Submitted'
+                                : 'Input complete'}
                           </small>
                         </span>
                       </Link>
@@ -442,6 +563,9 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                       <span />
                     )}
                   </nav>
+                  {current === 7 ? (
+                    <RenderReadiness projectId={projectId} blockers={blockers} guard={guard} />
+                  ) : null}
                   <div className="wizard-reload">
                     <button
                       className="button button-secondary"

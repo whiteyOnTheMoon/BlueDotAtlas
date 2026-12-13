@@ -11,7 +11,8 @@
   "exports": {
     ".": "./dist/index.js",
     "./scene-schema/v1": "./dist/scene-schema/v1.js",
-    "./status": "./dist/status.js"
+    "./status": "./dist/status.js",
+    "./gating": "./dist/gating.js"
   },
   "dependencies": {
     "zod": "4.6.7"
