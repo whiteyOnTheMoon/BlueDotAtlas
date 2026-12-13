@@ -8,6 +8,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -15,6 +16,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import {
   fetchOutcomes,
@@ -790,10 +792,18 @@ export const scriptVersions = pgTable(
     snapshotVersion: integer('snapshot_version').notNull(),
     content: jsonb('content').$type<Record<string, unknown>>().notNull(),
     contentHash: text('content_hash').notNull(),
+    /** Roadmap 113: the LLM generation a generated version came from. */
+    generationId: uuid('generation_id').references((): AnyPgColumn => llmGenerations.id, {
+      onDelete: 'restrict',
+    }),
     createdBy: text('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    check(
+      'script_versions_generated_traceable',
+      sql`${table.origin} NOT IN ('generated', 'regenerated') OR ${table.generationId} IS NOT NULL`,
+    ),
     uniqueIndex('script_versions_project_version_unique').on(table.projectId, table.version),
     check('script_versions_version_positive', sql`${table.version} > 0`),
     check(
@@ -808,6 +818,60 @@ export const scriptVersions = pgTable(
     check(
       'script_versions_bounded',
       sql`length(${table.note}) <= 500 AND length(btrim(${table.createdBy})) > 0 AND length(${table.createdBy}) <= 100 AND ${table.snapshotVersion} > 0`,
+    ),
+  ],
+);
+
+/**
+ * Roadmap 113: every LLM call — prompt id/version/hash, model and reported version, input,
+ * usage, estimated and actual cost, output or error. Append-only; the monthly sum feeds the
+ * budget check (016).
+ */
+export const llmGenerations = pgTable(
+  'llm_generations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id').references(() => videoProjects.id, { onDelete: 'restrict' }),
+    purpose: text('purpose').notNull(),
+    promptId: text('prompt_id').notNull(),
+    promptVersion: text('prompt_version').notNull(),
+    promptHash: text('prompt_hash').notNull(),
+    inputHash: text('input_hash').notNull(),
+    input: jsonb('input').$type<unknown>().notNull(),
+    provider: text('provider').notNull(),
+    model: text('model').notNull(),
+    modelVersion: text('model_version'),
+    temperature: doublePrecision('temperature').notNull(),
+    status: text('status').notNull(),
+    errorCode: text('error_code'),
+    output: text('output'),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    thinkingTokens: integer('thinking_tokens').notNull().default(0),
+    estimatedCostEur: numeric('estimated_cost_eur', { precision: 12, scale: 6 }).notNull(),
+    costEur: numeric('cost_eur', { precision: 12, scale: 6 }).notNull(),
+    durationMs: integer('duration_ms').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('llm_generations_created_idx').on(table.createdAt),
+    index('llm_generations_project_idx').on(table.projectId, table.createdAt),
+    check('llm_generations_status', sql`${table.status} IN ('succeeded', 'failed')`),
+    check(
+      'llm_generations_outcome',
+      sql`(${table.status} = 'succeeded' AND ${table.output} IS NOT NULL AND ${table.errorCode} IS NULL) OR (${table.status} = 'failed' AND ${table.output} IS NULL AND ${table.errorCode} IS NOT NULL)`,
+    ),
+    check(
+      'llm_generations_hashes',
+      sql`${table.promptHash} ~ '^[0-9a-f]{64}$' AND ${table.inputHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      'llm_generations_bounded',
+      sql`length(${table.purpose}) BETWEEN 1 AND 60 AND length(${table.promptId}) BETWEEN 1 AND 64 AND length(${table.promptVersion}) BETWEEN 1 AND 20 AND length(${table.provider}) BETWEEN 1 AND 40 AND length(${table.model}) BETWEEN 1 AND 80 AND (${table.modelVersion} IS NULL OR length(${table.modelVersion}) <= 120) AND (${table.errorCode} IS NULL OR length(${table.errorCode}) <= 40) AND (${table.output} IS NULL OR length(${table.output}) <= 400000)`,
+    ),
+    check(
+      'llm_generations_non_negative',
+      sql`${table.inputTokens} >= 0 AND ${table.outputTokens} >= 0 AND ${table.thinkingTokens} >= 0 AND ${table.estimatedCostEur} >= 0 AND ${table.costEur} >= 0 AND ${table.durationMs} >= 0`,
     ),
   ],
 );

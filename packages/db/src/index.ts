@@ -153,8 +153,15 @@ export {
   listScriptVersions,
   saveScriptVersion,
   scriptHash,
+  ScriptGenerationMissing,
   ScriptInvalid,
   ScriptSnapshotMismatch,
   ScriptVersionConflict,
 } from './script-service.js';
 export type { ScriptOrigin, ScriptVersionDto, ScriptVersionSummary } from './script-service.js';
+export {
+  getLlmGeneration,
+  listLlmGenerations,
+  llmGenerationStore,
+} from './llm-generation-service.js';
+export type { LlmGenerationDto, LlmGenerationInput } from './llm-generation-service.js';

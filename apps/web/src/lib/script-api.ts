@@ -5,6 +5,7 @@ import {
   parseApiUuid,
   ProjectNotFound,
   saveScriptVersion,
+  ScriptGenerationMissing,
   ScriptInvalid,
   ScriptSnapshotMismatch,
   ScriptVersionConflict,
@@ -36,6 +37,8 @@ function failure(error: unknown) {
   if (error instanceof ProjectNotFound) return problem(404, 'not_found', 'Resource not found');
   if (error instanceof ScriptInvalid)
     return problem(400, 'invalid_script', error.errors.slice(0, 5).join('; '), 'document');
+  if (error instanceof ScriptGenerationMissing)
+    return problem(409, 'generation_missing', error.message, 'generationId');
   if (error instanceof ScriptSnapshotMismatch)
     return problem(409, 'snapshot_mismatch', error.message, 'document.basedOn');
   if (error instanceof ScriptVersionConflict)
@@ -103,7 +106,7 @@ export async function saveScriptRoute(request: NextRequest, params: Promise<{ id
   if (!json || typeof json !== 'object' || Array.isArray(json))
     return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
   const extra = Object.keys(json).filter(
-    (k) => !['document', 'parentVersion', 'origin', 'note'].includes(k),
+    (k) => !['document', 'parentVersion', 'origin', 'note', 'generationId'].includes(k),
   );
   if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
   const parent = json.parentVersion;
@@ -119,6 +122,14 @@ export async function saveScriptRoute(request: NextRequest, params: Promise<{ id
     return problem(400, 'invalid_input', 'Unknown origin', 'origin');
   if (json.note !== undefined && (typeof json.note !== 'string' || json.note.length > 500))
     return problem(400, 'invalid_input', 'note must be text up to 500 characters', 'note');
+  let generationId: string | null = null;
+  if (json.generationId !== undefined && json.generationId !== null) {
+    try {
+      generationId = parseApiUuid(String(json.generationId));
+    } catch {
+      return problem(400, 'invalid_input', 'generationId must be an id', 'generationId');
+    }
+  }
   const parsed = await ids(params);
   if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
   return databaseAction((connection) =>
@@ -128,6 +139,7 @@ export async function saveScriptRoute(request: NextRequest, params: Promise<{ id
         parentVersion: parent as number | null,
         origin: origin as (typeof ORIGINS)[number],
         ...(typeof json.note === 'string' ? { note: json.note } : {}),
+        generationId,
       });
       return result(saved, saved.created ? 201 : 200);
     }),
