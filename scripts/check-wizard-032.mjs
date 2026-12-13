@@ -89,7 +89,7 @@ try {
 
   await rejected(wizardUrl, {}, 401, 'unauthorized');
   await rejected(stepUrl, { method: 'PATCH', headers: csrfHeaders, body: patchBody }, 401, 'unauthorized');
-  for (const path of ['/admin/projects/' + missing + '/wizard']) {
+  for (const path of ['/admin/projects/' + missing + '/wizard', '/admin/projects/' + missing + '/studio/new-video']) {
     const response = await fetch(origin + path, { redirect: 'manual' });
     assert.ok([307, 308].includes(response.status), 'Anon wizard must redirect');
   }
@@ -165,9 +165,40 @@ try {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await loginBrowser(page);
   await page.goto(browserOrigin + '/admin/projects/' + id);
-  await page.getByRole('link', { name: 'Open seven-step wizard' }).click();
-  await page.waitForURL('**/wizard');
-  await page.getByRole('heading', { name: 'Video wizard' }).waitFor();
+  await page.getByRole('link', { name: 'Open seven-step studio' }).click();
+  await page.waitForURL('**/studio/new-video');
+  await page.getByRole('heading', { name: 'Video studio' }).waitFor();
+  // 069: previous/next and sidebar step changes are client-side (no full page reload).
+  await page.evaluate(() => { window.__bdaNoReload = 'kept'; });
+  const steps069 = ['new-video', 'news-sources', 'discover-topics', 'media-library', 'script-studio', 'voice-studio', 'video-production'];
+  for (const slug of steps069.slice(1)) {
+    await page.locator('nav[aria-label="Previous and next step"] a[rel="next"]').click();
+    await page.waitForURL('**/studio/' + slug);
+    await page.locator('a[aria-current="step"]').filter({ hasText: /./ }).waitFor();
+  }
+  assert.equal(await page.locator('a[rel="next"]').count(), 0, 'last step has no next link');
+  await page.locator('a[rel="prev"]').click();
+  await page.waitForURL('**/studio/voice-studio');
+  await page.locator('nav[aria-label="Studio steps"]').getByRole('link', { name: /Discover Topics/ }).click();
+  await page.waitForURL('**/studio/discover-topics');
+  await page.getByRole('heading', { name: 'Discover Topics' }).waitFor();
+  await page.goBack();
+  await page.waitForURL('**/studio/voice-studio');
+  await page.locator('nav[aria-label="Studio steps"]').getByRole('link', { name: /New Video/ }).click();
+  await page.waitForURL('**/studio/new-video');
+  assert.equal(await page.locator('a[rel="prev"]').count(), 0, 'first step has no previous link');
+  assert.equal(await page.evaluate(() => window.__bdaNoReload), 'kept', 'step navigation must not reload the page');
+  // Unknown step: the not-found page only (soft 404; the admin loading boundary streams first).
+  const badPage = await context.newPage();
+  await badPage.goto(browserOrigin + '/admin/projects/' + id + '/studio/not-a-step');
+  await badPage.getByRole('heading', { name: 'Page not found' }).waitFor();
+  assert.equal(await badPage.getByRole('heading', { name: 'Video studio' }).count(), 0, 'no studio shell on an unknown step');
+  await badPage.close();
+  const legacyPage = await context.newPage();
+  await legacyPage.goto(browserOrigin + '/admin/projects/' + id + '/wizard');
+  await legacyPage.waitForURL('**/studio/new-video');
+  await legacyPage.getByRole('heading', { name: 'Video studio' }).waitFor();
+  await legacyPage.close();
   await page.getByRole('heading', { name: 'New Video' }).waitFor();
   await page.screenshot({ path: resolve(out, 'wizard-initial-1440-dark.png'), fullPage: true });
 
@@ -177,10 +208,12 @@ try {
     'select draft->>\'editorNotes\' as notes from step_progress where project_version_id in (select id from project_versions where project_id=$1) and step_number=1',
     [id],
   ))[0].notes, 'First step - durable verified notes');
-  await page.getByRole('button', { name: /News Sources/ }).click();
+  await page.locator('nav[aria-label="Studio steps"]').getByRole('link', { name: /News Sources/ }).click();
+  await page.waitForURL('**/studio/news-sources');
   await page.locator('#wizard-editor-notes').fill('Second step - independent notes');
   await savedRevision(page, 1);
-  await page.getByRole('button', { name: /New Video/ }).click();
+  await page.locator('nav[aria-label="Studio steps"]').getByRole('link', { name: /New Video/ }).click();
+  await page.waitForURL('**/studio/new-video');
   assert.equal(await page.locator('#wizard-editor-notes').inputValue(), 'First step - durable verified notes');
   await page.reload();
   await page.getByRole('heading', { name: 'New Video' }).waitFor();
@@ -189,7 +222,7 @@ try {
 
   // A second real tab captures revision 1 before tab A edits: B must lose CAS.
   const secondTab = await context.newPage();
-  await secondTab.goto(browserOrigin + '/admin/projects/' + id + '/wizard');
+  await secondTab.goto(browserOrigin + '/admin/projects/' + id + '/studio/new-video');
   await secondTab.getByRole('heading', { name: 'New Video' }).waitFor();
   await page.locator('#wizard-editor-notes').fill('New notes from browser tab A');
   await savedRevision(page, 2);
@@ -220,9 +253,10 @@ try {
   // Close/reopen: only confirmed persisted notes are guaranteed; never rely on localStorage.
   const reopened = await context.newPage();
   await reopened.goto(browserOrigin + '/admin/projects/' + id + '/wizard');
+  await reopened.waitForURL('**/studio/new-video');
   await reopened.getByRole('heading', { name: 'New Video' }).waitFor();
   assert.equal(await reopened.locator('#wizard-editor-notes').inputValue(), 'Revised after review submission');
-  const allSteps = await reopened.locator('nav[aria-label="Wizard steps"] button').count();
+  const allSteps = await reopened.locator('nav[aria-label="Studio steps"] a').count();
   assert.equal(allSteps, 7);
   await reopened.screenshot({ path: resolve(out, 'wizard-reopened-1440-dark.png'), fullPage: true });
 

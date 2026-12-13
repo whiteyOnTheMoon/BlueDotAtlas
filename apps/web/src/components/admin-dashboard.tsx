@@ -96,8 +96,8 @@ export function AdminDashboard({
                     <Link className="button button-secondary" href={card.links.open}>
                       Open
                     </Link>
-                    <Link className="button button-secondary" href={card.links.wizard}>
-                      Wizard
+                    <Link className="button button-secondary" href={card.links.studio}>
+                      Studio
                     </Link>
                     {card.links.video ? (
                       <Link className="button button-secondary" href={card.links.video}>

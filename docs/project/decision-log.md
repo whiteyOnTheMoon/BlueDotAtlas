@@ -415,3 +415,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-099 | `/admin` ist das Dashboard. Ganz oben steht „+ Create New Video“. Der Button legt nur einen Entwurf an und erzeugt keinen Render-Job. Jede Projektkarte zeigt Titel, Status, Thema (erste Zeile des „New Video“-Briefings), letzte Änderung, Rendertempo (Fortschritt bzw. Minuten pro Filmminute) und Freigabestufe als lückenlose Leiter Script → Rights → Render → Publish → Published, dazu Schnellzugriffe Open/Wizard/Video. Archivierte Projekte stehen nur unter „All projects“. | Zur Abnahme | Betreiber 13.12.2026: „machen wir mit m05 weiter“ | Das Dashboard liest nur. Rendern bleibt eine ausdrückliche Aktion im Projekt ([Doku](../product/admin-dashboard-068.md)). |
+
+## Betreiberentscheidung DEC-100 – Studio mit sieben Schritt-URLs, Wechsel ohne Neuladen (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-100 | Der Projekt-Wizard heißt jetzt „Studio“ und liegt unter `/admin/projects/<id>/studio/<schritt>`. Die sieben Segmente stehen einmal in `wizardStepSlugs` (core): new-video, news-sources, discover-topics, media-library, script-studio, voice-studio, video-production. Das Studio ist ein Layout, das beim Schrittwechsel bestehen bleibt; Seitenleiste und Vor/Zurück sind Client-Links, also keine vollständige Seitenneuladung. `/studio` und das alte `/wizard` leiten auf `new-video` weiter. Ein unbekannter Schritt zeigt „Page not found“. | Zur Abnahme | Betreiber 13.12.2026: „sieht gut aus, weiter gehts“ | Nur Navigation. Gating folgt in 070, Autosave/Versionen in 071. Speichern, Konfliktschutz und „keine Jobs/Freigaben“ aus 032 bleiben unverändert ([Doku](../product/studio-069.md)). |

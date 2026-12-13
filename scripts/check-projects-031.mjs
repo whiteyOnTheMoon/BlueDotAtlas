@@ -178,8 +178,8 @@ try {
   }
   assert.equal(await card.getByRole('link', { name: 'Video', exact: true }).count(), 0, 'no video quick link without a film');
   await page.screenshot({ path: resolve(outputDir, 'dashboard-cards-1440-dark.png'), fullPage: true });
-  await card.getByRole('link', { name: 'Wizard', exact: true }).click();
-  await page.waitForURL(new RegExp(`/admin/projects/${browserId}/wizard$`));
+  await card.getByRole('link', { name: 'Studio', exact: true }).click();
+  await page.waitForURL(new RegExp(`/admin/projects/${browserId}/studio/new-video$`));
   await page.goto(browserOrigin + '/admin');
   await page.locator(`[data-project-id="${browserId}"]`).getByRole('link', { name: 'Open', exact: true }).click();
   await page.waitForURL(new RegExp(`/admin/projects/${browserId}$`));

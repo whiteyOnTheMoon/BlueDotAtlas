@@ -41,6 +41,24 @@ export const wizardSteps = [
   'Video Production',
 ] as const;
 
+/** Roadmap 069: URL slugs of the seven studio steps (same order as wizardSteps). */
+export const wizardStepSlugs = [
+  'new-video',
+  'news-sources',
+  'discover-topics',
+  'media-library',
+  'script-studio',
+  'voice-studio',
+  'video-production',
+] as const;
+export type WizardStepSlug = (typeof wizardStepSlugs)[number];
+
+/** Step number (1–7) for a slug, or null for anything else. */
+export function stepNumberFromSlug(slug: string): number | null {
+  const i = (wizardStepSlugs as readonly string[]).indexOf(slug);
+  return i >= 0 ? i + 1 : null;
+}
+
 export type ProjectStatus = (typeof projectStatuses)[number];
 export type VideoStatus = (typeof videoStatuses)[number];
 export type RenderJobStatus = (typeof renderJobStatuses)[number];
