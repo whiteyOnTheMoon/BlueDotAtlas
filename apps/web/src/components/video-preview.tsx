@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { UiState } from './ui-state';
 
 type PreviewVideo = {
   id: string;
@@ -58,14 +59,28 @@ export function VideoPreview({ projectId }: { projectId: string }) {
 
   if (error) {
     return (
-      <p className="auth-error" role="alert">
-        {error}
-      </p>
+      <UiState
+        kind="service_unavailable"
+        override={{ title: 'Rendered videos cannot be loaded right now' }}
+        actions={{
+          retry: { onClick: () => window.location.reload() },
+          go_dashboard: { href: '/admin' },
+        }}
+      />
     );
   }
   if (items === null) return <p className="muted">Loading rendered videos…</p>;
   if (items.length === 0) {
-    return <p className="muted">No rendered video yet. Queue a render on the project page.</p>;
+    return (
+      <UiState
+        kind="empty"
+        override={{
+          title: 'No rendered video yet',
+          body: 'Queue a render on the project page; it appears here once the job succeeds.',
+        }}
+        actions={{ create: { href: '/admin/projects/' + projectId, label: 'Open project page' } }}
+      />
+    );
   }
   return (
     <div>
@@ -81,7 +96,13 @@ export function VideoPreview({ projectId }: { projectId: string }) {
               style={{ width: '100%', maxWidth: 960, background: '#000', borderRadius: 8 }}
             />
           ) : (
-            <p className="auth-error">The stored file is currently unavailable.</p>
+            <UiState
+              kind="missing_media"
+              override={{
+                title: 'The stored file is currently unavailable',
+                body: 'The video record exists, but its file cannot be read from private storage.',
+              }}
+            />
           )}
           <p>
             {video.available ? (
@@ -92,7 +113,10 @@ export function VideoPreview({ projectId }: { projectId: string }) {
           </p>
           <dl className="video-metadata">
             <dt>Status</dt>
-            <dd>{video.status} · unpublished</dd>
+            <dd data-publication={video.published ? 'published' : 'unpublished'}>
+              {video.status} ·{' '}
+              {video.published ? 'published · publicly visible' : 'unpublished · not public'}
+            </dd>
             <dt>Rights</dt>
             <dd>{video.rightsStatus} (internal review only)</dd>
             <dt>Duration</dt>
