@@ -1,4 +1,5 @@
 import { CLUSTERING_VERSION, clusterNewsItems } from '@bluedotatlas/core/clustering';
+import { sourceIndependence, type IndependenceReport } from '@bluedotatlas/core/independence';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
 
 /**
@@ -130,6 +131,9 @@ export type TopicClusterDto = {
   lastPublishedAt: string | null;
   itemCount: number;
   sourceCount: number;
+  /** Roadmap 087: reposts and same-publisher updates count once. */
+  independentOrigins: number;
+  independence: IndependenceReport;
   algorithmVersion: string;
   builtAt: string;
   members: {
@@ -165,6 +169,8 @@ type ClusterRow = {
   members: {
     newsItemId: string;
     title: string;
+    summary: string | null;
+    credit: string | null;
     originalUrl: string;
     sourceId: string;
     sourceName: string;
@@ -180,7 +186,8 @@ const SELECT = `
   FROM topic_clusters c
   LEFT JOIN LATERAL (
     SELECT jsonb_agg(jsonb_build_object(
-      'newsItemId', n.id, 'title', n.title, 'originalUrl', n.url, 'sourceId', s.id,
+      'newsItemId', n.id, 'title', n.title, 'summary', n.summary, 'credit', n.credit,
+      'originalUrl', n.url, 'sourceId', s.id,
       'sourceName', s.name,
       'publishedAt', to_char(n.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
       'score', tm.score_milli / 1000.0, 'linkedTo', tm.linked_to, 'reasons', tm.reasons)
@@ -192,6 +199,18 @@ const SELECT = `
   ) m ON TRUE`;
 
 function dto(r: ClusterRow): TopicClusterDto {
+  const independence = sourceIndependence(
+    r.members.map((m) => ({
+      id: m.newsItemId,
+      title: m.title,
+      summary: m.summary,
+      url: m.originalUrl,
+      sourceId: m.sourceId,
+      sourceName: m.sourceName,
+      credit: m.credit,
+      publishedAt: m.publishedAt,
+    })),
+  );
   return {
     id: r.id,
     key: r.cluster_key,
@@ -206,9 +225,21 @@ function dto(r: ClusterRow): TopicClusterDto {
     lastPublishedAt: r.last_published_at?.toISOString() ?? null,
     itemCount: r.members.length,
     sourceCount: new Set(r.members.map((m) => m.sourceId)).size,
+    independentOrigins: independence.independentOrigins,
+    independence,
     algorithmVersion: r.algorithm_version,
     builtAt: r.built_at.toISOString(),
-    members: r.members.map((m) => ({ ...m, score: Number(m.score) })),
+    members: r.members.map((m) => ({
+      newsItemId: m.newsItemId,
+      title: m.title,
+      originalUrl: m.originalUrl,
+      sourceId: m.sourceId,
+      sourceName: m.sourceName,
+      publishedAt: m.publishedAt,
+      score: Number(m.score),
+      linkedTo: m.linkedTo,
+      reasons: m.reasons,
+    })),
   };
 }
 
