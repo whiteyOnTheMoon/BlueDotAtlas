@@ -1,0 +1,81 @@
+{
+  "id": "missing-source",
+  "title": "Missing source: an unattributed report and claims without evidence",
+  "now": "2026-12-13T12:00:00Z",
+  "items": [
+    {
+      "id": "missing-lone",
+      "title": "Strange glow seen over the sea at night",
+      "summary": "Residents posted photos of a strange glow over the sea; it is unclear what caused it.",
+      "url": "not-a-link",
+      "sourceId": "src-social",
+      "sourceName": "Social Feed"
+    }
+  ],
+  "claims": [
+    {
+      "id": "missing-none",
+      "claim": {
+        "statement": "The glow was caused by a bioluminescent algal bloom.",
+        "kind": "attribution"
+      },
+      "evidence": [],
+      "expect": {
+        "verdict": "unclear",
+        "reasons": ["not_reviewed", "no_supporting_evidence"],
+        "issues": [],
+        "marker": "needs_evidence",
+        "statusChangeProblems": [],
+        "timing": "undated",
+        "timingWarnings": ["no_publication_date"],
+        "differences": 0
+      }
+    },
+    {
+      "id": "missing-withdrawn",
+      "claim": {
+        "statement": "The glow stretched for 12 km along the coast.",
+        "kind": "measurement",
+        "keyFigure": true,
+        "value": 12,
+        "unit": "km",
+        "status": "supported"
+      },
+      "evidence": [
+        {
+          "kind": "primary",
+          "stance": "supports",
+          "publisher": "Coastal Survey",
+          "publishedAt": "2026-12-12T00:00:00Z",
+          "reportedValue": 12,
+          "withdrawn": true
+        }
+      ],
+      "expect": {
+        "verdict": "blocked",
+        "reasons": ["key_figure_without_primary"],
+        "issues": ["key_figure_without_primary", "supported_without_evidence"],
+        "marker": "needs_evidence",
+        "statusChangeProblems": ["supported_without_evidence"],
+        "timing": "undated",
+        "timingWarnings": ["missing_observation_date", "no_publication_date"],
+        "differences": 0
+      }
+    }
+  ],
+  "expect": {
+    "clusters": [
+      {
+        "members": ["missing-lone"],
+        "places": [],
+        "independentOrigins": 1,
+        "dependentReports": 0,
+        "originators": [null],
+        "relations": {},
+        "warnings": ["undated", "no_dataset", "no_map", "single_origin", "no_primary"],
+        "light": "red",
+        "keptApart": []
+      }
+    ]
+  }
+}

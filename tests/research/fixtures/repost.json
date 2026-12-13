@@ -1,0 +1,93 @@
+{
+  "id": "repost",
+  "title": "Repost: one NASA release, two reposts and one independent agency",
+  "now": "2026-12-13T12:00:00Z",
+  "items": [
+    {
+      "id": "repost-nasa",
+      "title": "Typhoon Kalani brings heavy rain to Taiwan",
+      "summary": "NASA satellite data show Typhoon Kalani dropping more than 400 millimetres of rain over eastern Taiwan as the storm stalled near the coast.",
+      "url": "https://science.nasa.gov/earth/fixture-096/typhoon-kalani-rain",
+      "sourceId": "src-nasa",
+      "sourceName": "NASA Earth",
+      "publishedAt": "2026-12-11T09:00:00Z"
+    },
+    {
+      "id": "repost-aggregator",
+      "title": "Typhoon Kalani brings heavy rain to Taiwan",
+      "summary": "NASA satellite data show Typhoon Kalani dropping more than 400 millimetres of rain over eastern Taiwan as the storm stalled near the coast.",
+      "url": "https://science.nasa.gov/earth/fixture-096/typhoon-kalani-rain?utm_source=feed&utm_medium=rss",
+      "sourceId": "src-aggregator",
+      "sourceName": "Science Aggregator",
+      "publishedAt": "2026-12-11T11:30:00Z"
+    },
+    {
+      "id": "repost-blog",
+      "title": "Kalani soaks Taiwan, NASA says",
+      "summary": "According to NASA, satellite data show Typhoon Kalani dropping more than 400 millimetres of rain over eastern Taiwan as the storm stalled.",
+      "url": "https://weather-blog.example/2026/12/kalani-taiwan",
+      "sourceId": "src-blog",
+      "sourceName": "Weather Blog",
+      "publishedAt": "2026-12-11T15:00:00Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "repost-rain",
+      "claim": {
+        "statement": "Typhoon Kalani dropped more than 400 mm of rain over eastern Taiwan.",
+        "kind": "measurement",
+        "keyFigure": true,
+        "value": 400,
+        "unit": "mm",
+        "status": "supported",
+        "observedAt": "2026-12-10T00:00:00Z",
+        "observedUntil": "2026-12-11T00:00:00Z"
+      },
+      "evidence": [
+        {
+          "kind": "secondary",
+          "stance": "supports",
+          "publisher": "Science Aggregator",
+          "publishedAt": "2026-12-11T11:30:00Z",
+          "reportedValue": 400
+        },
+        {
+          "kind": "secondary",
+          "stance": "supports",
+          "publisher": "Weather Blog",
+          "publishedAt": "2026-12-11T15:00:00Z",
+          "reportedValue": 400
+        }
+      ],
+      "expect": {
+        "verdict": "blocked",
+        "reasons": ["key_figure_without_primary"],
+        "issues": ["key_figure_without_primary"],
+        "marker": "secondary_only",
+        "statusChangeProblems": ["key_figure_without_primary"],
+        "timing": "new_observation",
+        "timingWarnings": [],
+        "differences": 0
+      }
+    }
+  ],
+  "expect": {
+    "clusters": [
+      {
+        "members": ["repost-nasa", "repost-aggregator", "repost-blog"],
+        "places": ["taiwan"],
+        "independentOrigins": 1,
+        "dependentReports": 2,
+        "originators": ["nasa"],
+        "relations": {
+          "repost-aggregator": "same_link",
+          "repost-blog": "citation"
+        },
+        "warnings": ["single_origin", "reposts", "ongoing"],
+        "light": "red",
+        "keptApart": []
+      }
+    ]
+  }
+}

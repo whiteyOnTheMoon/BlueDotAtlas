@@ -4,7 +4,7 @@ Stand: 13.12.2026 · DEC-123 · Issue [#116](https://github.com/whiteyOnTheMoon/
 
 Abnahme: Eine unbelegte spektakuläre Aussage wird nicht automatisch als gesichert übernommen.
 
-## Research-Review (`@bluedotatlas/core/research-review`, `review-092-v1`)
+## Research-Review (`@bluedotatlas/core/research-review`, `review-092-v2`)
 
 Jede Aussage der Claims-API trägt `review`. Es wird beim Lesen berechnet und ändert den gespeicherten Status nie selbst. Es enthält:
 
@@ -28,7 +28,7 @@ Geprüft wird in dieser Reihenfolge. Die erste zutreffende Stufe gilt:
 Folgende Signalwörter werden als ganze Wörter erkannt (englisch, wie die Quellen):
 
 - record, unprecedented, never before/seen/recorded;
-- first time, „… ever“ (largest/hottest/…), on record/all-time, in history;
+- first time, „… ever“ (largest/hottest/…, ab v2 auch mit bis zu zwei Wörtern dazwischen: „wettest storm ever“), on record/all-time, in history;
 - catastrophic, collapse;
 - irreversible/tipping point;
 - „10-fold“/„times higher“, extinction.

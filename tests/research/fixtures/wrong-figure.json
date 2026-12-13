@@ -1,0 +1,120 @@
+{
+  "id": "wrong-figure",
+  "title": "Wrong figure: a misreported magnitude and an inflated rainfall total",
+  "now": "2026-12-13T12:00:00Z",
+  "items": [
+    {
+      "id": "wrong-usgs",
+      "title": "Magnitude 6.2 earthquake hits near Taiwan",
+      "summary": "USGS reports a magnitude 6.2 earthquake off the east coast of Taiwan at a depth of 15 km.",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/fixture096c",
+      "sourceId": "src-usgs",
+      "sourceName": "USGS",
+      "publishedAt": "2026-12-12T10:00:00Z"
+    },
+    {
+      "id": "wrong-typo",
+      "title": "Magnitude 7.2 earthquake hits near Taiwan",
+      "summary": "A magnitude 7.2 earthquake struck off the east coast of Taiwan at a depth of 15 km, the agency said.",
+      "url": "https://fast-news.example/taiwan-quake",
+      "sourceId": "src-fast",
+      "sourceName": "Fast News",
+      "publishedAt": "2026-12-12T10:40:00Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "wrong-rain",
+      "claim": {
+        "statement": "Storm Nerin dropped 900 mm of rain on the island in two days.",
+        "kind": "measurement",
+        "keyFigure": true,
+        "value": 900,
+        "unit": "mm",
+        "status": "supported",
+        "observedAt": "2026-12-08T00:00:00Z",
+        "observedUntil": "2026-12-10T00:00:00Z"
+      },
+      "evidence": [
+        {
+          "kind": "primary",
+          "stance": "supports",
+          "publisher": "NASA",
+          "publishedAt": "2026-12-11T00:00:00Z",
+          "dataAsOf": "2026-12-10T00:00:00Z",
+          "reportedValue": 450
+        },
+        {
+          "kind": "secondary",
+          "stance": "supports",
+          "publisher": "Fast News",
+          "publishedAt": "2026-12-11T06:00:00Z",
+          "reportedValue": 900
+        }
+      ],
+      "expect": {
+        "verdict": "qualified",
+        "reasons": ["figures_differ"],
+        "issues": [],
+        "marker": "primary_backed",
+        "statusChangeProblems": [],
+        "timing": "new_observation",
+        "timingWarnings": [],
+        "differences": 1
+      }
+    },
+    {
+      "id": "wrong-record",
+      "claim": {
+        "statement": "It was the wettest storm ever recorded on the island.",
+        "kind": "attribution",
+        "status": "supported",
+        "observedAt": "2026-12-10T00:00:00Z"
+      },
+      "evidence": [
+        {
+          "kind": "secondary",
+          "stance": "supports",
+          "publisher": "Fast News",
+          "publishedAt": "2026-12-11T06:00:00Z"
+        }
+      ],
+      "expect": {
+        "verdict": "blocked",
+        "reasons": ["spectacular_without_primary"],
+        "issues": [],
+        "marker": "secondary_only",
+        "statusChangeProblems": ["spectacular_without_primary"],
+        "timing": "new_observation",
+        "timingWarnings": [],
+        "differences": 0
+      }
+    }
+  ],
+  "expect": {
+    "clusters": [
+      {
+        "members": ["wrong-usgs"],
+        "places": ["taiwan"],
+        "independentOrigins": 1,
+        "dependentReports": 0,
+        "originators": ["usgs"],
+        "relations": {},
+        "warnings": ["single_origin", "ongoing"],
+        "light": "red",
+        "keptApart": ["magnitude"]
+      },
+      {
+        "members": ["wrong-typo"],
+        "places": ["taiwan"],
+        "independentOrigins": 1,
+        "dependentReports": 0,
+        "originators": [null],
+        "relations": {},
+        "warnings": ["single_origin", "no_primary", "ongoing"],
+        "light": "red",
+        "keptApart": ["magnitude"]
+      }
+    ]
+  }
+}

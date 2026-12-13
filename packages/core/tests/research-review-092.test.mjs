@@ -165,3 +165,9 @@ test('092: summary and reported value parsing', () => {
     (e) => e instanceof ClaimValidationError && e.fields.includes('reportedValue'),
   );
 });
+
+test('096: superlative with "ever" a few words later is spectacular', () => {
+  assert.deepEqual(spectacularSignals('the wettest storm ever recorded'), ['ever']);
+  assert.deepEqual(spectacularSignals('the largest ice shelf ever observed'), ['ever']);
+  assert.deepEqual(spectacularSignals('the hottest day of the summer so far, ever since'), []);
+});

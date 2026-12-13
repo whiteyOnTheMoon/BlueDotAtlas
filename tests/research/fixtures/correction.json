@@ -1,0 +1,131 @@
+{
+  "id": "correction",
+  "title": "Correction: the agency revises the magnitude from 6.4 to 6.1",
+  "now": "2026-12-13T12:00:00Z",
+  "items": [
+    {
+      "id": "correction-first",
+      "title": "Magnitude 6.4 earthquake strikes off central Chile",
+      "summary": "USGS reports a magnitude 6.4 earthquake off the coast of central Chile at a depth of 30 km.",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/fixture096a",
+      "sourceId": "src-usgs",
+      "sourceName": "USGS",
+      "publishedAt": "2026-12-12T03:10:00Z"
+    },
+    {
+      "id": "correction-news",
+      "title": "Strong M6.4 quake shakes Chile coast",
+      "summary": "A strong earthquake of magnitude 6.4 shook the Chilean coast early on Saturday; no tsunami warning was issued, the agency said.",
+      "url": "https://news-wire.example/chile-quake-6-4",
+      "sourceId": "src-wire",
+      "sourceName": "News Wire",
+      "publishedAt": "2026-12-12T04:00:00Z"
+    },
+    {
+      "id": "correction-update",
+      "title": "Correction: Chile earthquake downgraded to magnitude 6.1",
+      "summary": "USGS revised the earthquake off central Chile to magnitude 6.1 after reviewing more seismic data; it was initially reported as magnitude 6.4.",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/fixture096a?update=1",
+      "sourceId": "src-usgs",
+      "sourceName": "USGS",
+      "publishedAt": "2026-12-12T09:00:00Z"
+    }
+  ],
+  "claims": [
+    {
+      "id": "correction-old-figure",
+      "claim": {
+        "statement": "The earthquake off central Chile had magnitude 6.4.",
+        "kind": "measurement",
+        "keyFigure": true,
+        "value": 6.4,
+        "status": "supported",
+        "observedAt": "2026-12-12T03:00:00Z"
+      },
+      "evidence": [
+        {
+          "kind": "primary",
+          "stance": "supports",
+          "publisher": "USGS",
+          "publishedAt": "2026-12-12T03:10:00Z",
+          "reportedValue": 6.4,
+          "withdrawn": true
+        },
+        {
+          "kind": "secondary",
+          "stance": "supports",
+          "publisher": "News Wire",
+          "publishedAt": "2026-12-12T04:00:00Z",
+          "reportedValue": 6.4
+        },
+        {
+          "kind": "primary",
+          "stance": "contradicts",
+          "publisher": "USGS",
+          "publishedAt": "2026-12-12T03:10:00Z",
+          "updatedAt": "2026-12-14T09:00:00Z",
+          "reportedValue": 6.1
+        }
+      ],
+      "expect": {
+        "verdict": "blocked",
+        "reasons": ["key_figure_without_primary", "unresolved_contradiction"],
+        "issues": ["key_figure_without_primary", "contradicted"],
+        "marker": "contradicted",
+        "statusChangeProblems": ["key_figure_without_primary"],
+        "timing": "new_observation",
+        "timingWarnings": ["updated_after_publication"],
+        "differences": 0
+      }
+    },
+    {
+      "id": "correction-new-figure",
+      "claim": {
+        "statement": "The earthquake off central Chile had magnitude 6.1.",
+        "kind": "measurement",
+        "keyFigure": true,
+        "value": 6.1,
+        "status": "supported",
+        "confidence": "high",
+        "observedAt": "2026-12-12T03:00:00Z"
+      },
+      "evidence": [
+        {
+          "kind": "primary",
+          "stance": "supports",
+          "publisher": "USGS",
+          "publishedAt": "2026-12-12T03:10:00Z",
+          "updatedAt": "2026-12-14T09:00:00Z",
+          "reportedValue": 6.1
+        }
+      ],
+      "expect": {
+        "verdict": "confirmed",
+        "reasons": ["primary_backed"],
+        "issues": [],
+        "marker": "primary_backed",
+        "statusChangeProblems": [],
+        "timing": "new_observation",
+        "timingWarnings": ["updated_after_publication"],
+        "differences": 0
+      }
+    }
+  ],
+  "expect": {
+    "clusters": [
+      {
+        "members": ["correction-first", "correction-news", "correction-update"],
+        "places": ["chile"],
+        "independentOrigins": 2,
+        "dependentReports": 1,
+        "originators": ["usgs", null],
+        "relations": {
+          "correction-update": "same_publisher"
+        },
+        "warnings": ["reposts", "ongoing"],
+        "light": "amber",
+        "keptApart": []
+      }
+    ]
+  }
+}

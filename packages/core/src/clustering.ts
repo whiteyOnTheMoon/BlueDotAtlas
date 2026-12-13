@@ -17,7 +17,7 @@
  * member, so one bridging article cannot chain two events together.
  */
 
-export const CLUSTERING_VERSION = 'cluster-086-v1';
+export const CLUSTERING_VERSION = 'cluster-086-v2';
 
 /** Near misses listed per cluster (most relevant first: in processing order). */
 const MAX_KEPT_APART = 10;
@@ -399,7 +399,14 @@ export function conflictBetween(a: ItemFeatures, b: ItemFeatures, windowDays = 7
   ) {
     return { rule: 'magnitude', a: a.magnitudes, b: b.magnitudes };
   }
-  if (a.places.length && b.places.length && !placeOverlap(a.places, b.places).length) {
+  // Roadmap 096: a named storm moves (Cuba → Florida → Bahamas); the same name overrides places.
+  const sameStorm = intersect(a.storms, b.storms).length > 0;
+  if (
+    !sameStorm &&
+    a.places.length &&
+    b.places.length &&
+    !placeOverlap(a.places, b.places).length
+  ) {
     return { rule: 'place', a: a.places, b: b.places };
   }
   return null;

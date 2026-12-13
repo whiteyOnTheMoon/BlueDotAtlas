@@ -1,0 +1,90 @@
+{
+  "id": "multi-place",
+  "title": "One storm over several places, kept apart from a second storm and an earthquake",
+  "now": "2026-12-13T12:00:00Z",
+  "items": [
+    {
+      "id": "multi-cuba",
+      "title": "Hurricane Lior makes landfall in Cuba",
+      "summary": "The National Hurricane Center says Hurricane Lior made landfall in western Cuba with maximum sustained winds of 185 km/h.",
+      "url": "https://www.nhc.noaa.gov/fixture096/lior-cuba",
+      "sourceId": "src-nhc",
+      "sourceName": "NHC",
+      "publishedAt": "2026-12-09T06:00:00Z"
+    },
+    {
+      "id": "multi-florida",
+      "title": "Hurricane Lior brings storm surge to the Florida Keys",
+      "summary": "Storm surge from Hurricane Lior flooded low-lying roads in the Florida Keys, according to NOAA tide gauge data.",
+      "url": "https://wire-two.example/lior-florida-keys",
+      "sourceId": "src-wire2",
+      "sourceName": "Wire Two",
+      "publishedAt": "2026-12-10T02:00:00Z"
+    },
+    {
+      "id": "multi-bahamas",
+      "title": "Hurricane Lior weakens over the Bahamas",
+      "summary": "Hurricane Lior weakened to a tropical storm as it crossed the Bahamas, satellite images from NASA show.",
+      "url": "https://science.nasa.gov/earth/fixture-096/lior-bahamas",
+      "sourceId": "src-nasa",
+      "sourceName": "NASA Earth",
+      "publishedAt": "2026-12-11T08:00:00Z"
+    },
+    {
+      "id": "multi-other-storm",
+      "title": "Hurricane Mira strengthens near Cuba",
+      "summary": "A second storm, Hurricane Mira, strengthened south of Cuba with sustained winds of 150 km/h.",
+      "url": "https://wire-two.example/mira-strengthens",
+      "sourceId": "src-wire2",
+      "sourceName": "Wire Two",
+      "publishedAt": "2026-12-10T12:00:00Z"
+    },
+    {
+      "id": "multi-quake",
+      "title": "Magnitude 5.2 earthquake shakes Cuba",
+      "summary": "USGS recorded a magnitude 5.2 earthquake in eastern Cuba; no damage was reported.",
+      "url": "https://earthquake.usgs.gov/earthquakes/eventpage/fixture096b",
+      "sourceId": "src-usgs",
+      "sourceName": "USGS",
+      "publishedAt": "2026-12-10T18:00:00Z"
+    }
+  ],
+  "claims": [],
+  "expect": {
+    "clusters": [
+      {
+        "members": ["multi-cuba", "multi-florida", "multi-bahamas"],
+        "places": ["bahamas", "cuba", "florida"],
+        "independentOrigins": 3,
+        "dependentReports": 0,
+        "originators": ["nasa", "nhc", "noaa"],
+        "relations": {},
+        "warnings": ["ongoing"],
+        "light": "amber",
+        "keptApart": ["named_event"]
+      },
+      {
+        "members": ["multi-other-storm"],
+        "places": ["cuba"],
+        "independentOrigins": 1,
+        "dependentReports": 0,
+        "originators": [null],
+        "relations": {},
+        "warnings": ["single_origin", "no_primary"],
+        "light": "red",
+        "keptApart": ["named_event"]
+      },
+      {
+        "members": ["multi-quake"],
+        "places": ["cuba"],
+        "independentOrigins": 1,
+        "dependentReports": 0,
+        "originators": ["usgs"],
+        "relations": {},
+        "warnings": ["single_origin", "ongoing"],
+        "light": "red",
+        "keptApart": []
+      }
+    ]
+  }
+}

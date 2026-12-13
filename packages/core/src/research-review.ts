@@ -10,7 +10,7 @@
  */
 import type { ClaimConfidence, ClaimStatus, EvidenceKind, EvidenceStance } from './claims.js';
 
-export const RESEARCH_REVIEW_VERSION = 'review-092-v1';
+export const RESEARCH_REVIEW_VERSION = 'review-092-v2';
 
 export const reviewVerdicts = ['confirmed', 'qualified', 'unclear', 'blocked'] as const;
 export type ReviewVerdict = (typeof reviewVerdicts)[number];
@@ -100,7 +100,7 @@ const SPECTACULAR_PATTERNS: [string, RegExp][] = [
   ['first time', /\bfirst time\b|\bfor the first time\b/i],
   [
     'ever',
-    /\b(?:largest|biggest|strongest|hottest|coldest|wettest|driest|deepest|highest|lowest|fastest|worst|most \w+) ever\b/i,
+    /\b(?:largest|biggest|strongest|hottest|coldest|wettest|driest|deepest|highest|lowest|fastest|worst|most \w+)(?: \w+){0,2} ever\b/i,
   ],
   ['on record', /\bon record\b|\ball[- ]time\b/i],
   ['in history', /\bin (?:recorded |human )?history\b/i],
