@@ -341,3 +341,35 @@ export function sourceWarnings(
   });
   return out;
 }
+
+/** Roadmap 083: outcome of one scheduled fetch of a source. */
+export const fetchOutcomes = ['ok', 'not_modified', 'failed', 'skipped'] as const;
+export type FetchOutcome = (typeof fetchOutcomes)[number];
+
+export const FETCH_BACKOFF_MAX_MINUTES = 1440;
+
+/**
+ * Next due time after a fetch. Success: one interval. Failure: the interval doubled per
+ * consecutive failure (up to 16x), at least the publisher's Retry-After, at most 24 h.
+ */
+export function nextFetchAfter(
+  now: Date,
+  intervalMinutes: number,
+  outcome: FetchOutcome,
+  failureCount: number,
+  retryAfterSeconds?: number,
+): Date {
+  let minutes = intervalMinutes;
+  if (outcome === 'failed') {
+    const factor = 2 ** Math.min(Math.max(failureCount, 1), 4);
+    minutes = Math.min(intervalMinutes * factor, FETCH_BACKOFF_MAX_MINUTES);
+    if (retryAfterSeconds && retryAfterSeconds > 0) {
+      minutes = Math.min(
+        Math.max(minutes, Math.ceil(retryAfterSeconds / 60)),
+        FETCH_BACKOFF_MAX_MINUTES,
+      );
+    }
+    minutes = Math.max(minutes, intervalMinutes);
+  }
+  return new Date(now.getTime() + minutes * 60_000);
+}

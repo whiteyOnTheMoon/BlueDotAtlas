@@ -48,14 +48,16 @@ for (const [directory, name] of required) {
       assert.equal(packageJson.scripts.typecheck, 'pnpm --filter @bluedotatlas/core build && tsc -p tsconfig.json --noEmit');
       assert.equal(packageJson.scripts.build, 'tsc -p tsconfig.json');
     } else if (directory === 'apps/worker') {
+      // 083: the ingestion worker fetches through the providers package.
       assert.equal(
         packageJson.scripts.typecheck,
-        'pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && tsc -p tsconfig.json --noEmit',
+        'pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && tsc -p tsconfig.json --noEmit',
       );
       assert.equal(
         packageJson.scripts.build,
-        'pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && tsc -p tsconfig.json',
+        'pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && tsc -p tsconfig.json',
       );
+      assert.equal(packageJson.dependencies['@bluedotatlas/providers'], 'workspace:*');
       assert.equal(packageJson.dependencies['@bluedotatlas/db'], 'workspace:*');
       assert.equal(packageJson.dependencies['@bluedotatlas/storage'], 'workspace:*');
       assert.equal(packageJson.devDependencies['@types/node'], '22.20.5');

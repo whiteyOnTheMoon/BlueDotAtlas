@@ -70,5 +70,20 @@ export {
   updateSource,
 } from './source-service.js';
 export type { SourceRefusalReason } from './source-service.js';
+export {
+  claimDueSource,
+  cleanEntries,
+  completeSourceFetch,
+  countSourceEntries,
+  INGEST_MAX_ENTRIES,
+  listFetchRuns,
+} from './ingestion-service.js';
+export type {
+  FetchRecord,
+  FetchReport,
+  FetchRunDto,
+  IngestEntry,
+  SourceClaim,
+} from './ingestion-service.js';
 export { SourceValidationError } from '@bluedotatlas/core';
 export type { SourceDto } from '@bluedotatlas/core';

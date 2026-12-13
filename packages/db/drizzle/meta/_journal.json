@@ -43,6 +43,13 @@
       "when": 1797141362522,
       "tag": "0005_news_sources_075",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797152091526,
+      "tag": "0006_source_ingestion_083",
+      "breakpoints": true
     }
   ]
 }

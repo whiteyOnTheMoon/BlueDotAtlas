@@ -5,6 +5,9 @@ on:
     paths:
       - 'packages/db/**'
       - 'packages/core/**'
+      - 'packages/providers/**'
+      - 'apps/worker/src/ingest-083.ts'
+      - 'apps/worker/tests/ingest-083.integration.test.ts'
       - 'scripts/check-monorepo.test.mjs'
       - 'pnpm-lock.yaml'
       - 'package.json'
