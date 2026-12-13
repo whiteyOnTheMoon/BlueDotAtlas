@@ -34,3 +34,7 @@ Der abgenommene Hurrikanfilm erscheint hier **nicht**: Er ist privat, `unreviewe
 - `packages/db/tests/public-library.integration.test.ts`: Entwurf, nur „ready“, Rechte ungeprüft, geplant, ohne Slug und gelöschtes Projekt bleiben unsichtbar; Reihenfolge, Felder, Obergrenze.
 - `scripts/check-routes-064.test.mjs`: Die Startseite importiert nur die öffentliche Bibliothek; der öffentliche DB-Einstieg exportiert keine Schreib- oder Admin-Funktionen.
 - `scripts/check-public-065.mjs` (CI, Produktions-Build + PostgreSQL + Chrome): synthetische Filme im Raster, versteckte nie im HTML, keine internen Daten; 1440/390 px hell/dunkel ohne horizontales Scrollen und ohne Konsolenfehler; leerer Zustand; Datenbank aus → 200 mit Hinweis. Screenshots als CI-Artefakt `bda-065-public-start-page`.
+
+## Abnahme
+
+13.12.2026: `web` auf dem VPS mit #272 neu gebaut; der Betreiber hat die Startseite im Browser abgenommen („passt alles, weiter gehts“). 065 ist abgeschlossen.
