@@ -148,3 +148,13 @@ export {
   updateMediaAsset,
 } from './media-asset-service.js';
 export type { AssetLicenseDto, MediaAssetDto, MediaAssetQuery } from './media-asset-service.js';
+export {
+  getScriptVersion,
+  listScriptVersions,
+  saveScriptVersion,
+  scriptHash,
+  ScriptInvalid,
+  ScriptSnapshotMismatch,
+  ScriptVersionConflict,
+} from './script-service.js';
+export type { ScriptOrigin, ScriptVersionDto, ScriptVersionSummary } from './script-service.js';

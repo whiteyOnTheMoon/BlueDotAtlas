@@ -769,3 +769,45 @@ export const assetLicenses = pgTable(
     ),
   ],
 );
+
+export const scriptVersionOrigins = ['manual', 'generated', 'edited', 'regenerated'] as const;
+
+/**
+ * Roadmap 112: append-only script versions (`script.v1`) per project. Every save is a new
+ * version bound to the topic snapshot it was written from; nothing is overwritten.
+ */
+export const scriptVersions = pgTable(
+  'script_versions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    parentVersion: integer('parent_version'),
+    origin: text('origin').notNull(),
+    note: text('note').notNull().default(''),
+    snapshotVersion: integer('snapshot_version').notNull(),
+    content: jsonb('content').$type<Record<string, unknown>>().notNull(),
+    contentHash: text('content_hash').notNull(),
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('script_versions_project_version_unique').on(table.projectId, table.version),
+    check('script_versions_version_positive', sql`${table.version} > 0`),
+    check(
+      'script_versions_parent',
+      sql`${table.parentVersion} IS NULL OR (${table.parentVersion} > 0 AND ${table.parentVersion} < ${table.version})`,
+    ),
+    check(
+      'script_versions_origin',
+      sql.raw(`origin IN (${scriptVersionOrigins.map((k) => `'${k}'`).join(', ')})`),
+    ),
+    check('script_versions_hash', sql`${table.contentHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'script_versions_bounded',
+      sql`length(${table.note}) <= 500 AND length(btrim(${table.createdBy})) > 0 AND length(${table.createdBy}) <= 100 AND ${table.snapshotVersion} > 0`,
+    ),
+  ],
+);
