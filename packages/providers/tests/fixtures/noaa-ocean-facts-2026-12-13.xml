@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title>Ocean Facts</title>
+        <link>https://oceanservice.noaa.gov/facts/welcome.html</link>
+        <description>Answers to your questions about our oceans and coasts.</description>
+        <generator>Feeder 4.5.2(6054); Mac OS X Version 13.5 (Build 22G74) https://reinventedsoftware.com/feeder/</generator>
+        <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+        <language>en</language>
+        <pubDate>Mon, 31 Jul 2023 07:26:27 -0400</pubDate>
+        <lastBuildDate>Mon, 31 Jul 2023 07:26:27 -0400</lastBuildDate>
+        <category>Tides and Currents</category>
+        <category>Technology</category>
+        <category>Science</category>
+        <category>Positioning and Geology</category>
+        <category>Places</category>
+        <category>Ocean Life</category>
+        <category>Ocean Observations</category>
+        <category>Maritime Transportation</category>
+        <category>Health</category>
+        <category>Ecosystems</category>
+        <category>Economy</category>
+        <category>Basics</category>
+        <atom:link href="https://oceanservice.noaa.gov/rss/oceanfacts.xml" rel="self" type="application/rss+xml"/>
+        
+	<item>
+            <title>What is a Kelvin wave?</title>
+            <link>https://oceanservice.noaa.gov/facts/kelvin-waves.html</link>
+            <description><![CDATA[Kelvin waves are slow-moving, relatively flat, warm water waves that stretch thousands of miles across the Pacific Ocean. 
+
+Continue reading &rarr; …]]></description>
+            <pubDate>Fri, 09 Oct 2026 02:00:00 -0400</pubDate>
+            <category>Tides and Currents</category>
+            <category>Ocean Science</category>
+            <guid isPermaLink="false">99a8AD98-9C33-4556-A449-F63353B670EB</guid>
+        </item>
+	<item>
+            <title>What are nature-based solutions?</title>
+            <link>https://oceanservice.noaa.gov/facts/nature-based.html</link>
+            <description><![CDATA[Infrastructure projects that intentionally use natural and nature-based habitats and processes to reduce risks and deliver multiple benefits are referred to as  …]]></description>
+            <pubDate>Mon, 31 Jul 2023 07:11:50 -0400</pubDate>
+            <category>Ecosystems</category>
+            <category>Health</category>
+            <category>Ocean Science</category>
+            <guid isPermaLink="false">87E1AD96-9C33-4556-A449-F63353B670EB</guid>
+        </item>
+	<item>
+            <title>What is the Atlantic Meridional Overturning Circulation (AMOC)?</title>
+            <link>https://oceanservice.noaa.gov/facts/amoc.html</link>
+            <description><![CDATA[The ocean’s water is constantly circulated by currents. Tidal currents occur close to shore and are influenced by the sun and moon. Surface currents are influen …]]></description>
+            <pubDate>Thu, 17 Nov 2022 11:07:19 -0500</pubDate>
+            <category>Ocean Science</category>
+            <category>Tides and Currents</category>
+            <guid isPermaLink="false">0FEBA15A-3DE6-4352-95BA-0EBF8094BCB8</guid>
+        </item>
+	</channel>
+</rss>

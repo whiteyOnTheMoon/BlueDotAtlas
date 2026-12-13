@@ -1471,3 +1471,22 @@ a.wizard-step-button:focus-visible {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+/* 079: topic filter for the source register. */
+.source-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+}
+.source-filter label {
+  font-weight: 650;
+}
+.source-filter select {
+  min-height: 40px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--page);
+  font: inherit;
+}

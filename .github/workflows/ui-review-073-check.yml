@@ -9,6 +9,7 @@ on:
       - 'scripts/check-ui-review-073.mjs'
       - 'scripts/check-sources-076.mjs'
       - 'scripts/check-nasa-eo-078.mjs'
+      - 'scripts/check-noaa-079.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -67,6 +68,8 @@ jobs:
         run: node scripts/check-sources-076.mjs
       - name: 078 NASA Earth Observatory pilot source with live test against the official feed
         run: node scripts/check-nasa-eo-078.mjs
+      - name: 079 NOAA sources per topic area with live tests and topic filter
+        run: node scripts/check-noaa-079.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -86,6 +89,7 @@ jobs:
           path: |
             .tmp-sources-076-qa/
             .tmp-nasa-eo-078-qa/
+            .tmp-noaa-079-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

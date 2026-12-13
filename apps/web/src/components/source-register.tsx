@@ -11,9 +11,24 @@ import { UiState } from './ui-state';
  */
 type Source = SourceDto & {
   warnings: SourceWarning[];
-  builtIn: { adapter: string; name: string } | null;
+  builtIn: { adapter: string; name: string; topic: string } | null;
 };
-type BuiltInOffer = { adapter: string; name: string; baseUrl: string; added: boolean };
+type BuiltInOffer = {
+  adapter: string;
+  name: string;
+  topic: string;
+  baseUrl: string;
+  added: boolean;
+};
+
+const topicLabels: Record<string, string> = {
+  earth: 'Earth observation',
+  ocean: 'Ocean',
+  climate: 'Climate',
+  weather: 'Weather',
+  custom: 'Custom (no topic)',
+};
+const topicOf = (source: Source) => source.builtIn?.topic ?? 'custom';
 type LiveTest = {
   checkedAt: string;
   status: 'ok' | 'not_modified';
@@ -336,6 +351,8 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
         </span>
       </div>
       <dl className="source-facts">
+        <dt>Topic</dt>
+        <dd data-topic={topicOf(source)}>{topicLabels[topicOf(source)] ?? topicOf(source)}</dd>
         <dt>Address</dt>
         <dd className="source-url">{source.baseUrl}</dd>
         <dt>Last successful fetch</dt>
@@ -471,6 +488,7 @@ export function SourceRegister() {
   const [notice, setNotice] = useState('');
   const [offers, setOffers] = useState<BuiltInOffer[]>([]);
   const [offerError, setOfferError] = useState('');
+  const [topic, setTopic] = useState('all');
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -491,6 +509,8 @@ export function SourceRegister() {
   }, [load]);
 
   const activeCount = sources?.filter((s) => s.active).length ?? 0;
+  const topicsPresent = [...new Set((sources ?? []).map(topicOf))].sort();
+  const visible = (sources ?? []).filter((s) => topic === 'all' || topicOf(s) === topic);
   const openOffers = offers.filter(
     (offer) => !offer.added && !sources?.some((s) => s.baseUrl === offer.baseUrl),
   );
@@ -565,9 +585,25 @@ export function SourceRegister() {
           </p>
         </div>
       ) : null}
+      {sources && topicsPresent.length > 1 ? (
+        <div className="source-filter">
+          <label htmlFor="source-topic-filter">Topic</label>
+          <select id="source-topic-filter" value={topic} onChange={(e) => setTopic(e.target.value)}>
+            <option value="all">All topics</option>
+            {topicsPresent.map((t) => (
+              <option key={t} value={t}>
+                {topicLabels[t] ?? t}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       {sources ? (
         <p className="source-summary" role="status">
           {sources.length} {sources.length === 1 ? 'source' : 'sources'} · {activeCount} active
+          {topic !== 'all'
+            ? ' · showing ' + visible.length + ' (' + (topicLabels[topic] ?? topic) + ')'
+            : ''}
           {notice ? ' · ' + notice : ''}
         </p>
       ) : null}
@@ -624,7 +660,7 @@ export function SourceRegister() {
         />
       ) : (
         <ul className="source-list">
-          {sources.map((source) => (
+          {visible.map((source) => (
             <SourceCard
               key={source.id}
               source={source}
