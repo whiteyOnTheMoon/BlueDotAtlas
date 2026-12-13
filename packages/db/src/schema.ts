@@ -430,6 +430,14 @@ export const sourceEntries = pgTable(
     publishedAt: timestamp('published_at', { withTimezone: true }),
     firstRunId: uuid('first_run_id').references(() => sourceFetchRuns.id),
     firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).defaultNow().notNull(),
+    // Roadmap 085: NewsItem fields for provenance. This table IS the NewsItem store.
+    guid: text('guid'),
+    language: text('language'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }),
+    credit: text('credit'),
+    contentAccess: text('content_access').default('metadata_only').notNull(),
+    lastRunId: uuid('last_run_id').references(() => sourceFetchRuns.id),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex('source_entries_source_dedupe_unique').on(table.sourceId, table.dedupeKey),
@@ -443,5 +451,14 @@ export const sourceEntries = pgTable(
       sql`length(btrim(${table.title})) > 0 AND length(${table.title}) <= 500 AND (${table.summary} IS NULL OR length(${table.summary}) <= 1000) AND (${table.author} IS NULL OR length(${table.author}) <= 200)`,
     ),
     index('source_entries_source_published_idx').on(table.sourceId, table.publishedAt),
+    check(
+      'source_entries_language_tag',
+      sql`${table.language} IS NULL OR ${table.language} ~ '^[a-z]{2,3}(-[a-z0-9]{2,8}){0,3}$'`,
+    ),
+    check(
+      'source_entries_provenance_bounded',
+      sql`(${table.guid} IS NULL OR length(${table.guid}) <= 1024) AND (${table.credit} IS NULL OR length(${table.credit}) <= 200)`,
+    ),
+    check('source_entries_content_access_known', sql`${table.contentAccess} IN ('metadata_only')`),
   ],
 );

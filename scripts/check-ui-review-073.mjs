@@ -132,7 +132,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForURL('**/admin');
   // Wait until the dashboard is rendered and idle; Tab presses before that land nowhere.
-  await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
+  await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
   await page.waitForLoadState('networkidle');
   report.keyboard.push('sign in with Tab/typing/Enter');
 

@@ -50,6 +50,13 @@
       "when": 1797152091526,
       "tag": "0006_source_ingestion_083",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797153360755,
+      "tag": "0007_news_items_085",
+      "breakpoints": true
     }
   ]
 }

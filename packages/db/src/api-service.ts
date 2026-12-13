@@ -45,3 +45,5 @@ export { SourceValidationError } from '@bluedotatlas/core';
 export type { SourceDto } from '@bluedotatlas/core';
 export { sourceHealth } from './ingestion-service.js';
 export type { FetchRunDto, SourceHealthRow } from './ingestion-service.js';
+export { getNewsItem, listNewsItems } from './news-item-service.js';
+export type { NewsItemDto } from './news-item-service.js';

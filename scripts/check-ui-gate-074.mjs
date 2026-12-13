@@ -115,7 +115,7 @@ try {
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/admin');
-  await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
+  await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
   await page.locator('#dashboard-new-title').fill('Demo 074: Pacific hurricane season 2026');
   await page.locator('#dashboard-new-title').press('Enter');
   await page.waitForURL(/\/admin\/projects\/[0-9a-f-]{36}$/);

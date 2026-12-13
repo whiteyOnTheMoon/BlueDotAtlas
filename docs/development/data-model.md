@@ -64,3 +64,9 @@ Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_sour
 - `source_entries` speichert importierte Metadaten. Der Unique-Index `(source_id, dedupe_key)` ist die Dublettensperre.
 - Details: [083](../product/ingestion-083.md).
 
+### NewsItem (085, Migration `0007_news_items_085`)
+
+- Eine Zeile in `source_entries` ist ein normalisierter NewsItem. 085 ergänzt `guid` (Kennung des Herausgebers), `language` (BCP-47, Kleinbuchstaben), `updated_at`, `credit`, `content_access` (nur `metadata_only` erlaubt), `last_run_id` und `last_seen_at`.
+- Herkunft: `first_run_id`/`first_seen_at` bleiben beim ersten Import stehen, `last_run_id`/`last_seen_at` wandern mit jedem Abruf, der den Eintrag erneut sieht.
+- Details: [085](../product/news-items-085.md).
+

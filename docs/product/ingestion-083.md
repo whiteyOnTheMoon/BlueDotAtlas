@@ -27,7 +27,7 @@ Neue Adresse = frischer Start: Ändert sich die Adresse einer Quelle, werden Val
   - Einträge gesamt und davon neu.
 - **`source_entries`:** importierte Einträge, nur Metadaten (Link, Titel, Kurzfassung, Autor, Datum).
   - **Eindeutig je (Quelle, Dublettenschlüssel)**. Das ist die Dublettensperre in der Datenbank.
-  - Das normalisierte Nachrichtenmodell folgt mit 085.
+  - Das normalisierte Nachrichtenmodell: [085](news-items-085.md).
 
 ## Ablauf (`packages/db/src/ingestion-service.ts`, `apps/worker/src/ingest-083.ts`)
 

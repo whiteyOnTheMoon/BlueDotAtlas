@@ -32,6 +32,11 @@ export type IngestEntry = {
   summary: string | null;
   author: string | null;
   publishedAt: string | null;
+  /** 085: provenance details (optional for callers that do not have them). */
+  guid?: string | null;
+  updatedAt?: string | null;
+  language?: string | null;
+  credit?: string | null;
 };
 
 export type FetchReport = {
@@ -88,6 +93,11 @@ export function cleanEntries(entries: readonly IngestEntry[] = []) {
       summary: clip(e.summary, 1000),
       author: clip(e.author, 200),
       publishedAt: published,
+      guid: clip(e.guid, 1024),
+      updatedAt: e.updatedAt && !Number.isNaN(Date.parse(e.updatedAt)) ? e.updatedAt : null,
+      language:
+        e.language && /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,3}$/.test(e.language) ? e.language : null,
+      credit: clip(e.credit, 200),
     });
   }
   return out;
@@ -194,17 +204,24 @@ export async function completeSourceFetch(
     let entriesNew = 0;
     if (entries.length) {
       const inserted = await client.query(
-        `INSERT INTO source_entries
-           (source_id, dedupe_key, url, title, summary, author, published_at, first_run_id)
+        // 085: a known entry is not duplicated; only "last seen" and the publisher's update
+        // time move. The first-seen copy (title, link, run) stays the reference for provenance.
+        `INSERT INTO source_entries AS n
+           (source_id, dedupe_key, url, title, summary, author, published_at, first_run_id,
+            guid, language, updated_at, credit, last_run_id)
          SELECT $1::uuid, e."dedupeKey", e.url, e.title, e.summary, e.author,
-                e."publishedAt"::timestamptz, $2::uuid
+                e."publishedAt"::timestamptz, $2::uuid, e.guid, e.language,
+                e."updatedAt"::timestamptz, e.credit, $2::uuid
          FROM jsonb_to_recordset($3::jsonb) AS e(
-           "dedupeKey" text, url text, title text, summary text, author text, "publishedAt" text)
-         ON CONFLICT (source_id, dedupe_key) DO NOTHING
-         RETURNING id`,
+           "dedupeKey" text, url text, title text, summary text, author text, "publishedAt" text,
+           guid text, language text, "updatedAt" text, credit text)
+         ON CONFLICT (source_id, dedupe_key) DO UPDATE
+           SET last_seen_at = NOW(), last_run_id = EXCLUDED.last_run_id,
+               updated_at = COALESCE(EXCLUDED.updated_at, n.updated_at)
+         RETURNING (xmax = 0) AS inserted`,
         [claim.sourceId, runId, JSON.stringify(entries)],
       );
-      entriesNew = inserted.rowCount ?? 0;
+      entriesNew = inserted.rows.filter((r: { inserted: boolean }) => r.inserted).length;
       await client.query(`UPDATE source_fetch_runs SET entries_new = $2 WHERE id = $1::uuid`, [
         runId,
         entriesNew,

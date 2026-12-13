@@ -89,3 +89,5 @@ export type {
 } from './ingestion-service.js';
 export { SourceValidationError } from '@bluedotatlas/core';
 export type { SourceDto } from '@bluedotatlas/core';
+export { getNewsItem, listNewsItems } from './news-item-service.js';
+export type { NewsItemDto, NewsItemQuery } from './news-item-service.js';

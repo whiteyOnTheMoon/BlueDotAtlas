@@ -54,6 +54,9 @@ test('079: Ocean Facts entries are mapped (ocean) with original link and date', 
       author: null,
       summary: undefined,
       credit: 'NOAA National Ocean Service',
+      guid: '99a8AD98-9C33-4556-A449-F63353B670EB',
+      updatedAt: null,
+      language: 'en',
     },
   );
   assert.match(list[0].summary, /^Kelvin waves are slow-moving/);

@@ -40,13 +40,17 @@ export const fetchClaimedSource: SourceFetcher = async (claim) => {
         feedFormat: r.format,
         etag: r.etag,
         lastModified: r.lastModified,
-        entries: r.items.map(({ dedupeKey, url, title, summary, author, publishedAt }) => ({
-          dedupeKey,
-          url,
-          title,
-          summary,
-          author,
-          publishedAt,
+        entries: r.items.map((item) => ({
+          dedupeKey: item.dedupeKey,
+          url: item.url,
+          title: item.title,
+          summary: item.summary,
+          author: item.author,
+          publishedAt: item.publishedAt,
+          guid: item.guid,
+          updatedAt: item.updatedAt,
+          language: item.language,
+          credit: item.credit,
         })),
       };
     }
@@ -58,13 +62,17 @@ export const fetchClaimedSource: SourceFetcher = async (claim) => {
       feedFormat: r.feed.format,
       etag: r.etag,
       lastModified: r.lastModified,
-      entries: r.feed.entries.map(({ dedupeKey, url, title, summary, author, publishedAt }) => ({
-        dedupeKey,
-        url,
-        title,
-        summary,
-        author,
-        publishedAt,
+      entries: r.feed.entries.map((e) => ({
+        dedupeKey: e.dedupeKey,
+        url: e.url,
+        title: e.title,
+        summary: e.summary,
+        author: e.author,
+        publishedAt: e.publishedAt,
+        guid: e.guid,
+        updatedAt: e.updatedAt,
+        language: e.language,
+        credit: null,
       })),
     };
   } catch (error) {
