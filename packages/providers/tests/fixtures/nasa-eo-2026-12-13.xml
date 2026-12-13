@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	 xmlns:apod="https://science.nasa.gov/apod/"xmlns:media="http://search.yahoo.com/mrss/" >
+
+<channel>
+	<title>NASA Science</title>
+	<atom:link href="https://science.nasa.gov/feed/?science_org=19791%2C22453" rel="self" type="application/rss+xml" />
+	<link>https://science.nasa.gov</link>
+	<description>Discovering the secrets of the universe, searching for life elsewhere, and protecting and improving life on Earth and in space.</description>
+	<lastBuildDate>Fri, 11 Dec 2026 13:17:38 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.0.9</generator>
+	
+	<item>
+		<title>Twin Cyclones, Opposite Spin</title>
+		<link>https://science.nasa.gov/earth/earth-observatory/twin-cyclones-opposite-spin/</link>
+		
+		<dc:creator><![CDATA[Michala Garrison]]></dc:creator>
+		<pubDate>Fri, 11 Dec 2026 05:00:00 +0000</pubDate>
+				<category><![CDATA[Earth Observatory]]></category>
+		<category><![CDATA[Hurricanes & Typhoons]]></category>
+		<guid isPermaLink="false">https://science.nasa.gov/?p=1536587</guid>
+
+					<description><![CDATA[Separated by the equator, tropical cyclones Kaani and Bertrand spun over the Indian Ocean as near-mirror images. 
+The post Twin Cyclones, Opposite Spin appeared first on NASA Scien …]]></description>
+										</item>
+	<item>
+		<title>A Wet Turnaround for the Four Corners</title>
+		<link>https://science.nasa.gov/earth/earth-observatory/a-wet-turnaround-for-the-four-corners/</link>
+		
+		<dc:creator><![CDATA[Michala Garrison]]></dc:creator>
+		<pubDate>Thu, 10 Dec 2026 05:01:00 +0000</pubDate>
+				<category><![CDATA[Earth Observatory]]></category>
+		<category><![CDATA[GRACE (Gravity Recovery And Climate Experiment)]]></category>
+		<category><![CDATA[GRACE-FO (Gravity Recovery and Climate Experiment Follow-on)]]></category>
+		<category><![CDATA[Surface Water]]></category>
+		<guid isPermaLink="false">https://science.nasa.gov/?p=1535700</guid>
+
+					<description><![CDATA[Satellite-based groundwater maps show how quickly fall rains reversed drought in much of the Southwest.
+The post A Wet Turnaround for the Four Corners appeared first on NASA Scienc …]]></description>
+										</item>
+	<item>
+		<title>NASA’s Europa Clipper Spotted by Palomar Observatory Hale Telescope</title>
+		<link>https://science.nasa.gov/missions/europa-clipper/nasas-europa-clipper-spotted-by-palomar-observatory-hale-telescope/</link>
+		
+		<dc:creator><![CDATA[Rafael Alanis]]></dc:creator>
+		<pubDate>Wed, 09 Dec 2026 17:30:08 +0000</pubDate>
+				<category><![CDATA[Europa Clipper]]></category>
+		<category><![CDATA[Photojournal]]></category>
+		<guid isPermaLink="false">https://science.nasa.gov/?p=1535545</guid>
+
+					<description><![CDATA[Description NASA’s Europa Clipper was spotted after its Dec. 3, 2026, Earth flyby, when the spacecraft used our home planet’s gravity to alter its trajectory and increase velocity  …]]></description>
+										</item>
+	</channel>
+</rss>

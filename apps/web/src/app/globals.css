@@ -1444,3 +1444,30 @@ a.wizard-step-button:focus-visible {
     padding-top: 0;
   }
 }
+/* 078: built-in sources and live test results. */
+.source-offers {
+  border-top: 1px solid var(--divider);
+  padding-top: 12px;
+}
+.source-offers h3 {
+  margin: 0 0 4px;
+}
+.source-offers p {
+  margin: 0 0 8px;
+}
+.source-live {
+  border-left: 3px solid var(--primary);
+  padding: 8px 12px;
+  background: var(--page);
+  font-size: 0.875rem;
+}
+.source-live-items {
+  margin: 6px 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 4px;
+}
+.source-live-items a {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

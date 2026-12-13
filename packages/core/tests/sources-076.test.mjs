@@ -37,6 +37,11 @@ test('076: warnings explain inactive, missing key, http, never fetched and overd
   assert.deepEqual(codes({ ...base, lastSuccessAt: '2026-12-13T09:00:00Z' }), ['fetch_not_connected']);
 });
 
+test('078: built-in sources with a live test do not get the "not connected" note', () => {
+  assert.deepEqual(sourceWarnings(base, now, { liveTest: true }), []);
+  assert.deepEqual(sourceWarnings({ ...base, active: false }, now, { liveTest: true }).map((w) => w.code), ['inactive']);
+});
+
 test('076: every warning is a known code with a readable sentence and a level', () => {
   const all = sourceWarnings(
     { ...base, kind: 'api', baseUrl: 'http://x.example.org/', active: true, lastSuccessAt: null },
