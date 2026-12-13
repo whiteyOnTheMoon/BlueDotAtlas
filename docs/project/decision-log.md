@@ -637,3 +637,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-136 | Jedes Sprechertext-Segment erhält `visualIntent` (Bildtyp, Motiv, Daten- und Quellenbedarf, Tempo, Ersatzbilder nach der Fallback-Hierarchie 051) und `animationIntent`. Abgeleitet wird regelbasiert ohne Modell: Gliederungsplan vor Mechanismus (Diagramm) vor Zahl (Grafik) vor Datum (Zeitleiste) vor Ort (Karte) vor Footage. Hand-Intents bleiben erhalten; nur Abschnitte mit geänderter Regie verlieren ihre Freigabe. Die Prüfung verlangt eine visuelle Aufgabe je Segment und lehnt Texttafeln als Hauptbild ab. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Wortmuster, keine Bildverfügbarkeit; die Auswahl freigegebener Medien folgt in M08/054. Keine Kosten ([Doku](../editorial/visual-intents.md)). |
+
+## Technische Entscheidung DEC-137 – Laufzeitschätzung am gemessenen Film kalibriert, keine Füllfakten (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-137 | Die Laufzeit eines Skripts wird aus Wortzahl und Sprechtempo (2,1 Wörter/s inkl. Satzpausen) plus den Pausen des Films geschätzt (Intro 3 s, 1 s zwischen Absätzen, 3 s zwischen Kapiteln, Outro 6 s), kalibriert an 063 v2g (Abweichung < 3 %). Abschnitte über ihrem Template-Budget werden gemeldet. Bei dünnem Stoff gibt es eine Warnung; als Ergänzung werden nur ungenutzte geprüfte Claims des Briefs genannt, nie erfundene Füllfakten oder generierter Text. | Zur Abnahme | Betreiber 13.12.2026: „ok mach mit m09 und m10 weiter“ | Kalibriert an einer Stimme; andere Stimmen übergeben ihr Tempo (M10). Keine Kosten ([Doku](../editorial/script-duration.md)). |
