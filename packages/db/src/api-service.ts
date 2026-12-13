@@ -29,3 +29,5 @@ export {
   parseApiWizardChange,
 } from '@bluedotatlas/core';
 export type { ApiCollection, ApiListQuery, ApiWizardChange } from '@bluedotatlas/core';
+export { listDashboard } from './dashboard-service.js';
+export type { DashboardCard } from './dashboard-service.js';

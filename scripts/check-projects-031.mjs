@@ -156,20 +156,35 @@ try {
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: /sign in/i }).click();
   await page.waitForURL('**/admin');
-  await page.getByRole('link', { name: 'Create New Video' }).click();
-  await page.waitForURL('**/admin/projects');
-  await page.getByRole('heading', { name: 'Projects', exact: true }).waitFor();
-  await page.screenshot({ path: resolve(outputDir, 'projects-empty-or-list-1440-dark.png'), fullPage: true });
-
+  // 068 dashboard: prominent "+ Create New Video" creates a draft only (no render job).
+  await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
+  await page.screenshot({ path: resolve(outputDir, 'dashboard-before-1440-dark.png'), fullPage: true });
   const beforeBrowser = Number((await rows('select count(*)::int as n from video_projects'))[0].n);
-  await page.locator('#project-new-title').fill('Browser project draft');
-  await page.getByRole('button', { name: 'Create New Video', exact: true }).click();
+  await page.locator('#dashboard-new-title').fill('Browser project draft');
+  await page.getByRole('button', { name: '+ Create New Video', exact: true }).click();
   await page.waitForURL(/\/admin\/projects\/[a-f0-9-]{36}$/);
   await page.getByRole('heading', { name: 'Browser project draft' }).waitFor();
   const browserId = page.url().split('/').at(-1);
   assert.equal(Number((await rows('select count(*)::int as n from video_projects'))[0].n), beforeBrowser + 1);
   assert.equal((await rows('select id from project_versions where project_id=$1', [browserId])).length, 1);
   assert.equal((await rows('select id from render_jobs where project_version_id in (select id from project_versions where project_id=$1)', [browserId])).length, 0);
+
+  // The new project appears as a card; quick access opens it.
+  await page.goto(browserOrigin + '/admin');
+  const card = page.locator(`[data-project-id="${browserId}"]`);
+  await card.waitFor();
+  for (const text of ['Browser project draft', 'Draft', 'No topic yet', 'No render yet', 'No approval yet', 'Last changed']) {
+    await card.getByText(text, { exact: true }).first().waitFor();
+  }
+  assert.equal(await card.getByRole('link', { name: 'Video', exact: true }).count(), 0, 'no video quick link without a film');
+  await page.screenshot({ path: resolve(outputDir, 'dashboard-cards-1440-dark.png'), fullPage: true });
+  await card.getByRole('link', { name: 'Wizard', exact: true }).click();
+  await page.waitForURL(new RegExp(`/admin/projects/${browserId}/wizard$`));
+  await page.goto(browserOrigin + '/admin');
+  await page.locator(`[data-project-id="${browserId}"]`).getByRole('link', { name: 'Open', exact: true }).click();
+  await page.waitForURL(new RegExp(`/admin/projects/${browserId}$`));
+  await page.getByRole('heading', { name: 'Browser project draft' }).waitFor();
+  assert.equal((await rows('select id from render_jobs where project_version_id in (select id from project_versions where project_id=$1)', [browserId])).length, 0, 'opening never renders');
   await page.screenshot({ path: resolve(outputDir, 'project-detail-1440-dark.png'), fullPage: true });
 
   await page.locator('#project-edit-title').fill('Browser renamed atlas');
@@ -180,6 +195,13 @@ try {
   await page.getByRole('button', { name: 'Archive project' }).click();
   await page.getByText('Archived projects are read-only.').waitFor();
   assert.equal((await rows('select status from video_projects where id=$1', [browserId]))[0].status, 'archived');
+  await page.goto(browserOrigin + '/admin');
+  await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
+  assert.equal(await page.locator(`[data-project-id="${browserId}"]`).count(), 0, 'archived projects leave the dashboard');
+  await page.getByRole('link', { name: 'All projects' }).click();
+  await page.waitForURL('**/admin/projects');
+  await page.getByRole('heading', { name: 'Projects', exact: true }).waitFor();
+  await page.screenshot({ path: resolve(outputDir, 'projects-empty-or-list-1440-dark.png'), fullPage: true });
 
   const mobile = await context.newPage();
   await mobile.setViewportSize({ width: 375, height: 812 });
@@ -194,8 +216,13 @@ try {
   }));
   assert.ok(layout.pageWidth <= layout.viewportWidth, 'Mobile horizontal overflow');
   await mobile.screenshot({ path: resolve(outputDir, 'projects-375-light.png'), fullPage: true });
+  await mobile.goto(browserOrigin + '/admin');
+  await mobile.getByRole('button', { name: '+ Create New Video', exact: true }).waitFor();
+  const dashLayout = await mobile.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  assert.ok(dashLayout, 'Dashboard mobile horizontal overflow');
+  await mobile.screenshot({ path: resolve(outputDir, 'dashboard-375-light.png'), fullPage: true });
   assert.deepEqual(errors, []);
-  uiResults.push({ desktop: 1440, mobile: 375, create: 'PASS', rename: 'PASS', archive: 'PASS' });
+  uiResults.push({ desktop: 1440, mobile: 375, dashboard: 'PASS', create: 'PASS', rename: 'PASS', archive: 'PASS' });
   await context.close();
 
   const logout = await fetch(origin + '/api/auth/logout', {
