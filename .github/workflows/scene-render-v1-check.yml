@@ -27,6 +27,8 @@ on:
       - 'packages/video/qa/**'
       - 'packages/video/scene-director/**'
       - 'scripts/plan-shots-052.mjs'
+      - 'scripts/select-assets-054.mjs'
+      - 'assets/pilot/rights-manifest*.json'
       - 'scripts/scene-lint-059.mjs'
       - 'docs/pilot/60s-script-v2.scene.json'
       - '.github/workflows/scene-render-v1-check.yml'
@@ -56,7 +58,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter @bluedotatlas/core build
       - name: Plan unit tests (incl. 061 benchmark plan and 062 resume planning)
-        run: node --test scripts/check-scene-render-v1.test.mjs scripts/check-bench-061.test.mjs scripts/check-film-063-scene.test.mjs packages/video/qa/scene-lint.test.mjs packages/video/scene-director/shot-planner.test.mjs
+        run: node --test scripts/check-scene-render-v1.test.mjs scripts/check-bench-061.test.mjs scripts/check-film-063-scene.test.mjs packages/video/qa/scene-lint.test.mjs packages/video/scene-director/shot-planner.test.mjs packages/video/scene-director/asset-ranker.test.mjs
       - name: 059 scene lint of the current film (no blockers)
         run: node scripts/scene-lint-059.mjs docs/film/hurricanes-9min-v2g.scene.json --timing docs/film/hurricanes-9min-v2g.narration-timing.json
       - name: Install FFmpeg, rsvg and fonts (CI only)
@@ -90,9 +92,37 @@ jobs:
       - name: Synthetic 1080p scene render with pixel-level checks
         run: node scripts/render-scene-v1.mjs --synthetic
 
+  tts-relevant:
+    # DEC-095: the two TTS jobs build the 800 MiB voice image and synthesise 9 minutes of speech
+    # (~25-40 min). They run only when something they depend on changed; otherwise they are skipped.
+    # After editing the TTS jobs themselves, start this workflow by hand (workflow_dispatch runs everything).
+    timeout-minutes: 5
+    name: TTS inputs changed?
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.diff.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          changed=$(git diff --name-only "$BASE" HEAD)
+          if printf '%s\n' "$changed" | grep -Eq '^(scripts/generate-tts-[^/]*\.py|scripts/generate-music-063\.py|scripts/fetch-tts-gemini-063\.py|deploy/Dockerfile|docs/film/hurricanes-9min-script-[^/]*\.md|docs/film/[^/]*narration-timing\.json|docs/pilot/60s-script-v2\.scene\.json)$'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "TTS inputs changed: TTS jobs run"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "No TTS input changed: TTS jobs skipped"
+          fi
+
   pilot-v2-tts-image:
     # Same image and container limits as run-pilot-v2-film.sh --tts on the VPS.
     name: V2 TTS image (pinned Kokoro, offline run, 800 MiB)
+    needs: tts-relevant
+    if: needs.tts-relevant.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -124,6 +154,8 @@ jobs:
     # 063: the 9-minute narration in the pinned TTS image, with the VPS limits; it must
     # reproduce the committed timeline (and, with the pinned stack, the same WAV bytes).
     name: 063 narration in the pinned TTS image (offline, 800 MiB, reproducible)
+    needs: tts-relevant
+    if: needs.tts-relevant.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:

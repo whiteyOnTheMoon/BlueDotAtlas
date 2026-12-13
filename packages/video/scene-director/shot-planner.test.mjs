@@ -175,10 +175,17 @@ test('the hurricane film planned from the catalog: valid scene, no loops, no 059
     await import('../../../scripts/build-scene-063.mjs');
   const { validateSceneDocument } = await import('../../core/dist/scene-schema/v1.js');
   const { lintScene, sentencePausesFromTiming } = await import('../qa/scene-lint.mjs');
-  const { storyboardFrom063 } = await import('../../../scripts/plan-shots-052.mjs');
+  const { storyboardFrom063, plannableCatalog } =
+    await import('../../../scripts/plan-shots-052.mjs');
   const timingV2g = read('docs/film/hurricanes-9min-v2g.narration-timing.json');
-  const catalog = read('docs/film/hurricanes-media-catalog-052.json');
-  catalog.items = catalog.items.map((x) => ({ ...x, seconds: SOURCE_SECONDS[x.id] }));
+  const { catalog, refused } = plannableCatalog(
+    read('docs/film/hurricanes-media-catalog-052.json'),
+  );
+  assert.ok(
+    refused.some((r) => r.id === 'P60-VID-ALT-004'),
+    'the blocked pilot clip is never planned',
+  );
+  assert.ok(catalog.items.every((x) => typeof x.seconds === 'number'));
   const plan = planShots(timingV2g, catalog, {
     storyboard: storyboardFrom063(read('docs/film/hurricanes-9min-v2g-shots.json')),
   });
@@ -186,7 +193,13 @@ test('the hurricane film planned from the catalog: valid scene, no loops, no 059
   assert.equal(report.ok, true, JSON.stringify(report.findings));
   assert.equal(report.findings.length, 0);
   assert.ok(report.metrics.distinctClips >= 18);
-  for (const s of flatShots(plan)) assert.ok(s.reason, 'every shot states why it was chosen');
+  for (const s of flatShots(plan)) {
+    assert.ok(s.reason, 'every shot states why it was chosen');
+    assert.ok(
+      !s.asset || catalog.items.some((x) => x.id === s.asset),
+      `${s.asset} was refused by the 054 ranker`,
+    );
+  }
   const doc = buildScene063(toShotPlan063(plan), timingV2g);
   const v = validateSceneDocument(doc);
   assert.ok(v.ok, v.errors?.join('\n'));

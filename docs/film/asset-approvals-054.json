@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "roadmap": "054",
+  "note": "Owner approvals for media the 054 ranker would not set on its own. Each entry names the asset, the gates it lifts (or \"*\"), the scope (private_test or publication), who approved and when, and optionally the shot need (needId). RIGHTS_BLOCKED and TOO_SHORT cannot be approved. Entries are added only on an explicit owner decision.",
+  "approvals": [
+    {
+      "assetId": "P60-VID-001",
+      "gates": [
+        "RESOLUTION_LOW"
+      ],
+      "scope": "private_test",
+      "by": "owner",
+      "at": "2026-12-13",
+      "note": "ISS time-lapse Oma (1080 × 720 px) stays usable for private tests only; owner 13.12.2026: „ja, freigabe aber nur für den test“. Not for publication."
+    }
+  ]
+}
