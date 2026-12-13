@@ -24,7 +24,7 @@ const UNSAFE = [
   ['http://[::ffff:10.0.0.1]/feed.xml', 'private or reserved network'],
   ['http://2130706433/feed.xml', 'private or reserved network'],
   ['http://192.168.1.1/rss', 'private or reserved network'],
-  ['http://localhost:3181/admin', 'Internal host names'],
+  ['http://localhost/admin', 'Internal host names'],
   ['http://db.internal/feed', 'Internal host names'],
   ['http://intranet/feed', 'Internal host names'],
   ['https://science.nasa.gov:8443/feed/', 'standard ports'],
