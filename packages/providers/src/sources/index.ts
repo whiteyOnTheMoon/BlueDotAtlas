@@ -4,28 +4,24 @@
 // vetted hosts.
 import { fetchFeed, type FeedFetchOptions } from '../rss/fetch.js';
 import { FeedError, type FeedEntry, type FeedRepair } from '../rss/parse.js';
-import {
-  mapNasaEoEntries,
-  nasaEarthObservatorySource,
-  type NasaEoItem,
-} from './nasa-earth-observatory.js';
+import { nasaEarthObservatorySource } from './nasa-earth-observatory.js';
+import { noaaGfdlNewsSource, noaaOceanFactsSource } from './noaa.js';
+import { mapTopicFeed, type BuiltInItem, type TopicFeedDefinition } from './topic-feed.js';
 
-export type BuiltInItem = NasaEoItem;
-
-export type BuiltInSource = {
-  adapter: string;
-  name: string;
+export type BuiltInSource = TopicFeedDefinition & {
   kind: 'rss';
-  baseUrl: string;
-  fetchIntervalMinutes: number;
-  usageTerms: string;
-  /** Hosts the fetch (including redirects) may reach. */
-  hosts: readonly string[];
   map: (entries: FeedEntry[]) => { items: BuiltInItem[]; filteredOut: number };
 };
 
+const builtIn = (def: TopicFeedDefinition & { kind: 'rss' }): BuiltInSource => ({
+  ...def,
+  map: (entries) => mapTopicFeed(def, entries),
+});
+
 export const builtInSources: readonly BuiltInSource[] = [
-  { ...nasaEarthObservatorySource, hosts: ['science.nasa.gov'], map: mapNasaEoEntries },
+  builtIn(nasaEarthObservatorySource),
+  builtIn(noaaOceanFactsSource),
+  builtIn(noaaGfdlNewsSource),
 ];
 
 export function builtInSourceFor(baseUrl: string): BuiltInSource | null {
@@ -82,3 +78,6 @@ export {
   nasaEarthObservatorySource,
 } from './nasa-earth-observatory.js';
 export type { NasaEoItem } from './nasa-earth-observatory.js';
+export { noaaGfdlNewsSource, noaaOceanFactsSource } from './noaa.js';
+export { filterByTopic, isSourcePage, mapTopicFeed, sourceTopics } from './topic-feed.js';
+export type { BuiltInItem, SourceTopic, TopicFeedDefinition } from './topic-feed.js';

@@ -29,7 +29,9 @@ function withWarnings(source: SourceDto) {
   const builtIn = builtInSourceFor(source.baseUrl);
   return {
     ...source,
-    builtIn: builtIn ? { adapter: builtIn.adapter, name: builtIn.name } : null,
+    builtIn: builtIn
+      ? { adapter: builtIn.adapter, name: builtIn.name, topic: builtIn.topic }
+      : null,
     warnings: sourceWarnings(source, new Date(), { liveTest: !!builtIn }),
   };
 }
@@ -117,6 +119,7 @@ export async function listSourcesRoute(request: NextRequest) {
       builtIns: builtInSources.map((b) => ({
         adapter: b.adapter,
         name: b.name,
+        topic: b.topic,
         baseUrl: b.baseUrl,
         added: all.some((s) => s.baseUrl === b.baseUrl),
       })),

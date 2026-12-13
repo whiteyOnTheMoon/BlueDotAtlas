@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>News &#8211; Geophysical Fluid Dynamics Laboratory</title>
+	<atom:link href="https://www.gfdl.noaa.gov/news/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.gfdl.noaa.gov</link>
+	<description></description>
+	<lastBuildDate>Wed, 04 Nov 2026 18:06:07 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.2</generator>
+<site xmlns="com-wordpress:feed-additions:1">114534997</site>	
+	<item>
+		<title>In Memoriam &#8211; Dr. Venkatachalam “Ram” Ramaswamy</title>
+		<link>https://www.gfdl.noaa.gov/news/in-memoriam-dr-venkatachalam-ram-ramaswamy/</link>
+		
+		<dc:creator><![CDATA[Jason Alvich]]></dc:creator>
+		<pubDate>Thu, 30 Jul 2026 16:46:12 +0000</pubDate>
+				<guid isPermaLink="false">https://www.gfdl.noaa.gov/?post_type=news&#038;p=107946</guid>
+
+					<description><![CDATA[Dr. Venkatachalam “Ram” Ramaswamy was a respected scientist, leader, mentor, and colleague who made a lasting impact on GFDL and the broader climate science com …]]></description>
+										<post-id xmlns="com-wordpress:feed-additions:1">107946</post-id>	</item>
+	<item>
+		<title>GFDL Scientists Author one of Most-Viewed Papers  for Leading Scientific Journal in 2023</title>
+		<link>https://www.gfdl.noaa.gov/news/gfdl-scientists-author-one-of-most-viewed-papers-for-leading-scientific-journal-in-2023/</link>
+		
+		<dc:creator><![CDATA[Jason Alvich]]></dc:creator>
+		<pubDate>Wed, 18 Jun 2025 14:26:16 +0000</pubDate>
+				<guid isPermaLink="false">https://www.gfdl.noaa.gov/?post_type=news&#038;p=103778</guid>
+
+					<description><![CDATA[Jing Feng, David J. Paynter (GFDL), and Raymond Menzel (formerly GFDL) were recognized for authoring one of the Top 10% Most-Viewed Papers in Journal of Geophys …]]></description>
+										<post-id xmlns="com-wordpress:feed-additions:1">103778</post-id>	</item>
+	<item>
+		<title>Research on Greenhouse Gas Signatures is Top Viewed Article in GRL for 2023</title>
+		<link>https://www.gfdl.noaa.gov/news/research-on-greenhouse-gas-top-viewed-article-in-grl-for-2023/</link>
+		
+		<dc:creator><![CDATA[Jason Alvich]]></dc:creator>
+		<pubDate>Tue, 27 May 2025 22:51:33 +0000</pubDate>
+				<guid isPermaLink="false">https://www.gfdl.noaa.gov/?post_type=news&#038;p=103646</guid>
+
+					<description><![CDATA[Shiv P. Raghuraman, David J. Paynter (Leader, Atmospheric Physics Division, GFDL), V. &#8220;Ram&#8221; Ramaswamy (Director, GFDL), Raymond Menzel, and Xianglei …]]></description>
+										<post-id xmlns="com-wordpress:feed-additions:1">103646</post-id>	</item>
+	</channel>
+</rss>

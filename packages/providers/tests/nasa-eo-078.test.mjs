@@ -26,6 +26,7 @@ test('078: field mapping keeps only Earth Observatory entries and the needed met
   assert.equal(filteredOut, 1, 'the Europa Clipper article is not Earth Observatory');
   assert.deepEqual(items[0], {
     sourceAdapter: 'nasa-earth-observatory',
+    topic: 'earth',
     dedupeKey: feed.entries[0].dedupeKey,
     title: 'Twin Cyclones, Opposite Spin',
     url: 'https://science.nasa.gov/earth/earth-observatory/twin-cyclones-opposite-spin/',
