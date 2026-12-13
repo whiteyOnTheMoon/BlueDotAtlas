@@ -457,3 +457,10 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-106 | Nachrichtenquellen stehen in `news_sources` (Migration 0005) und werden einmal für alle Videos gepflegt. Ein API-Schlüssel wird **nur über seinen Namen** referenziert (`BDA_SOURCE_…`). Der Wert bleibt nach 030 in einer privaten Serverdatei. Validierung, Datenbank-CHECK und ein feldweise gebautes DTO verhindern Klartext-Schlüssel und Zugangsdaten in URLs. Eine aktive API-Quelle braucht eine Referenz. Abrufintervall 15 min bis 7 Tage. Nutzungsauflagen sind Pflicht. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m06 weiter“ | Noch keine Oberfläche (076), kein Abruf (077 ff.) und kein SSRF-Schutz (081). Es werden keine echten Quellen angelegt. Der VPS braucht beim nächsten Update `db:migrate` ([Doku](../product/sources-075.md)). |
+
+## Technische Entscheidung DEC-107 – Gemeinsames Quellenregister in Studio-Schritt 2 (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-107 | Studio-Schritt 2 zeigt das Quellenregister als Karten mit Test, Aktivieren/Deaktivieren, Bearbeiten und Hinzufügen. Das Register gilt für alle Projekte; nichts wird pro Video eingestellt. Neue Quellen starten inaktiv. Warnungen erscheinen in Klartext (inaktiv, API ohne Schlüssel-Referenz, http, nie abgerufen, überfällig, Live-Test noch nicht angebunden). API `/api/v1/sources` mit Sitzungs- und Same-Origin-Prüfung, Antworten ohne Schlüsselwert. „Test“ prüft nur die Konfiguration und ruft keinen Feed ab. | Zur Abnahme | Betreiber 13.12.2026: „mach mit m06 weiter“ | Kein Abruf vor 077/081, kein Löschen in der Oberfläche, keine echten Quellen (078–080). Keine Kosten ([Doku](../product/sources-076.md)). |
+

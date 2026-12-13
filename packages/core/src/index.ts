@@ -86,6 +86,8 @@ export {
   sourceDto,
   sourceKinds,
   SourceValidationError,
+  sourceWarningCodes,
+  sourceWarnings,
 } from './sources.js';
 export type {
   SourceDto,
@@ -95,4 +97,6 @@ export type {
   SourceKind,
   SourcePatch,
   SourceRow,
+  SourceWarning,
+  SourceWarningCode,
 } from './sources.js';

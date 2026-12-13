@@ -266,3 +266,76 @@ export function nextSourceFetch(
   const due = Date.parse(source.lastSuccessAt) + source.fetchIntervalMinutes * 60_000;
   return new Date(Math.max(due, now.getTime()));
 }
+
+/** Roadmap 076: plain-language warnings for a source card. No network access. */
+export const sourceWarningCodes = [
+  'inactive',
+  'api_key_missing',
+  'insecure_http',
+  'never_fetched',
+  'overdue',
+  'fetch_not_connected',
+] as const;
+export type SourceWarningCode = (typeof sourceWarningCodes)[number];
+export type SourceWarning = {
+  code: SourceWarningCode;
+  level: 'info' | 'warning';
+  message: string;
+};
+
+export function sourceWarnings(
+  source: Pick<
+    SourceDto,
+    'kind' | 'baseUrl' | 'apiKey' | 'active' | 'fetchIntervalMinutes' | 'lastSuccessAt'
+  >,
+  now = new Date(),
+): SourceWarning[] {
+  const out: SourceWarning[] = [];
+  if (!source.active) {
+    out.push({
+      code: 'inactive',
+      level: 'info',
+      message: 'Inactive: this source is not fetched and not offered to any video.',
+    });
+  }
+  if (source.kind === 'api' && source.apiKey.status === 'none') {
+    out.push({
+      code: 'api_key_missing',
+      level: 'warning',
+      message:
+        'No key reference: an API source can only be activated with the name of a server-side key (BDA_SOURCE_…).',
+    });
+  }
+  if (source.baseUrl.startsWith('http://')) {
+    out.push({
+      code: 'insecure_http',
+      level: 'warning',
+      message:
+        'Unencrypted http: prefer the https address of this feed if the publisher offers one.',
+    });
+  }
+  if (source.active && !source.lastSuccessAt) {
+    out.push({
+      code: 'never_fetched',
+      level: 'info',
+      message: 'Not fetched yet: there is no successful fetch on record.',
+    });
+  } else if (
+    source.active &&
+    source.lastSuccessAt &&
+    now.getTime() - Date.parse(source.lastSuccessAt) > 3 * source.fetchIntervalMinutes * 60_000
+  ) {
+    out.push({
+      code: 'overdue',
+      level: 'warning',
+      message: 'Overdue: the last successful fetch is older than three fetch intervals.',
+    });
+  }
+  out.push({
+    code: 'fetch_not_connected',
+    level: 'info',
+    message:
+      'Live feed test is not connected yet: it arrives with the RSS adapter (077) and the safe URL check (081).',
+  });
+  return out;
+}

@@ -7,6 +7,8 @@ on:
       - 'packages/core/**'
       - 'packages/db/**'
       - 'scripts/check-ui-review-073.mjs'
+      - 'scripts/check-sources-076.mjs'
+      - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
       - '.github/workflows/ui-review-073-check.yml'
       - 'package.json'
@@ -59,6 +61,8 @@ jobs:
         run: |
           hash="$(printf '%s' "$BDA_TEST_ADMIN_PASSWORD" | node packages/db/scripts/hash-admin-password.mjs)"
           echo "BDA_ADMIN_PASSWORD_HASH=$hash" >> "$GITHUB_ENV"
+      - name: 076 source register in studio step 2 (add, refuse raw keys, activate, edit, shared)
+        run: node scripts/check-sources-076.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -67,6 +71,15 @@ jobs:
         with:
           name: bda-073-ui-review-qa
           path: .tmp-ui-review-073-qa/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+      - name: Upload 076 source register screenshots (required)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bda-076-sources-qa
+          path: .tmp-sources-076-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
