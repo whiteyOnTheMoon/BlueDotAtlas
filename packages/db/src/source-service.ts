@@ -110,7 +110,20 @@ export async function updateSource(
     try {
       const [row] = await tx
         .update(newsSources)
-        .set({ ...changes, updatedAt: sql`now()` })
+        .set({
+          ...changes,
+          // 083: a new address starts fresh: no validators, no back-off, due at once.
+          ...(changes.baseUrl !== undefined && changes.baseUrl !== current.baseUrl
+            ? {
+                etag: null,
+                lastModified: null,
+                nextFetchAt: null,
+                failureCount: 0,
+                lastErrorCode: null,
+              }
+            : {}),
+          updatedAt: sql`now()`,
+        })
         .where(eq(newsSources.id, id))
         .returning(columns);
       return sourceDto(row as SourceRow);

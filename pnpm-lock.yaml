@@ -66,6 +66,9 @@ importers:
       '@bluedotatlas/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@bluedotatlas/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
       '@bluedotatlas/storage':
         specifier: workspace:*
         version: link:../../packages/storage

@@ -14,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import {
+  fetchOutcomes,
   projectStatuses,
   videoStatuses,
   renderJobStatuses,
@@ -319,6 +320,15 @@ export const newsSources = pgTable(
     fetchIntervalMinutes: integer('fetch_interval_minutes').default(360).notNull(),
     usageTerms: text('usage_terms').notNull(),
     lastSuccessAt: timestamp('last_success_at', { withTimezone: true }),
+    // Roadmap 083: scheduling, conditional requests and the per-source lease.
+    nextFetchAt: timestamp('next_fetch_at', { withTimezone: true }),
+    lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
+    failureCount: integer('failure_count').default(0).notNull(),
+    lastErrorCode: text('last_error_code'),
+    etag: text('etag'),
+    lastModified: text('last_modified'),
+    leaseToken: uuid('lease_token'),
+    leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
@@ -347,5 +357,91 @@ export const newsSources = pgTable(
       .on(sql`lower(${table.name})`)
       .where(sql`${table.deletedAt} IS NULL`),
     index('news_sources_active_idx').on(table.active),
+    check('news_sources_failure_count_range', sql`${table.failureCount} BETWEEN 0 AND 1000`),
+    check(
+      'news_sources_last_error_code_valid',
+      sql`${table.lastErrorCode} IS NULL OR ${table.lastErrorCode} ~ '^[a-z_]{1,40}$'`,
+    ),
+    check(
+      'news_sources_validators_bounded',
+      sql`(${table.etag} IS NULL OR length(${table.etag}) <= 512) AND (${table.lastModified} IS NULL OR length(${table.lastModified}) <= 128)`,
+    ),
+    index('news_sources_due_idx')
+      .on(table.nextFetchAt)
+      .where(sql`${table.active} AND ${table.deletedAt} IS NULL`),
+  ],
+);
+
+export const fetchOutcomeEnum = pgEnum('bda_fetch_outcome', fetchOutcomes);
+
+/** Roadmap 083: one row per scheduled fetch attempt (the fetch log). */
+export const sourceFetchRuns = pgTable(
+  'source_fetch_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => newsSources.id),
+    worker: text('worker').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }).defaultNow().notNull(),
+    durationMs: integer('duration_ms').notNull(),
+    outcome: fetchOutcomeEnum('outcome').notNull(),
+    errorCode: text('error_code'),
+    httpStatus: integer('http_status'),
+    feedFormat: text('feed_format'),
+    entriesTotal: integer('entries_total').default(0).notNull(),
+    entriesNew: integer('entries_new').default(0).notNull(),
+  },
+  (table) => [
+    check('source_fetch_runs_worker_valid', sql`${table.worker} ~ '^[A-Za-z0-9._:-]{1,64}$'`),
+    check(
+      'source_fetch_runs_error_code_valid',
+      sql`${table.errorCode} IS NULL OR ${table.errorCode} ~ '^[a-z_]{1,40}$'`,
+    ),
+    check(
+      'source_fetch_runs_counts_valid',
+      sql`${table.durationMs} >= 0 AND ${table.entriesTotal} >= 0 AND ${table.entriesNew} BETWEEN 0 AND ${table.entriesTotal}`,
+    ),
+    check(
+      'source_fetch_runs_feed_format_valid',
+      sql`${table.feedFormat} IS NULL OR ${table.feedFormat} IN ('rss2', 'rss1', 'atom')`,
+    ),
+    index('source_fetch_runs_source_started_idx').on(table.sourceId, table.startedAt),
+  ],
+);
+
+/**
+ * Roadmap 083: imported feed entries, metadata only. The unique (source, dedupe key) pair is
+ * the duplicate lock: parallel workers can never store the same entry twice.
+ */
+export const sourceEntries = pgTable(
+  'source_entries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => newsSources.id),
+    dedupeKey: text('dedupe_key').notNull(),
+    url: text('url').notNull(),
+    title: text('title').notNull(),
+    summary: text('summary'),
+    author: text('author'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    firstRunId: uuid('first_run_id').references(() => sourceFetchRuns.id),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('source_entries_source_dedupe_unique').on(table.sourceId, table.dedupeKey),
+    check('source_entries_dedupe_key_hex', sql`${table.dedupeKey} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'source_entries_url_http',
+      sql`length(${table.url}) <= 2048 AND ${table.url} ~ '^https?://'`,
+    ),
+    check(
+      'source_entries_text_bounded',
+      sql`length(btrim(${table.title})) > 0 AND length(${table.title}) <= 500 AND (${table.summary} IS NULL OR length(${table.summary}) <= 1000) AND (${table.author} IS NULL OR length(${table.author}) <= 200)`,
+    ),
+    index('source_entries_source_published_idx').on(table.sourceId, table.publishedAt),
   ],
 );

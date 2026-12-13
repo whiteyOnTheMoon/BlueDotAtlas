@@ -53,3 +53,14 @@ Migration `0004_video_publication_067.sql` ergänzt `videos` um `description`, `
 
 Migration `0005_news_sources_075.sql` legt `news_sources` und das Enum `bda_source_kind` (`rss`, `api`) an. CHECK-Regeln erzwingen Namen, `http(s)`-URL ohne Zugangsdaten, Schlüssel nur als Referenzname `BDA_SOURCE_…`, Referenzpflicht für aktive API-Quellen, Intervall 15–10080 min und Nutzungsauflagen. Der Name ist unter nicht gelöschten Quellen eindeutig (Groß-/Kleinschreibung egal). Details: [075](../product/sources-075.md).
 
+## Abruf und Import (083)
+
+- `news_sources` erhält Planungs- und Lease-Spalten:
+  - `next_fetch_at`, `last_attempt_at`;
+  - `failure_count`, `last_error_code`;
+  - `etag`, `last_modified`;
+  - `lease_token`, `lease_expires_at`.
+- `source_fetch_runs` protokolliert jeden Abrufversuch: Ergebnis, Fehlercode, HTTP-Status, Dauer, Einträge gesamt/neu und Worker.
+- `source_entries` speichert importierte Metadaten. Der Unique-Index `(source_id, dedupe_key)` ist die Dublettensperre.
+- Details: [083](../product/ingestion-083.md).
+

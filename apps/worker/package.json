@@ -4,14 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && tsc -p tsconfig.json",
-    "typecheck": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && tsc -p tsconfig.json --noEmit",
+    "build": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && tsc -p tsconfig.json",
+    "typecheck": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && tsc -p tsconfig.json --noEmit",
     "start:test": "node dist/run.js",
     "start:render-046": "node dist/run-046.js",
-    "start:render-046-film": "node dist/run-046-film.js"
+    "start:render-046-film": "node dist/run-046-film.js",
+    "start:ingest-083": "node dist/run-ingest-083.js"
   },
   "dependencies": {
     "@bluedotatlas/db": "workspace:*",
+    "@bluedotatlas/providers": "workspace:*",
     "@bluedotatlas/storage": "workspace:*"
   },
   "devDependencies": {

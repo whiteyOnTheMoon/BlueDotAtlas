@@ -24,14 +24,14 @@ test('migrations run on fresh PostgreSQL and rerun safely; seed and soft delete 
     );
     assert.equal(
       first.rows[0].count,
-      6,
-      'baseline, domain, auth, lease-queue, 067 publication and 075 news-source migration journal entries',
+      7,
+      'baseline, domain, auth, lease-queue, 067 publication, 075 news-source and 083 ingestion migration journal entries',
     );
     await migrateDatabase(connection);
     const second = await connection.pool.query(
       'select count(*)::integer as count from drizzle.__drizzle_migrations',
     );
-    assert.equal(second.rows[0].count, 6, 'all six migrations are idempotent');
+    assert.equal(second.rows[0].count, 7, 'all seven migrations are idempotent');
 
     await seedDatabase(connection);
     await seedDatabase(connection);

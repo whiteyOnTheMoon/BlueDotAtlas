@@ -88,6 +88,9 @@ export {
   SourceValidationError,
   sourceWarningCodes,
   sourceWarnings,
+  fetchOutcomes,
+  FETCH_BACKOFF_MAX_MINUTES,
+  nextFetchAfter,
 } from './sources.js';
 export type {
   SourceDto,
@@ -99,4 +102,5 @@ export type {
   SourceRow,
   SourceWarning,
   SourceWarningCode,
+  FetchOutcome,
 } from './sources.js';
