@@ -21,6 +21,7 @@ import {
   SCRIPT_DRAFT_PROMPT,
   scriptFromModel,
 } from '@bluedotatlas/core/narration';
+import { estimateScriptDuration } from '@bluedotatlas/core/script-duration';
 import { applyVisualIntents, visualIntentsReport } from '@bluedotatlas/core/visual-intents';
 import {
   definePrompt,
@@ -335,6 +336,54 @@ export async function applyVisualIntentsRoute(
       );
     }),
   );
+}
+
+/**
+ * Roadmap 117: run time of the latest script from words, voice pace and the film's pauses;
+ * `wordsPerSecond` may be given for another voice (123). Thin material yields a warning and
+ * only unused reviewed brief claims — never filler.
+ */
+export async function readScriptDurationRoute(
+  request: NextRequest,
+  params: Promise<{ id: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const query = request.nextUrl.searchParams;
+  const unknown = [...query.keys()].filter((k) => k !== 'wordsPerSecond');
+  if (unknown.length) return problem(400, 'invalid_input', 'Unknown query parameter', unknown[0]);
+  const raw = query.get('wordsPerSecond');
+  if (
+    query.getAll('wordsPerSecond').length > 1 ||
+    (raw !== null && !/^[1-4](?:\.\d{1,2})?$/.test(raw))
+  )
+    return problem(
+      400,
+      'invalid_input',
+      'wordsPerSecond must be between 1 and 4.99',
+      'wordsPerSecond',
+    );
+  const parsed = await ids(params);
+  if (!parsed) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  return databaseAction((connection) =>
+    guarded(async () => {
+      const latest = await getScriptVersion(connection, parsed.id);
+      if (!latest) return problem(409, 'no_script', 'The project has no script yet');
+      const brief = await snapshotBrief(connection, parsed.id, latest.snapshotVersion);
+      return result({
+        scriptVersion: latest.version,
+        ...estimateScriptDuration(
+          latest.document,
+          brief,
+          raw === null ? {} : { wordsPerSecond: Number(raw) },
+        ),
+      });
+    }),
+  );
+}
+
+export function rejectScriptDurationMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD');
 }
 
 export function rejectVisualIntentsMethod(request: NextRequest) {
