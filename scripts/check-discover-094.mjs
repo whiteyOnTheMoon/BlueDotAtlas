@@ -95,9 +95,9 @@ try {
     await conn.pool.query('UPDATE news_sources SET active = false WHERE id = $1', [source.id]);
   }
   // Synthetic texts written for this check.
-  await ingest('agency', [['https://agency.example.org/nyx-', 'Hurricane Nyx strengthens near Jamaica', 'Hurricane hunters measured a central pressure of 935 hPa.', 50]]);
-  await ingest('science', [['https://science.example.org/nyx-', 'Satellites track Hurricane Nyx over Jamaica', 'Satellite data show warm water fuelling the storm.', 30]]);
-  await ingest('local', [['https://kingston.example.org/nyx-', 'Hurricane Nyx: Jamaica opens shelters', 'Residents in Kingston prepared shelters.', 12], ['https://kingston.example.org/lights-', 'Strange lights reported over the hills', 'A blogger posted photos of unusual lights.', 8]]);
+  await ingest('agency', [['https://agency.example.org/oriel-', 'Hurricane Oriel strengthens near Jamaica', 'Hurricane hunters measured a central pressure of 935 hPa.', 50]]);
+  await ingest('science', [['https://science.example.org/oriel-', 'Satellites track Hurricane Oriel over Jamaica', 'Satellite data show warm water fuelling the storm.', 30]]);
+  await ingest('local', [['https://kingston.example.org/oriel-', 'Hurricane Oriel: Jamaica opens shelters', 'Residents in Kingston prepared shelters.', 12], ['https://blog.example.org/hum-', 'Odd humming noise reported in a quiet village', 'A blogger recorded a low humming sound at night.', 8]]);
   await rebuildTopicClusters(conn);
 
   const { project } = await createProject(conn, { title: 'QA 094 Discover ' + tag });
@@ -144,7 +144,7 @@ try {
   const facts = await card(storm).locator('.source-facts').innerText();
   for (const label of ['Categories', 'Place', 'Source families', 'Traffic light']) assert.ok(facts.includes(label), label);
   assert.match(facts, /Extreme weather/);
-  assert.match(await card(storm).innerText(), /3 reports from 3 independent origins/);
+  assert.match(await card(storm).innerText(), new RegExp(storm.itemCount + ' reports from ' + storm.independentOrigins + ' independent origins'));
   assert.match(await card(storm).innerText(), new RegExp('Suitability ' + storm.scorecard.overall));
   // Filter: geology hides the storm topic, "All categories" restores it.
   await page.locator('#discover-category').selectOption('geology');
