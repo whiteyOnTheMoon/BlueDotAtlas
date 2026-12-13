@@ -384,3 +384,26 @@ export async function assetRightsGate(
   if (!asset) throw new MediaAssetNotFound();
   return rightsGate({ fileSha256: asset.fileSha256 }, gateLicense(asset.license), context);
 }
+
+/** Roadmap 099: which provider items are already in the library (id and film rights). */
+export async function findLibraryAssets(
+  { pool }: ReturnTypeOfOpenDatabase,
+  items: { provider: string; providerAssetId: string }[],
+) {
+  if (!items.length) return new Map<string, { id: string; rightsStatus: RightsStatus }>();
+  const result = await pool.query<AssetRow>(
+    `${SELECT} WHERE (a.provider, a.provider_asset_id) IN (
+       SELECT * FROM unnest($1::text[], $2::text[]))`,
+    [items.map((i) => i.provider), items.map((i) => i.providerAssetId)],
+  );
+  const now = new Date();
+  return new Map(
+    result.rows.map((r) => {
+      const a = dto(r, now);
+      return [
+        a.provider + '\u0000' + a.providerAssetId,
+        { id: a.id, rightsStatus: a.rights.film.status },
+      ] as const;
+    }),
+  );
+}

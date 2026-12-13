@@ -1,0 +1,64 @@
+{
+  "collection": {
+    "version": "1.0",
+    "href": "https://images-api.nasa.gov/search?q=hurricane",
+    "items": [
+      {
+        "href": "https://images-assets.nasa.gov/image/SYN099-001/collection.json",
+        "data": [
+          {
+            "center": "GSFC",
+            "title": "Synthetic hurricane seen from orbit",
+            "nasa_id": "SYN099-001",
+            "date_created": "2026-09-30T00:00:00Z",
+            "keywords": ["hurricane", "Earth"],
+            "media_type": "image",
+            "description": "A synthetic test description of a hurricane eye.",
+            "photographer": "NASA/Synthetic Photographer"
+          }
+        ],
+        "links": [
+          {
+            "href": "http://images-assets.nasa.gov/image/SYN099-001/SYN099-001~thumb.jpg",
+            "rel": "preview",
+            "render": "image"
+          }
+        ]
+      },
+      {
+        "href": "https://images-assets.nasa.gov/video/SYN099-002/collection.json",
+        "data": [
+          {
+            "center": "JSC",
+            "title": "Synthetic storm time-lapse",
+            "nasa_id": "SYN099-002",
+            "date_created": "2026-10-01T12:00:00Z",
+            "media_type": "video",
+            "description": "Time-lapse from the station. Video courtesy of Synthetic Films Ltd."
+          }
+        ],
+        "links": [
+          {
+            "href": "https://images-assets.nasa.gov/video/SYN099-002/SYN099-002~thumb.jpg",
+            "rel": "preview",
+            "render": "image"
+          },
+          {
+            "href": "https://images-assets.nasa.gov/video/SYN099-002/SYN099-002.srt",
+            "rel": "captions"
+          }
+        ]
+      },
+      { "data": [{ "nasa_id": "../../etc", "media_type": "image", "title": "bad id" }] },
+      { "data": [{ "nasa_id": "SYN099-009", "media_type": "model", "title": "unknown type" }] }
+    ],
+    "metadata": { "total_hits": 2 },
+    "links": [
+      {
+        "rel": "next",
+        "prompt": "Next",
+        "href": "https://images-api.nasa.gov/search?q=hurricane&page=2"
+      }
+    ]
+  }
+}

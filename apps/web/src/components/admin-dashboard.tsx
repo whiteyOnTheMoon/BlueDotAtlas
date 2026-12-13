@@ -35,6 +35,7 @@ export function AdminDashboard({
           <nav className="dashboard-nav" aria-label="Studio navigation">
             <Link href="/admin/projects">All projects</Link>
             <Link href="/admin/sources">Source health</Link>
+            <Link href="/admin/media">Media search</Link>
             <form method="post" action="/api/auth/logout" className="signout-form">
               <button className="button button-secondary" type="submit">
                 Sign out

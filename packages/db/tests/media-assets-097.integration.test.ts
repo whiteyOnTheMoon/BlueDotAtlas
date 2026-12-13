@@ -8,6 +8,7 @@ import {
 import {
   assetRightsGate,
   createMediaAsset,
+  findLibraryAssets,
   getAssetLicenses,
   listMediaAssets,
   MediaAssetDuplicate,
@@ -79,6 +80,18 @@ test('097: assets without documented rights are blocked; clearances are document
       ),
       (e) => e instanceof MediaAssetDuplicate && e.existingId === asset.id,
     );
+
+    // 099: the search marks items that are already in the library.
+    const library = await findLibraryAssets(conn, [
+      { provider: 'synthetic_097', providerAssetId: 'clip-' + tag },
+      { provider: 'synthetic_097', providerAssetId: 'missing-' + tag },
+    ]);
+    assert.equal(library.size, 1);
+    assert.deepEqual(library.get('synthetic_097\u0000clip-' + tag), {
+      id: asset.id,
+      rightsStatus: 'unreviewed',
+    });
+    assert.equal((await findLibraryAssets(conn, [])).size, 0);
 
     // 2. Without a file hash nothing can be cleared; unreviewed can be recorded.
     await assert.rejects(
