@@ -397,3 +397,9 @@ Auf ausdrücklichen Betreiberwunsch („nachtragen bitte“, 22.11.2026) werden 
 | ID | Beschluss | Status | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | DEC-096 | `packages/video/charts` liefert Line-Chart, Vergleichsbalken, Messwert-Callout und Heatmap als deterministische SVG-Frames. Jedes Diagramm braucht Titel, Einheit, Referenzzeitraum und Quellenzeile. Die Zahlen kommen nur aus belegten Datensätzen (Film-DataRefs, NOAA-CPC-ONI, gemeinfrei). Die Animation hält Achsen und Farbskala ab Frame 0 fest. Balken starten bei null und wachsen gleichmäßig. Zahlen zählen nicht hoch. Danach folgt eine Haltezeit von ≥ 2 s. | Zur Abnahme | Betreiber 13.12.2026: „aufgaben aus m04 fertigmachen und abschließen“ | Diagramme ersetzen keine Quellenprüfung. Neue Datensätze brauchen Herkunft, Abrufdatum und Rechtehinweis ([Doku](../video/charts-055.md)). |
+
+## Betreiberentscheidung DEC-097 – Karten offline aus Natural Earth mit kontrolliertem Zoom (13.12.2026)
+
+| ID | Beschluss | Status | Herkunft | Grenze |
+| --- | --- | --- | --- | --- |
+| DEC-097 | `packages/video/maps` rendert Karten offline aus gemeinfreien Natural-Earth-Daten. Der Datensatz ist ein Ausschnitt mit festem Commit und SHA-256, Web Mercator, ohne Kachelserver und Key. Die Kamera fährt mit höchstens 1 Zoomstufe pro Sekunde und bleibt immer im Datensatz. Marker kommen nur aus dem Datensatz, liegen an Land und bleiben in der Safe-Area. Gradnetz, Maßstab, Quelle und Kartenlizenz stehen in jedem Frame. | Zur Abnahme | Betreiber 13.12.2026: „aufgaben aus m04 fertigmachen und abschließen“ | Ein Ort wird nur markiert, wenn eine Quelle ihn belegt. Ohne belegte Koordinaten wird kein Landfall- oder Zugbahnpunkt gezeichnet ([Doku](../video/maps-056.md)). |
