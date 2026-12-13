@@ -20,6 +20,7 @@ on:
       - 'scripts/check-taxonomy-088.mjs'
       - 'scripts/check-scorecard-089.mjs'
       - 'scripts/check-claims-090.mjs'
+      - 'scripts/check-research-dates-091.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -106,6 +107,8 @@ jobs:
         run: node scripts/check-scorecard-089.mjs
       - name: 090 claims and evidence API (key figures need primary evidence or uncertainty)
         run: node scripts/check-claims-090.mjs
+      - name: 091 research date rules (observation vs publication vs update, data as of)
+        run: node scripts/check-research-dates-091.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -136,6 +139,7 @@ jobs:
             .tmp-taxonomy-088-qa/
             .tmp-scorecard-089-qa/
             .tmp-claims-090-qa/
+            .tmp-research-dates-091-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

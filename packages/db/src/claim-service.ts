@@ -1,6 +1,7 @@
 import {
   assessClaim,
   ClaimValidationError,
+  periodInOrder,
   evidenceReadiness,
   statusChangeProblems,
   type ClaimAssessment,
@@ -14,6 +15,12 @@ import {
   type EvidenceKind,
   type EvidenceStance,
 } from '@bluedotatlas/core/claims';
+import {
+  claimTiming,
+  dataStand,
+  type ClaimTiming,
+  type DataStand,
+} from '@bluedotatlas/core/research-dates';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
 
 /**
@@ -54,6 +61,8 @@ export type EvidenceDto = {
   locator: string;
   excerpt: string | null;
   publishedAt: string | null;
+  updatedAt: string | null;
+  dataAsOf: string | null;
   note: string | null;
   addedAt: string;
   withdrawnAt: string | null;
@@ -69,6 +78,7 @@ export type ClaimDto = {
   value: number | null;
   unit: string | null;
   observedAt: string | null;
+  observedUntil: string | null;
   status: ClaimStatus;
   confidence: ClaimConfidence;
   uncertaintyNote: string | null;
@@ -76,6 +86,8 @@ export type ClaimDto = {
   updatedAt: string;
   evidence: EvidenceDto[];
   assessment: ClaimAssessment;
+  /** Roadmap 091: observation vs publication vs update, and how a script may date it. */
+  timing: ClaimTiming;
 };
 
 type ClaimRow = {
@@ -88,25 +100,13 @@ type ClaimRow = {
   value: number | null;
   unit: string | null;
   observed_at: Date | null;
+  observed_until: Date | null;
   status: ClaimStatus;
   confidence: ClaimConfidence;
   uncertainty_note: string | null;
   created_at: Date;
   updated_at: Date;
-  evidence: {
-    id: string;
-    kind: EvidenceKind;
-    stance: EvidenceStance;
-    newsItemId: string | null;
-    url: string;
-    publisher: string;
-    locator: string;
-    excerpt: string | null;
-    publishedAt: string | null;
-    note: string | null;
-    addedAt: string;
-    withdrawnAt: string | null;
-  }[];
+  evidence: EvidenceDto[];
 };
 
 const TS = (col: string) => `to_char(${col} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
@@ -118,10 +118,19 @@ const SELECT = `
     SELECT jsonb_agg(jsonb_build_object(
       'id', x.id, 'kind', x.kind, 'stance', x.stance, 'newsItemId', x.news_item_id,
       'url', x.url, 'publisher', x.publisher, 'locator', x.locator, 'excerpt', x.excerpt,
-      'publishedAt', ${TS('x.published_at')}, 'note', x.note, 'addedAt', ${TS('x.added_at')},
+      'publishedAt', ${TS('x.published_at')},
+      'updatedAt', ${TS('x.source_updated_at')}, 'dataAsOf', ${TS('x.data_as_of')}, 'note', x.note, 'addedAt', ${TS('x.added_at')},
       'withdrawnAt', ${TS('x.withdrawn_at')}) ORDER BY x.added_at, x.id) AS evidence
     FROM claim_evidence x WHERE x.claim_id = c.id
   ) e ON TRUE`;
+
+const timingEvidence = (e: EvidenceDto) => ({
+  publisher: e.publisher,
+  publishedAt: e.publishedAt,
+  updatedAt: e.updatedAt,
+  dataAsOf: e.dataAsOf,
+  withdrawn: e.withdrawnAt !== null,
+});
 
 function dto(r: ClaimRow): ClaimDto {
   const evidence = r.evidence;
@@ -135,6 +144,7 @@ function dto(r: ClaimRow): ClaimDto {
     value: r.value,
     unit: r.unit,
     observedAt: r.observed_at?.toISOString() ?? null,
+    observedUntil: r.observed_until?.toISOString() ?? null,
     status: r.status,
     confidence: r.confidence,
     uncertaintyNote: r.uncertainty_note,
@@ -144,6 +154,14 @@ function dto(r: ClaimRow): ClaimDto {
     assessment: assessClaim(
       { keyFigure: r.key_figure, status: r.status, uncertaintyNote: r.uncertainty_note },
       evidence.map((e) => ({ kind: e.kind, stance: e.stance, withdrawn: e.withdrawnAt !== null })),
+    ),
+    timing: claimTiming(
+      {
+        kind: r.kind,
+        observedAt: r.observed_at?.toISOString() ?? null,
+        observedUntil: r.observed_until?.toISOString() ?? null,
+      },
+      evidence.map(timingEvidence),
     ),
   };
 }
@@ -172,8 +190,10 @@ export async function listClaims({ pool }: ReturnTypeOfOpenDatabase, query: Clai
     [query.topicKey ?? null, query.projectId ?? null],
   );
   const claims = result.rows.map(dto);
+  const stand: DataStand = dataStand(claims.flatMap((c) => c.evidence.map(timingEvidence)));
   return {
     claims,
+    dataStand: stand,
     readiness: evidenceReadiness(
       claims.map((c) => ({ id: c.id, keyFigure: c.keyFigure, assessment: c.assessment })),
     ),
@@ -196,9 +216,9 @@ export async function createClaim({ pool }: ReturnTypeOfOpenDatabase, input: Cla
   try {
     const inserted = await pool.query<{ id: string }>(
       `INSERT INTO claims (topic_key, project_id, statement, kind, key_figure, value, unit,
-         observed_at, status, confidence, uncertainty_note)
+         observed_at, status, confidence, uncertainty_note, observed_until)
        VALUES ($1, $2::uuid, $3, $4::bda_claim_kind, $5, $6, $7, $8::timestamptz,
-         $9::bda_claim_status, $10::bda_claim_confidence, $11)
+         $9::bda_claim_status, $10::bda_claim_confidence, $11, $12::timestamptz)
        RETURNING id`,
       [
         input.topicKey,
@@ -212,6 +232,7 @@ export async function createClaim({ pool }: ReturnTypeOfOpenDatabase, input: Cla
         input.status,
         input.confidence,
         input.uncertaintyNote,
+        input.observedUntil,
       ],
     );
     return (await load(pool, inserted.rows[0]!.id))!;
@@ -251,6 +272,7 @@ export async function updateClaim(conn: ReturnTypeOfOpenDatabase, id: string, pa
     const next = { ...current, ...patch };
     if (next.kind === 'measurement' && next.value === null)
       throw new ClaimValidationError(['value']);
+    if (!periodInOrder(next)) throw new ClaimValidationError(['observedUntil']);
     const problems = statusChangeProblems(
       next,
       current.evidence.map((e) => ({
@@ -263,7 +285,8 @@ export async function updateClaim(conn: ReturnTypeOfOpenDatabase, id: string, pa
     await db.query(
       `UPDATE claims SET statement = $2, key_figure = $3, value = $4, unit = $5,
          observed_at = $6::timestamptz, status = $7::bda_claim_status,
-         confidence = $8::bda_claim_confidence, uncertainty_note = $9, updated_at = NOW()
+         confidence = $8::bda_claim_confidence, uncertainty_note = $9,
+         observed_until = $10::timestamptz, updated_at = NOW()
        WHERE id = $1::uuid`,
       [
         id,
@@ -275,6 +298,7 @@ export async function updateClaim(conn: ReturnTypeOfOpenDatabase, id: string, pa
         next.status,
         next.confidence,
         next.uncertaintyNote,
+        next.observedUntil,
       ],
     );
     return (await load(db, id))!;
@@ -298,9 +322,9 @@ export async function addEvidence(
     }
     await db.query(
       `INSERT INTO claim_evidence (claim_id, kind, stance, news_item_id, url, publisher, locator,
-         excerpt, published_at, note)
+         excerpt, published_at, note, source_updated_at, data_as_of)
        VALUES ($1::uuid, $2::bda_evidence_kind, $3::bda_evidence_stance, $4::uuid, $5, $6, $7,
-         $8, $9::timestamptz, $10)`,
+         $8, $9::timestamptz, $10, $11::timestamptz, $12::timestamptz)`,
       [
         claimId,
         input.kind,
@@ -312,6 +336,8 @@ export async function addEvidence(
         input.excerpt,
         input.publishedAt,
         input.note,
+        input.updatedAt,
+        input.dataAsOf,
       ],
     );
     await db.query('UPDATE claims SET updated_at = NOW() WHERE id = $1::uuid', [claimId]);

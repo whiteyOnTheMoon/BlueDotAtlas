@@ -20,7 +20,8 @@
     "./independence": "./dist/independence.js",
     "./taxonomy": "./dist/taxonomy.js",
     "./scorecard": "./dist/scorecard.js",
-    "./claims": "./dist/claims.js"
+    "./claims": "./dist/claims.js",
+    "./research-dates": "./dist/research-dates.js"
   },
   "dependencies": {
     "zod": "4.6.7"
