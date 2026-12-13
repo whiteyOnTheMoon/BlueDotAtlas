@@ -93,6 +93,7 @@ export { getNewsItem, listNewsItems } from './news-item-service.js';
 export type { NewsItemDto, NewsItemQuery } from './news-item-service.js';
 export {
   getTopicCluster,
+  getTopicClusterByKey,
   listTopicClusters,
   rebuildTopicClusters,
 } from './topic-cluster-service.js';
@@ -102,6 +103,13 @@ export type {
   TopicClusterDto,
   TopicClusterQuery,
 } from './topic-cluster-service.js';
+export {
+  getProjectTopic,
+  ProjectTopicLocked,
+  selectProjectTopic,
+  TopicNotFound,
+} from './project-topic-service.js';
+export type { ProjectTopicDto } from './project-topic-service.js';
 export {
   addEvidence,
   ClaimNotFound,

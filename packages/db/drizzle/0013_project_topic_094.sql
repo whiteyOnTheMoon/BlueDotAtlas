@@ -1,0 +1,4 @@
+ALTER TABLE "video_projects" ADD COLUMN "topic_key" text;--> statement-breakpoint
+ALTER TABLE "video_projects" ADD COLUMN "topic_label" text;--> statement-breakpoint
+ALTER TABLE "video_projects" ADD COLUMN "topic_selected_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "video_projects" ADD CONSTRAINT "video_projects_topic" CHECK (("video_projects"."topic_key" IS NULL AND "video_projects"."topic_label" IS NULL AND "video_projects"."topic_selected_at" IS NULL) OR ("video_projects"."topic_key" ~ '^c-[0-9a-f-]{36}$' AND "video_projects"."topic_label" IS NOT NULL AND length("video_projects"."topic_label") <= 200 AND "video_projects"."topic_selected_at" IS NOT NULL));

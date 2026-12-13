@@ -23,6 +23,7 @@ on:
       - 'scripts/check-research-dates-091.mjs'
       - 'scripts/check-research-review-092.mjs'
       - 'scripts/check-research-brief-093.mjs'
+      - 'scripts/check-discover-094.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -115,6 +116,8 @@ jobs:
         run: node scripts/check-research-review-092.mjs
       - name: 093 research brief (JSON for Script Studio, Markdown and admin view)
         run: node scripts/check-research-brief-093.mjs
+      - name: 094 Discover Topics in studio step 3 (cards, compare, binding selection)
+        run: node scripts/check-discover-094.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -148,6 +151,7 @@ jobs:
             .tmp-research-dates-091-qa/
             .tmp-research-review-092-qa/
             .tmp-research-brief-093-qa/
+            .tmp-discover-094-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

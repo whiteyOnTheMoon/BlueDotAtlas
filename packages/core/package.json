@@ -23,7 +23,8 @@
     "./claims": "./dist/claims.js",
     "./research-dates": "./dist/research-dates.js",
     "./research-review": "./dist/research-review.js",
-    "./research-brief": "./dist/research-brief.js"
+    "./research-brief": "./dist/research-brief.js",
+    "./discover": "./dist/discover.js"
   },
   "dependencies": {
     "zod": "4.6.7"
