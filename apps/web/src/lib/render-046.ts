@@ -6,7 +6,7 @@ import {
   RENDER_046_MANIFEST,
   type Render046Kind,
 } from '@bluedotatlas/db/queue-046';
-import { parseApiUuid } from '@bluedotatlas/db/api';
+import { parseApiUuid, renderableProjectMedia } from '@bluedotatlas/db/api';
 import { sameOrigin } from './admin-auth';
 import { adminGate, boundedBody, databaseAction, methodDenied, problem, result } from './api-v1';
 
@@ -84,6 +84,16 @@ async function postRender046(request: NextRequest, kind: Render046Kind) {
       [projectId],
     );
     if (!found.rows[0]) return problem(404, 'not_found', 'Project revision not found');
+    // Roadmap 106 (DEC-156): fail-closed. Media approved for the project but without an
+    // effective project rights approval stop the render; nothing is queued.
+    const media = await renderableProjectMedia(connection, projectId);
+    if (media.excluded.length) {
+      return problem(
+        409,
+        'project_media_rights',
+        `${media.excluded.length} project media item(s) lack a rights approval for this project`,
+      );
+    }
     const { jobId, videoId } = await enqueueRender046(connection, found.rows[0].id, kind);
     return result(
       kind === 'synthetic'

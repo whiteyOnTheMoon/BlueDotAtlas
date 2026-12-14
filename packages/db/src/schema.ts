@@ -1457,3 +1457,47 @@ export const mediaCache = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 106: rights confirmations per project and asset. Append only (trigger): every
+ * decision is a new revision with a snapshot of the license record and file version it was
+ * made on; the newest counts. "approved" needs the film gate to pass at that moment.
+ */
+export const projectMediaRights = pgTable(
+  'project_media_rights',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    revision: integer('revision').notNull(),
+    status: text('status').notNull(),
+    reason: text('reason').notNull(),
+    licenseId: uuid('license_id').references(() => assetLicenses.id, { onDelete: 'restrict' }),
+    fileSha256: text('file_sha256'),
+    creditRequired: boolean('credit_required').default(false).notNull(),
+    credit: text('credit'),
+    snapshot: jsonb('snapshot').$type<Record<string, unknown>>().notNull(),
+    reviewer: text('reviewer').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('project_media_rights_revision_unique').on(
+      table.projectId,
+      table.assetId,
+      table.revision,
+    ),
+    check(
+      'project_media_rights_bounded',
+      sql`${table.revision} > 0 AND ${table.status} IN ('approved', 'pending', 'blocked') AND length(btrim(${table.reason})) >= 3 AND length(${table.reason}) <= 1000 AND (${table.fileSha256} IS NULL OR ${table.fileSha256} ~ '^[0-9a-f]{64}$') AND (${table.credit} IS NULL OR length(${table.credit}) <= 500) AND jsonb_typeof(${table.snapshot}) = 'object' AND length(${table.reviewer}) BETWEEN 1 AND 100`,
+    ),
+    // An approval is always tied to a license record, a file version and, if needed, a credit.
+    check(
+      'project_media_rights_approved',
+      sql`${table.status} <> 'approved' OR (${table.licenseId} IS NOT NULL AND ${table.fileSha256} IS NOT NULL AND (NOT ${table.creditRequired} OR ${table.credit} IS NOT NULL))`,
+    ),
+  ],
+);

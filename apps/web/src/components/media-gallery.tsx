@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PROJECT_RIGHTS_LABELS, ProjectMediaRights } from './project-media-rights';
 
 /**
  * Roadmap 104: studio step 4 – the media gallery. Library assets as tiles with preview,
@@ -38,6 +39,11 @@ type Gallery = {
   providers: string[];
   totals: { approved: number; rejected: number };
   approvedRightsPending: number;
+};
+// Roadmap 106: effective project rights of the approved media.
+type RightsList = {
+  items: { asset: { id: string }; effective: { status: 'approved' | 'pending' | 'blocked' } }[];
+  summary: { approved: number; pending: number; blocked: number };
 };
 type Filters = {
   q: string;
@@ -175,6 +181,7 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [rights, setRights] = useState<RightsList | null>(null);
   const request = useRef(0);
 
   const load = useCallback(
@@ -192,11 +199,13 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
         }
         setFailed('');
         setGallery(body as Gallery);
+        const r = await fetch(`/api/v1/projects/${projectId}/media-rights`, { cache: 'no-store' });
+        if (id === request.current && r.ok) setRights((await r.json()) as RightsList);
       } catch {
         if (id === request.current) setFailed('The media library could not be loaded.');
       }
     },
-    [base],
+    [base, projectId],
   );
 
   useEffect(() => {
@@ -217,6 +226,9 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
   const visibleSelected = items.filter((i) => selected.has(i.id));
   const disabled = readonly || !!gallery?.locked || busy;
   const detail = items.find((i) => i.id === detailId) ?? null;
+  const projectRights = new Map(
+    (rights?.items ?? []).map((r) => [r.asset.id, r.effective.status] as const),
+  );
 
   const set = (key: keyof Filters) => (value: string) =>
     setFilters((f) => ({ ...f, [key]: value }));
@@ -368,6 +380,9 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
           {gallery.approvedRightsPending
             ? ` · ${gallery.approvedRightsPending} approved still wait for a rights clearance`
             : ''}
+          {rights
+            ? ` · project rights: ${rights.summary.approved} approved, ${rights.summary.pending} pending, ${rights.summary.blocked} blocked`
+            : ''}
           {gallery.locked ? ' · locked while the project is in review, approved or archived' : ''}
         </p>
       ) : null}
@@ -477,6 +492,11 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
                   {DECISION_LABELS[item.decision]}
                 </p>
               ) : null}
+              {item.decision === 'approved' && projectRights.has(item.id) ? (
+                <p className="media-badge" data-project-rights={projectRights.get(item.id)}>
+                  {PROJECT_RIGHTS_LABELS[projectRights.get(item.id)!]}
+                </p>
+              ) : null}
               {item.cache ? (
                 <p className="media-badge" data-cache={item.cache.status}>
                   {CACHE_LABELS[item.cache.status] ?? item.cache.status}
@@ -555,6 +575,15 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
                 {new URL(detail.originUrl).hostname}
               </a>
             </p>
+          ) : null}
+          {detail.decision === 'approved' ? (
+            <ProjectMediaRights
+              key={detail.id}
+              projectId={projectId}
+              assetId={detail.id}
+              disabled={disabled}
+              onChanged={() => void load(filters)}
+            />
           ) : null}
           <div className="media-gallery-detail-actions">
             <button

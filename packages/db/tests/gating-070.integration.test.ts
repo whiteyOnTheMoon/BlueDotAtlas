@@ -23,7 +23,11 @@ test('070 wizard readiness: approvals and media rights of the current version on
   try {
     const created = await createProject(conn, { title: 'Gating 070' });
     const empty = await readWizard(conn, created.project.id);
-    assert.deepEqual(empty.readiness, { approvals: [], artifacts: { unreviewed: 0, blocked: 0 } });
+    assert.deepEqual(empty.readiness, {
+      approvals: [],
+      artifacts: { unreviewed: 0, blocked: 0 },
+      projectMedia: { pending: 0, blocked: 0 },
+    });
 
     const vid = created.version.id;
     await conn.db.insert(artifacts).values([

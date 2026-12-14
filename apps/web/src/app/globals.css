@@ -2319,3 +2319,54 @@ a.wizard-step-button:focus-visible {
   flex: none;
   margin-top: 2px;
 }
+/* Roadmap 106: rights per project (gallery detail panel). */
+.project-rights {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+.project-rights h4 {
+  margin: 0;
+}
+.project-rights-reasons,
+.project-rights-history {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.project-rights-license,
+.project-rights-decision {
+  display: grid;
+  gap: 8px;
+}
+.project-rights-license label,
+.project-rights-decision label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+}
+.project-rights-license label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.project-rights input:not([type='checkbox']),
+.project-rights select {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+.media-badge[data-project-rights-badge='blocked'],
+.media-badge[data-project-rights='blocked'] {
+  border-left: 6px solid #c62828;
+}
+.media-badge[data-project-rights-badge='pending'],
+.media-badge[data-project-rights='pending'] {
+  border-left: 6px solid #e8a317;
+}

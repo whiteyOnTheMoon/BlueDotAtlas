@@ -1,3 +1,4 @@
+import { projectMediaRightsCounts } from './project-rights-service.js';
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import {
   appendStepVersion,
@@ -51,7 +52,7 @@ function fromRow(row: {
 }
 
 /** Reads the current project version and its seven independent draft slots. */
-export async function readWizard({ db }: ReturnTypeOfOpenDatabase, id: string) {
+export async function readWizard({ db, pool }: ReturnTypeOfOpenDatabase, id: string) {
   const [project] = await db
     .select({
       id: videoProjects.id,
@@ -91,7 +92,11 @@ export async function readWizard({ db }: ReturnTypeOfOpenDatabase, id: string) {
   return {
     project,
     steps: steps.map(fromRow),
-    readiness: await readReadiness(db, version.id),
+    readiness: {
+      ...(await readReadiness(db, version.id)),
+      // Roadmap 106: project media without an effective project rights approval.
+      projectMedia: await projectMediaRightsCounts(pool, id),
+    },
   };
 }
 

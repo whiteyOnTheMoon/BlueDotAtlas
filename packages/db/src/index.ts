@@ -275,3 +275,12 @@ export {
   touchMediaCache,
 } from './media-cache-service.js';
 export type { ClaimedCacheEntry, MediaCacheDto } from './media-cache-service.js';
+export {
+  listProjectMediaRights,
+  projectMediaRightsHistory,
+  recordProjectMediaRights,
+  renderableProjectMedia,
+  ProjectMediaNotApproved,
+  ProjectRightsNotApprovable,
+} from './project-rights-service.js';
+export type { ProjectRightsItemDto, ProjectRightsRecordDto } from './project-rights-service.js';
