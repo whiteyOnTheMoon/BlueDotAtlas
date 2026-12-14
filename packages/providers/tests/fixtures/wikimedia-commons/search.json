@@ -1,0 +1,398 @@
+{
+  "batchcomplete": true,
+  "continue": {
+    "gsroffset": 24,
+    "continue": "gsroffset||"
+  },
+  "query": {
+    "pages": [
+      {
+        "pageid": 1010002,
+        "ns": 6,
+        "title": "File:SYN101 storm surge timelapse.webm",
+        "index": 2,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 123458,
+            "width": 1920,
+            "height": 1080,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_storm_surge_timelapse.webm",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_storm_surge_timelapse.webm",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010002",
+            "mime": "video/webm",
+            "mediatype": "VIDEO",
+            "extmetadata": {
+              "ObjectName": {
+                "value": "SYN101 storm surge timelapse",
+                "source": "commons-desc-page"
+              },
+              "ImageDescription": {
+                "value": "Synthetic <b>time-lapse</b> of a storm surge &amp; waves.",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2026-09-30",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Synthetic_Filmer\" title=\"User:Synthetic Filmer\">Synthetic Filmer</a>",
+                "source": "commons-desc-page"
+              },
+              "License": {
+                "value": "cc-by-sa-4.0",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page"
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page"
+              },
+              "Restrictions": {
+                "value": "personality",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Storm surges|Synthetic test files",
+                "source": "commons-desc-page"
+              }
+            },
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_storm_surge_timelapse.webm/640px-SYN101_storm_surge_timelapse.webm.jpg",
+            "thumbwidth": 640,
+            "thumbheight": 360,
+            "duration": 42.5
+          }
+        ]
+      },
+      {
+        "pageid": 1010001,
+        "ns": 6,
+        "title": "File:SYN101 hurricane eye from orbit.jpg",
+        "index": 1,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 123457,
+            "width": 4000,
+            "height": 3000,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_hurricane_eye_from_orbit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_hurricane_eye_from_orbit.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010001",
+            "mime": "image/jpeg",
+            "mediatype": "BITMAP",
+            "extmetadata": {
+              "ImageDescription": {
+                "value": "Synthetic eye of a hurricane seen from orbit.",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2026:09:29 14:05:00",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Synthetic_Photographer\" title=\"User:Synthetic Photographer\">Synthetic Photographer</a>",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "License": {
+                "value": "cc-by-4.0",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 4.0",
+                "source": "commons-desc-page"
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/4.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page"
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page"
+              },
+              "Categories": {
+                "value": "Hurricanes|Synthetic test files",
+                "source": "commons-desc-page"
+              }
+            },
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_hurricane_eye_from_orbit.jpg/640px-SYN101_hurricane_eye_from_orbit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "thumbwidth": 640,
+            "thumbheight": 480
+          }
+        ]
+      },
+      {
+        "pageid": 1010003,
+        "ns": 6,
+        "title": "File:SYN101 noncommercial cloud.jpg",
+        "index": 3,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 123459,
+            "width": 1600,
+            "height": 900,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_noncommercial_cloud.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_noncommercial_cloud.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010003",
+            "mime": "image/jpeg",
+            "mediatype": "BITMAP",
+            "extmetadata": {
+              "Artist": {
+                "value": "Synthetic NC Author",
+                "source": "commons-desc-page"
+              },
+              "License": {
+                "value": "cc-by-nc-2.0",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-NC 2.0",
+                "source": "commons-desc-page"
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-nc/2.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page"
+              }
+            },
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_noncommercial_cloud.jpg/640px-SYN101_noncommercial_cloud.jpg",
+            "thumbwidth": 640,
+            "thumbheight": 360
+          }
+        ]
+      },
+      {
+        "pageid": 1010004,
+        "ns": 6,
+        "title": "File:SYN101 Saffir-Simpson scale.svg",
+        "index": 4,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 123460,
+            "width": 1200,
+            "height": 800,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_Saffir-Simpson_scale.svg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_Saffir-Simpson_scale.svg",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010004",
+            "mime": "image/svg+xml",
+            "mediatype": "DRAWING",
+            "extmetadata": {
+              "Artist": {
+                "value": "Synthetic Agency",
+                "source": "commons-desc-page"
+              },
+              "License": {
+                "value": "pd",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "Public domain",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "False",
+                "source": "commons-desc-page"
+              }
+            },
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_Saffir-Simpson_scale.svg/640px-SYN101_Saffir-Simpson_scale.svg.jpg",
+            "thumbwidth": 640,
+            "thumbheight": 426
+          }
+        ]
+      },
+      {
+        "pageid": 1010005,
+        "ns": 6,
+        "title": "File:SYN101 gfdl only map.png",
+        "index": 5,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 123461,
+            "width": 1000,
+            "height": 1000,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_gfdl_only_map.png",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_gfdl_only_map.png",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010005",
+            "mime": "image/png",
+            "mediatype": "BITMAP",
+            "extmetadata": {
+              "Artist": {
+                "value": "Synthetic Mapper",
+                "source": "commons-desc-page"
+              },
+              "License": {
+                "value": "gfdl",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "GFDL",
+                "source": "commons-desc-page"
+              },
+              "LicenseUrl": {
+                "value": "https://www.gnu.org/copyleft/fdl.html",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page"
+              }
+            },
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_gfdl_only_map.png/640px-SYN101_gfdl_only_map.png.jpg",
+            "thumbwidth": 640,
+            "thumbheight": 640
+          }
+        ]
+      },
+      {
+        "pageid": 1010006,
+        "ns": 6,
+        "title": "File:SYN101 anonymous wave.jpg",
+        "index": 6,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 123462,
+            "width": 2000,
+            "height": 1000,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_anonymous_wave.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_anonymous_wave.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010006",
+            "mime": "image/jpeg",
+            "mediatype": "BITMAP",
+            "extmetadata": {
+              "License": {
+                "value": "cc-by-3.0",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page"
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/3.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page"
+              }
+            },
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_anonymous_wave.jpg/640px-SYN101_anonymous_wave.jpg",
+            "thumbwidth": 640,
+            "thumbheight": 320
+          }
+        ]
+      },
+      {
+        "pageid": 1010007,
+        "ns": 6,
+        "title": "File:SYN101 report.pdf",
+        "index": 7,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 123463,
+            "width": 1240,
+            "height": 1754,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_report.pdf",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_report.pdf",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010007",
+            "mime": "application/pdf",
+            "mediatype": "OFFICE",
+            "extmetadata": {
+              "License": {
+                "value": "cc0",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC0",
+                "source": "commons-desc-page"
+              }
+            },
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_report.pdf/640px-SYN101_report.pdf.jpg",
+            "thumbwidth": 640,
+            "thumbheight": 905
+          }
+        ]
+      },
+      {
+        "pageid": 1010008,
+        "ns": 6,
+        "title": "File:SYN101 foreign thumb.jpg",
+        "index": 8,
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 123464,
+            "width": 800,
+            "height": 600,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_foreign_thumb.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_foreign_thumb.jpg",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010008",
+            "mime": "image/jpeg",
+            "mediatype": "BITMAP",
+            "extmetadata": {
+              "Artist": {
+                "value": "Synthetic",
+                "source": "commons-desc-page"
+              },
+              "License": {
+                "value": "cc0",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "false",
+                "source": "commons-desc-page"
+              }
+            },
+            "thumburl": "https://evil.example/x.jpg",
+            "thumbwidth": 640,
+            "thumbheight": 480
+          }
+        ]
+      },
+      {
+        "pageid": 1010009,
+        "ns": 0,
+        "title": "SYN101 article",
+        "index": 9
+      }
+    ]
+  }
+}

@@ -288,6 +288,7 @@ export function MediaSearch() {
                     key={c.provider + c.providerAssetId}
                     className="media-card"
                     data-media-card={c.providerAssetId}
+                    data-media-provider={c.provider}
                   >
                     {c.preview ? (
                       <img

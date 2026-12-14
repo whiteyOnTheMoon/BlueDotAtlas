@@ -43,6 +43,7 @@ on:
       - 'scripts/check-voice-approval-129.mjs'
       - 'docs/editorial/script.v1.example.json'
       - 'scripts/check-nasa-images-099.mjs'
+      - 'scripts/check-commons-101.mjs'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -175,6 +176,10 @@ jobs:
         env:
           BDA_099_LIVE: '1'
         run: node scripts/check-nasa-images-099.mjs
+      - name: 101 Wikimedia Commons with mandatory live reuse terms, search, credit line and unreviewed import
+        env:
+          BDA_101_LIVE: '1'
+        run: node scripts/check-commons-101.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -227,6 +232,7 @@ jobs:
             .tmp-timing-128-qa/
             .tmp-voice-approval-129-qa/
             .tmp-nasa-images-099-qa/
+            .tmp-commons-101-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
