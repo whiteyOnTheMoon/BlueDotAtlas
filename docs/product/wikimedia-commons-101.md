@@ -103,6 +103,8 @@ Die Details zeigen:
 
   Ohne Netz (Sandbox) muss der Ausfall als Anbieter-Status erscheinen.
 
+  Schlägt die Live-Suche in CI fehl, fragt der Test die Such-API direkt ab und nennt das Anbieter-Ergebnis mit HTTP-Status (z. B. 403 oder 429) in der Fehlermeldung. So ist eine Sperre durch Commons von einem Fehler im Adapter zu unterscheiden.
+
 ## Grenzen
 
 - Commons liefert keine Gesamttrefferzahl für die Generator-Suche, deshalb steht dort nur „n shown“.

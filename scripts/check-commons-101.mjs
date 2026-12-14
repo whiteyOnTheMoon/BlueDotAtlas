@@ -104,7 +104,12 @@ try {
   await outcome.waitFor({ timeout: 45_000 });
   const status = await outcome.getAttribute('data-outcome');
   if (status !== 'ok') {
-    assert.ok(!live, 'live Commons search must succeed in CI: ' + (await outcome.innerText()));
+    if (live) {
+      // Diagnosis: the API outcome carries the provider's HTTP status (403, 429, 5xx …).
+      const direct = await call('GET', '/api/v1/media-search?q=hurricane%20satellite&providers=wikimedia_commons');
+      const detail = JSON.stringify(direct.body?.providers?.find((p) => p.provider === 'wikimedia_commons') ?? direct.body);
+      assert.fail('live Commons search must succeed in CI: ' + (await outcome.innerText()) + ' | API outcome: ' + detail);
+    }
     assert.equal(status, 'error');
     assert.match(await outcome.innerText(), /could not be reached|did not answer|answered with an error|slow down|not on the provider host list/);
     await page.screenshot({ path: resolve(out, 'commons-offline.png'), fullPage: true });
