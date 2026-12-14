@@ -1413,3 +1413,47 @@ export const projectMedia = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 105: one cache entry per provider asset. `media-fetch` downloads into temp/fetch
+ * (status downloaded), the media worker checks and publishes cache/media/<sha>.<ext> (ready).
+ * Missing files go back to requested; unreferenced files expire.
+ */
+export const mediaCache = pgTable(
+  'media_cache',
+  {
+    assetId: uuid('asset_id')
+      .primaryKey()
+      .references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    status: text('status').notNull().default('requested'),
+    renditionId: text('rendition_id'),
+    fetchKey: text('fetch_key'),
+    cacheKey: text('cache_key'),
+    format: text('format'),
+    sha256: text('sha256'),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }),
+    reason: text('reason'),
+    attempts: integer('attempts').default(0).notNull(),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).defaultNow().notNull(),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    lockedBy: text('locked_by'),
+    requestedAt: timestamp('requested_at', { withTimezone: true }).defaultNow().notNull(),
+    readyAt: timestamp('ready_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    reuseCount: integer('reuse_count').default(0).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('media_cache_status_idx').on(table.status, table.nextAttemptAt),
+    index('media_cache_sha_idx').on(table.sha256),
+    check(
+      'media_cache_bounded',
+      sql`${table.status} IN ('requested', 'downloaded', 'ready', 'failed', 'expired') AND ${table.attempts} >= 0 AND ${table.reuseCount} >= 0 AND (${table.format} IS NULL OR ${table.format} IN ('jpeg', 'png', 'webp', 'mp4', 'mov', 'webm', 'wav', 'mp3')) AND (${table.sha256} IS NULL OR ${table.sha256} ~ '^[0-9a-f]{64}$') AND (${table.sizeBytes} IS NULL OR (${table.sizeBytes} > 0 AND ${table.sizeBytes} <= 524288000)) AND (${table.fetchKey} IS NULL OR ${table.fetchKey} ~ '^temp/fetch/[0-9a-f-]{36}[.]bin$') AND (${table.cacheKey} IS NULL OR ${table.cacheKey} ~ '^cache/media/[0-9a-f]{64}[.](jpg|png|webp|mp4|mov|webm|wav|mp3)$') AND (${table.renditionId} IS NULL OR length(${table.renditionId}) <= 200) AND (${table.reason} IS NULL OR ${table.reason} ~ '^[a-z_]{1,40}$')`,
+    ),
+    check(
+      'media_cache_state',
+      sql`(${table.status} <> 'downloaded' OR (${table.fetchKey} IS NOT NULL AND ${table.sha256} IS NOT NULL AND ${table.sizeBytes} IS NOT NULL AND ${table.format} IS NOT NULL)) AND (${table.status} <> 'ready' OR (${table.cacheKey} IS NOT NULL AND ${table.sha256} IS NOT NULL AND ${table.sizeBytes} IS NOT NULL AND ${table.format} IS NOT NULL AND ${table.readyAt} IS NOT NULL)) AND (${table.status} <> 'failed' OR ${table.reason} IS NOT NULL)`,
+    ),
+  ],
+);

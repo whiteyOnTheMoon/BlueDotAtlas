@@ -245,3 +245,24 @@ Der Dienst `media` ist an diesen Regeln zu erkennen:
 - im Log stehen nur Zeilen wie `103 accepted <id>` oder `103 rejected <id> <gründe>`.
 
 Für einen einzelnen Kontrolldurchlauf: `docker compose run --rm --no-deps -e BDA_MEDIA_ONCE=1 media`.
+
+## Medien-Cache (105, DEC-155)
+
+Der Cache ergänzt dasselbe Overlay `compose.media.yml` um den Dienst `media-fetch`.
+
+- **`media-fetch`** lädt die Anbieter-Dateien, die für ein Projekt freigegeben wurden, nach `temp/fetch` im privaten Ordner.
+  - Netz: Internet (`edge`) und Datenbank, keine Ports.
+  - Image: `worker` ohne ffmpeg.
+  - Grenzen: 0,25 CPU / 256 MB, read-only, ohne Capabilities.
+  - Abrufe nur über die Host-Allowlist der Anbieter (098), höchstens 500 MB je Datei.
+- **`media`** prüft jede geladene Datei wie einen Upload und legt sie als `cache/media/<sha256>.<ext>` ab. Er prüft gecachte Dateien regelmäßig neu und räumt unbenutzte, nicht referenzierte Dateien nach 14 Tagen auf.
+
+Einrichtung als eigener Betreiberschritt, wenn 103 schon läuft:
+
+1. Images bauen: `docker compose build web media media-fetch`.
+2. Die Migrationen `0027_project_media_104` und `0028_media_cache_105` einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
+3. Starten: `docker compose up -d --no-build --no-deps --wait web`, `docker compose up -d --no-build --no-deps media` und `docker compose up -d --no-build --no-deps media-fetch`.
+
+Im Log von `media-fetch` stehen nur Zeilen wie `105 fetch downloaded <asset-id>`, im Log von `media` `105 ready <asset-id>` oder `105 failed <asset-id> <grund>`.
+
+Für einen einzelnen Kontrolldurchlauf: `docker compose run --rm --no-deps -e BDA_MEDIA_ONCE=1 media-fetch`, danach dasselbe mit `media`.

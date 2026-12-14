@@ -3,6 +3,8 @@
 #   mkdir -m 700 .data/media-library   # owned by BDA_WEB_UID (default 1000)
 # web writes uploads ONLY into temp/quarantine of the private library; the media worker (ffmpeg,
 # no internet) checks each file and publishes accepted ones into uploads/library.
+# Roadmap 105 (DEC-155): media-fetch (internet, no ffmpeg) downloads provider files approved for
+# a project into temp/fetch; the media worker checks them and publishes cache/media/<sha>.
 services:
   web:
     environment:
@@ -43,4 +45,38 @@ services:
     security_opt:
       - no-new-privileges:true
     networks:
+      - private_db
+  media-fetch:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: worker
+    command: ["node", "apps/worker/dist/run-media-fetch-105.js"]
+    user: "${BDA_WEB_UID:-1000}:${BDA_WEB_GID:-1000}"
+    env_file:
+      - ${BDA_WEB_ENV_FILE:?Specify an externally stored private web env file}
+    environment:
+      BDA_MEDIA_LIBRARY: 'TRUE'
+      NODE_ENV: production
+    volumes:
+      - type: bind
+        source: ./.data/media-library
+        target: /bda-library
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+    cpus: 0.25
+    mem_limit: 256m
+    pids_limit: 100
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - edge
       - private_db

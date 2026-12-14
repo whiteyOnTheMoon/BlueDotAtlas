@@ -13,6 +13,8 @@ import {
   type AssetRow,
   type MediaAssetDto,
 } from './media-asset-service.js';
+import { UPLOAD_FORMATS, type UploadFormat } from '@bluedotatlas/core/media-upload';
+import { requestMediaCache } from './media-cache-service.js';
 import { ProjectNotFound } from './project-service.js';
 import { TOPIC_LOCKED_STATUSES } from './project-topic-service.js';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
@@ -35,8 +37,10 @@ export type ProjectMediaItemDto = MediaAssetDto & {
   decision: ProjectMediaDecision | null;
   decisionNote: string | null;
   decidedAt: string | null;
-  /** Own uploads (103): the accepted file is in the library and can be streamed. */
+  /** A local file can be streamed: an accepted own upload (103) or a ready cache entry (105). */
   hasLibraryFile: boolean;
+  /** Roadmap 105: the provider file's cache state (null: not requested). */
+  cache: { status: string; reason: string | null } | null;
 };
 
 type Row = AssetRow & {
@@ -44,6 +48,8 @@ type Row = AssetRow & {
   decision_note: string | null;
   decided_at: Date | null;
   has_library_file: boolean;
+  cache_status: string | null;
+  cache_reason: string | null;
 };
 
 async function projectStatus(
@@ -73,10 +79,12 @@ export async function listProjectMedia(
   const status = await projectStatus(conn.pool, projectId);
   const result = await conn.pool.query<Row>(
     `SELECT s.*, pm.decision, pm.note AS decision_note, pm.decided_at,
-       EXISTS (SELECT 1 FROM media_uploads u WHERE u.asset_id = s.id AND u.status = 'accepted')
-         AS has_library_file
+       (EXISTS (SELECT 1 FROM media_uploads u WHERE u.asset_id = s.id AND u.status = 'accepted')
+        OR mc.status = 'ready') AS has_library_file,
+       mc.status AS cache_status, mc.reason AS cache_reason
      FROM (${ASSET_SELECT}) s
      LEFT JOIN project_media pm ON pm.asset_id = s.id AND pm.project_id = $1::uuid
+     LEFT JOIN media_cache mc ON mc.asset_id = s.id
      WHERE ($2::text IS NULL OR s.title ILIKE $2 OR s.creator ILIKE $2
             OR s.provider_asset_id ILIKE $2)
        AND ($3::bda_media_kind IS NULL OR s.kind = $3::bda_media_kind)
@@ -100,6 +108,7 @@ export async function listProjectMedia(
       decisionNote: r.decision_note,
       decidedAt: r.decided_at ? new Date(r.decided_at).toISOString() : null,
       hasLibraryFile: r.has_library_file,
+      cache: r.cache_status ? { status: r.cache_status, reason: r.cache_reason } : null,
     }))
     .filter((a) => meetsResolution(a.width, a.height, query.resolution))
     .filter((a) => query.rights === 'any' || a.rights.film.status === query.rights)
@@ -193,23 +202,43 @@ export async function decideProjectMedia(
   } finally {
     client.release();
   }
+  // Roadmap 105: approved provider files are fetched into the local cache (own uploads are
+  // already local). Failed or expired entries are requested again.
+  if (input.decision === 'approved') await requestMediaCache(conn, input.assetIds);
   return { projectId, decision: input.decision, assetIds: input.assetIds, changed };
 }
 
-/** Roadmap 104: the library file of an accepted own upload (103), for the preview player. */
+/**
+ * Roadmap 104/105: the local file of an asset for the preview player: an accepted own upload
+ * (103) or a ready cache entry (105, marks it as used).
+ */
 export async function libraryFileForAsset({ pool }: ReturnTypeOfOpenDatabase, assetId: string) {
   const result = await pool.query<{
-    library_key: string;
+    storage_key: string;
     mime_type: string | null;
-    size_bytes: string | number | null;
+    cached: boolean;
+    format: UploadFormat | null;
   }>(
-    `SELECT u.library_key, a.mime_type, a.size_bytes FROM media_uploads u
+    `SELECT u.library_key AS storage_key, a.mime_type, false AS cached, u.format FROM media_uploads u
      JOIN media_assets a ON a.id = u.asset_id
      WHERE u.asset_id = $1::uuid AND u.status = 'accepted' AND u.library_key IS NOT NULL
-     ORDER BY u.processed_at ASC LIMIT 1`,
+     UNION ALL
+     SELECT c.cache_key, a.mime_type, true, c.format FROM media_cache c
+     JOIN media_assets a ON a.id = c.asset_id
+     WHERE c.asset_id = $1::uuid AND c.status = 'ready'
+     LIMIT 1`,
     [assetId],
   );
   const row = result.rows[0];
-  if (!row || !row.mime_type) return null;
-  return { storageKey: row.library_key, mimeType: row.mime_type };
+  if (!row) return null;
+  // The checked format decides the type (a provider's declared type can differ).
+  const mimeType = row.format ? UPLOAD_FORMATS[row.format].mimeType : row.mime_type;
+  if (!mimeType) return null;
+  if (row.cached) {
+    await pool.query(
+      `UPDATE media_cache SET last_used_at = now() WHERE asset_id = $1::uuid AND status = 'ready'`,
+      [assetId],
+    );
+  }
+  return { storageKey: row.storage_key, mimeType };
 }

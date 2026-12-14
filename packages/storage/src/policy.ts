@@ -39,7 +39,8 @@ const writableAreas: ReadonlySet<string> = new Set(['uploads', 'cache', 'temp', 
 const allowedExtensions: Readonly<Record<WritableArea, ReadonlySet<string>>> = {
   // Roadmap 103: own uploads also arrive as QuickTime and WebM (checked by the media worker).
   uploads: new Set(['bin', 'mp4', 'mov', 'webm', 'webp', 'jpg', 'png', 'wav', 'mp3', 'srt', 'vtt']),
-  cache: new Set(['bin', 'dat', 'json', 'mp4', 'webp', 'jpg', 'png', 'wav']),
+  // Roadmap 105: provider files in the media cache use the same safe formats as uploads.
+  cache: new Set(['bin', 'dat', 'json', 'mp4', 'mov', 'webm', 'webp', 'jpg', 'png', 'wav', 'mp3']),
   temp: new Set(['bin', 'dat', 'json', 'mp4', 'wav', 'png']),
   rendered: new Set(['mp4']),
 };
