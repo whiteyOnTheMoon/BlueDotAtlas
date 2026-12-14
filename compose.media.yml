@@ -1,0 +1,46 @@
+# Roadmap 103 (DEC-153): own media uploads. Opt-in overlay (add it to COMPOSE_FILE on the VPS
+# once the private folder exists):
+#   mkdir -m 700 .data/media-library   # owned by BDA_WEB_UID (default 1000)
+# web writes uploads ONLY into temp/quarantine of the private library; the media worker (ffmpeg,
+# no internet) checks each file and publishes accepted ones into uploads/library.
+services:
+  web:
+    environment:
+      BDA_MEDIA_LIBRARY: 'TRUE'
+    volumes:
+      - type: bind
+        source: ./.data/media-library
+        target: /bda-library
+  media:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: worker046
+    command: ["node", "apps/worker/dist/run-media-103.js"]
+    user: "${BDA_WEB_UID:-1000}:${BDA_WEB_GID:-1000}"
+    env_file:
+      - ${BDA_WEB_ENV_FILE:?Specify an externally stored private web env file}
+    environment:
+      BDA_MEDIA_LIBRARY: 'TRUE'
+      NODE_ENV: production
+    volumes:
+      - type: bind
+        source: ./.data/media-library
+        target: /bda-library
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+    cpus: 0.5
+    mem_limit: 512m
+    pids_limit: 100
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - private_db

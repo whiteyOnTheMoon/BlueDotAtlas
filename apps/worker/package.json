@@ -9,9 +9,11 @@
     "start:test": "node dist/run.js",
     "start:render-046": "node dist/run-046.js",
     "start:render-046-film": "node dist/run-046-film.js",
-    "start:ingest-083": "node dist/run-ingest-083.js"
+    "start:ingest-083": "node dist/run-ingest-083.js",
+    "start:media-103": "node dist/run-media-103.js"
   },
   "dependencies": {
+    "@bluedotatlas/core": "workspace:*",
     "@bluedotatlas/db": "workspace:*",
     "@bluedotatlas/providers": "workspace:*",
     "@bluedotatlas/storage": "workspace:*"

@@ -75,6 +75,47 @@ export function reviewCompose(config, mode = 'base') {
       fail('ingest must run only the 083 ingestion loop');
     }
   }
+  // DEC-153: optional own-upload library (103). Only the project-local private folder, and the
+  // media worker checks files without any internet access.
+  const libraryMount = (svc) => (svc.volumes || []).filter(v => v.target === '/bda-library');
+  for (const [name, svc] of [['web', web], ['media', services.media]]) {
+    if (!svc) continue;
+    const mounts = libraryMount(svc);
+    if (mounts.length > 1 || mounts.some(v => v.type !== 'bind' || !/\/\.data\/media-library$/.test(v.source || '')
+        || v.read_only === true && name === 'web')) {
+      fail(`${name} may mount only ./.data/media-library at /bda-library`);
+    }
+  }
+  const media = services.media;
+  if (media) {
+    if (libraryMount(media).length !== 1 || libraryMount(web).length !== 1) {
+      fail('media worker and web must share the media library mount');
+    }
+    if (media.environment?.BDA_MEDIA_LIBRARY !== 'TRUE' || web.environment?.BDA_MEDIA_LIBRARY !== 'TRUE') {
+      fail('the media library must be switched on explicitly for web and media');
+    }
+    if (media.ports?.length) fail('media must not publish host ports');
+    if (Object.hasOwn(media.networks || {}, 'edge') || !Object.hasOwn(media.networks || {}, 'private_db')) {
+      fail('media needs the database only, never the internet');
+    }
+    if (media.read_only !== true || !media.cap_drop?.includes('ALL')
+        || !media.security_opt?.includes('no-new-privileges:true')) {
+      fail('media must be read-only, without capabilities and new privileges');
+    }
+    if (!(Number(media.mem_limit) > 0) || Number(media.mem_limit) > 512 * 1024 * 1024
+        || !(Number(media.cpus) > 0) || Number(media.cpus) > 0.5) {
+      fail('media needs strict memory and CPU caps');
+    }
+    if (!/^[1-9][0-9]*:[1-9][0-9]*$/.test(String(media.user || ''))) {
+      fail('media must run as the numeric non-root owner of the library');
+    }
+    if (media.depends_on?.db?.condition !== 'service_healthy') fail('media must wait for DB health');
+    if (!media.command?.includes('apps/worker/dist/run-media-103.js')) {
+      fail('media must run only the 103 upload checker');
+    }
+  } else if (libraryMount(web).length) {
+    fail('web must not mount the media library without the media worker');
+  }
   if (!migrate.profiles?.includes('maintenance')) fail('migration must remain opt-in');
   if (web.read_only !== true || worker.read_only !== true) fail('app filesystem must be read-only');
   if (!web.cap_drop?.includes('ALL') || !worker.cap_drop?.includes('ALL')) fail('missing dropped capabilities');
@@ -87,7 +128,7 @@ export function reviewCompose(config, mode = 'base') {
       || dbVolumes[0]?.target !== '/var/lib/postgresql/data') {
     fail('DB must use one dedicated project-local ./.data/pgdata bind mount');
   }
-  for (const name of ['web', 'db', 'worker', 'migrate', 'cloudflared', 'ingest']) {
+  for (const name of ['web', 'db', 'worker', 'migrate', 'cloudflared', 'ingest', 'media']) {
     const s = services[name];
     if (!s) continue;
     if (s.privileged === true) fail(`${name} must never run privileged`);

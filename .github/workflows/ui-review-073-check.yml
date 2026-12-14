@@ -44,6 +44,10 @@ on:
       - 'docs/editorial/script.v1.example.json'
       - 'scripts/check-nasa-images-099.mjs'
       - 'scripts/check-commons-101.mjs'
+      - 'scripts/check-media-upload-103.mjs'
+      - 'apps/worker/src/media-103.ts'
+      - 'apps/worker/src/run-media-103.ts'
+      - 'packages/storage/**'
       - 'packages/providers/**'
       - 'docs/product/sources-076.md'
       - 'docs/quality/ui-review.md'
@@ -180,6 +184,15 @@ jobs:
         env:
           BDA_101_LIVE: '1'
         run: node scripts/check-commons-101.mjs
+      - name: ffmpeg for the 103 media worker
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            timeout 180 sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffprobe -version | head -1
+      - name: 103 own media upload (quarantine, media worker, damaged and manipulated files rejected)
+        run: node scripts/check-media-upload-103.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -233,6 +246,7 @@ jobs:
             .tmp-voice-approval-129-qa/
             .tmp-nasa-images-099-qa/
             .tmp-commons-101-qa/
+            .tmp-media-upload-103-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

@@ -63,6 +63,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@bluedotatlas/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@bluedotatlas/db':
         specifier: workspace:*
         version: link:../../packages/db

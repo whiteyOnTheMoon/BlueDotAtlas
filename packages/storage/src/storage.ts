@@ -190,6 +190,39 @@ export class LocalStorage {
   }
 
   /**
+   * Roadmap 103 (DEC-153): the private media library root, bind-mounted at /bda-library into
+   * `web` (uploads into temp/quarantine) and the `media` worker (checks, then publishes into
+   * uploads/library). Only with BDA_MEDIA_LIBRARY=TRUE in production; never in CI or tests.
+   */
+  static async openMediaLibraryRoot(path: string): Promise<LocalStorage> {
+    if (
+      process.env.BDA_MEDIA_LIBRARY !== 'TRUE' ||
+      process.env.CI === 'true' ||
+      process.env.NODE_ENV !== 'production' ||
+      process.env.BDA_STORAGE_TEST === '1' ||
+      process.platform !== 'linux' ||
+      path !== '/bda-library'
+    ) {
+      throw new StorageError('invalid_root');
+    }
+    const rootStat = await lstat(path);
+    assertPrivateDirectory(rootStat);
+    if ((await realpath(path)) !== path) throw new StorageError('invalid_root');
+    const storage = new LocalStorage(path, rootStat.dev, rootStat.ino, STORAGE_BUDGETS);
+    await storage.checkRoot();
+    for (const area of FOLDER_PLAN) {
+      const target = join(path, area);
+      try {
+        await mkdir(target, { mode: 0o700 });
+      } catch (error) {
+        if (!isNodeError(error, 'EEXIST')) throw error;
+      }
+      await storage.checkPrivateDirectory(target);
+    }
+    return storage;
+  }
+
+  /**
    * Read-only view of the same private 046 media root for the protected admin
    * video preview/download (Roadmap 047). Never creates folders or writes.
    */
@@ -263,6 +296,29 @@ export class LocalStorage {
         }
       },
     };
+  }
+
+  /**
+   * Roadmap 103: absolute path of an existing private file for a READ-ONLY external tool
+   * (ffprobe/ffmpeg in the media worker). Same key, private-file and no-symlink checks as
+   * read(); the caller re-hashes the bytes it publishes, so a swap after the check is caught.
+   */
+  async pathForReading(storageKey: string): Promise<{ path: string; size: number }> {
+    const { area, parts } = parseStorageKey(storageKey);
+    const folder = await this.parentFor(area, parts.slice(0, -1), false);
+    const filePath = join(folder, parts[parts.length - 1] ?? '');
+    const handle = await open(
+      filePath,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    );
+    try {
+      const stat = await handle.stat();
+      assertPrivateFile(stat);
+      if (stat.size > MAX_SINGLE_WRITE_BYTES) throw new StorageError('file_too_large');
+      return { path: filePath, size: stat.size };
+    } finally {
+      await handle.close();
+    }
   }
 
   private async checkRoot() {

@@ -183,3 +183,16 @@ export {
   voiceApprovalState,
 } from './voice-approval-service.js';
 export type { VoiceApprovalDto, VoiceApprovalState } from './voice-approval-service.js';
+export {
+  acceptMediaUpload,
+  assetWithSha,
+  claimQuarantinedUpload,
+  getMediaUpload,
+  listMediaUploads,
+  mediaUploadUsage,
+  quarantineKeyFor,
+  quarantineKeyInUse,
+  recordQuarantinedUpload,
+  rejectMediaUpload,
+} from './media-upload-service.js';
+export type { MediaUploadDto } from './media-upload-service.js';
