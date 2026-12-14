@@ -110,10 +110,20 @@ try {
     await page.screenshot({ path: resolve(out, 'commons-offline.png'), fullPage: true });
     checks.push('Commons unreachable here: the outage is shown as a provider status and the page keeps working (live run in CI)');
   } else {
-    const card = page.locator('[data-media-provider="wikimedia_commons"]').first();
+    // Pick, via the API, a Commons result that has a preview; log the first results for diagnosis.
+    const api = await call('GET', '/api/v1/media-search?q=' + encodeURIComponent('hurricane satellite') + '&providers=wikimedia_commons');
+    assert.equal(api.status, 200, api.text.slice(0, 300));
+    const sample = api.body.candidates.slice(0, 5).map((c) => ({ id: c.providerAssetId, kind: c.kind, preview: c.preview?.url ?? null }));
+    console.log('101 first Commons results:', JSON.stringify(sample));
+    const withPreview = api.body.candidates.find((c) => c.preview?.url);
+    assert.ok(withPreview, 'at least one Commons result has a preview');
+    assert.match(withPreview.preview.url, /^https:\/\/upload\.wikimedia\.org\//);
+    const card = page.locator(`[data-media-provider="wikimedia_commons"][data-media-card="${withPreview.providerAssetId}"]`);
     await card.waitFor();
+    await card.scrollIntoViewIfNeeded();
     const img = card.locator('img.media-thumb');
-    await img.waitFor();
+    await img.waitFor({ state: 'attached' });
+    console.log('101 card markup:', (await card.innerHTML()).slice(0, 600));
     await page.waitForFunction((el) => el.complete && el.naturalWidth > 0, await img.elementHandle(), { timeout: 30_000 });
     assert.equal(await img.getAttribute('referrerpolicy'), 'no-referrer');
     assert.match(await img.getAttribute('src'), /^https:\/\/upload\.wikimedia\.org\//);
