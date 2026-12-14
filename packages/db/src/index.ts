@@ -284,3 +284,10 @@ export {
   ProjectRightsNotApprovable,
 } from './project-rights-service.js';
 export type { ProjectRightsItemDto, ProjectRightsRecordDto } from './project-rights-service.js';
+export {
+  getMediaSearch,
+  initialSearchSource,
+  MediaSearchStale,
+  recordMediaSearchRun,
+} from './media-search-service.js';
+export type { SearchCandidate, SearchSuggestionInput } from './media-search-service.js';

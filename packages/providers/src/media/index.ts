@@ -6,3 +6,4 @@ export * from './registry.js';
 export * from './proposal.js';
 export * from './nasa-images.js';
 export * from './wikimedia-commons.js';
+export * from './initial-search.js';

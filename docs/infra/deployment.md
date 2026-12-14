@@ -260,7 +260,7 @@ Der Cache ergänzt dasselbe Overlay `compose.media.yml` um den Dienst `media-fet
 Einrichtung als eigener Betreiberschritt, wenn 103 schon läuft:
 
 1. Images bauen: `docker compose build web media media-fetch`.
-2. Die Migrationen `0027_project_media_104`, `0028_media_cache_105` und `0029_project_media_rights_106` (Rechte pro Projekt, DEC-156) einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
+2. Die Migrationen `0027_project_media_104`, `0028_media_cache_105`, `0029_project_media_rights_106` (Rechte pro Projekt, DEC-156) und `0030_media_search_107` (erste Mediensuche, DEC-157) einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
 3. Starten: `docker compose up -d --no-build --no-deps --wait web`, `docker compose up -d --no-build --no-deps media` und `docker compose up -d --no-build --no-deps media-fetch`.
 
 Im Log von `media-fetch` stehen nur Zeilen wie `105 fetch downloaded <asset-id>`, im Log von `media` `105 ready <asset-id>` oder `105 failed <asset-id> <grund>`.

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MediaSuggestions } from './media-suggestions';
 import { PROJECT_RIGHTS_LABELS, ProjectMediaRights } from './project-media-rights';
 
 /**
@@ -302,6 +303,11 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
         <Link href="/admin/media">Search providers</Link> ·{' '}
         <Link href="/admin/media/upload">Upload own media</Link>
       </p>
+      <MediaSuggestions
+        projectId={projectId}
+        readonly={readonly}
+        onAdded={() => void load(filters)}
+      />
       <form
         className="media-gallery-filters"
         role="search"
