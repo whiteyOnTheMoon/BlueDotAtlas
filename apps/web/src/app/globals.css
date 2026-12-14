@@ -2400,3 +2400,24 @@ a.wizard-step-button:focus-visible {
 .media-suggestion-grid {
   margin: 0;
 }
+/* Roadmap 108: media per scene. */
+.scene-media-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scene-media-list > li {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-control);
+}
+.scene-media-list h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.media-badge[data-coverage='gap'] {
+  border-left: 6px solid #e8a317;
+}

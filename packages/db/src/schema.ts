@@ -1561,3 +1561,59 @@ export const mediaSearchResults = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 108 (DEC-158): the scene-specific second media search (SceneMediaSearchJob). Each
+ * run is the next version per project, bound to the approved script version and its content
+ * hash; coverage per scene, provider outcomes and proposals stay unchanged (append-only).
+ */
+export const sceneMediaSearches = pgTable(
+  'scene_media_searches',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    scriptVersion: integer('script_version').notNull(),
+    scriptHash: text('script_hash').notNull(),
+    plan: jsonb('plan').$type<Record<string, unknown>>().notNull(),
+    outcomes: jsonb('outcomes').$type<unknown[]>().notNull(),
+    gapScenes: integer('gap_scenes').notNull(),
+    proposalCount: integer('proposal_count').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('scene_media_searches_version_unique').on(table.projectId, table.version),
+    check(
+      'scene_media_searches_bounded',
+      sql`${table.version} > 0 AND ${table.scriptVersion} > 0 AND ${table.scriptHash} ~ '^[0-9a-f]{64}$' AND jsonb_typeof(${table.plan}) = 'object' AND jsonb_typeof(${table.outcomes}) = 'array' AND ${table.gapScenes} >= 0 AND ${table.proposalCount} BETWEEN 0 AND 400`,
+    ),
+  ],
+);
+
+export const sceneMediaProposals = pgTable(
+  'scene_media_proposals',
+  {
+    searchId: uuid('search_id')
+      .notNull()
+      .references(() => sceneMediaSearches.id, { onDelete: 'restrict' }),
+    segmentId: text('segment_id').notNull(),
+    rank: integer('rank').notNull(),
+    provider: text('provider').notNull(),
+    providerAssetId: text('provider_asset_id').notNull(),
+    kind: mediaKindEnum('kind').notNull(),
+    title: text('title').notNull(),
+    score: integer('score').notNull(),
+    reasons: jsonb('reasons').$type<string[]>().notNull(),
+    queryIds: jsonb('query_ids').$type<string[]>().notNull(),
+    candidate: jsonb('candidate').$type<Record<string, unknown>>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.searchId, table.segmentId, table.rank] }),
+    check(
+      'scene_media_proposals_bounded',
+      sql`length(${table.segmentId}) BETWEEN 1 AND 80 AND ${table.rank} BETWEEN 1 AND 8 AND ${table.score} BETWEEN 0 AND 100 AND length(${table.provider}) BETWEEN 2 AND 40 AND length(${table.providerAssetId}) BETWEEN 1 AND 300 AND length(${table.title}) BETWEEN 1 AND 300 AND jsonb_typeof(${table.reasons}) = 'array' AND jsonb_typeof(${table.queryIds}) = 'array' AND jsonb_typeof(${table.candidate}) = 'object'`,
+    ),
+  ],
+);
