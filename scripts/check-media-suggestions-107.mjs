@@ -72,8 +72,14 @@ const key = (s) => createHash('sha256').update(s).digest('hex');
 const hoursAgo = (h) => new Date(Date.now() - h * 3_600_000).toISOString();
 const tag = Date.now().toString(36);
 
-/** Synthetic provider (injected fetch). */
-function syntheticRegistry() {
+/**
+ * Synthetic provider (injected fetch). Titles use the plan's own name, event and place: in a
+ * shared CI database the synthetic storm can join an older topic with another place.
+ */
+function syntheticRegistry(plan) {
+  const name = plan.keywords[0];
+  const place = plan.place;
+  const placeRe = new RegExp(place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const host = 'archive.qa-107.example';
   const item = (n, kind, w, h, title) => ({
     provider: 'qa_archive', providerAssetId: tag + '-' + n, kind, title, description: null,
@@ -82,8 +88,8 @@ function syntheticRegistry() {
     preview: { url: `https://${host}/thumb/${n}.jpg`, width: 320, height: 180 }, tags: [],
   });
   const all = {
-    loop: item('loop', 'video', 1920, 1080, `Cyclone Ysolde over Jamaica from orbit ${tag}`),
-    coast: item('coast', 'image', 1280, 720, `Jamaica coast before the storm ${tag}`),
+    loop: item('loop', 'video', 1920, 1080, `${name} ${plan.event} over ${place} from orbit ${tag}`),
+    coast: item('coast', 'image', 1280, 720, `${place} coast before the storm ${tag}`),
     old: item('old', 'image', 400, 600, `Old storm photo ${tag}`),
   };
   const adapter = {
@@ -97,7 +103,7 @@ function syntheticRegistry() {
   };
   const fetchImpl = async (u) => {
     const q = new URL(u).searchParams.get('q') ?? '';
-    const ids = /satellite|space/i.test(q) ? ['loop'] : /jamaica/i.test(q) ? ['loop', 'coast'] : ['loop', 'old'];
+    const ids = /satellite|space/i.test(q) ? ['loop'] : placeRe.test(q) ? ['loop', 'coast'] : ['loop', 'old'];
     return new Response(JSON.stringify({ ids }), { headers: { 'content-type': 'application/json' } });
   };
   return new MediaRegistry([adapter], { env: {}, fetchImpl });
@@ -139,15 +145,16 @@ try {
 
   // 2. Search version 1 against the synthetic provider; one result is already in the library.
   const plan = initialSearchPlan(await initialSearchSource(conn, project.id));
-  assert.equal(plan.place, 'Jamaica');
+  assert.ok(plan.place, 'the topic has a place');
   assert.equal(plan.event, 'hurricane');
-  await recordMediaSearchRun(conn, project.id, { plan, ...(await runInitialSearch(syntheticRegistry(), plan)) });
+  assert.ok(plan.keywords.length, 'the topic has keywords');
+  await recordMediaSearchRun(conn, project.id, { plan, ...(await runInitialSearch(syntheticRegistry(plan), plan)) });
   const coast = await createMediaAsset(conn, {
-    provider: 'qa_archive', providerAssetId: tag + '-coast', kind: 'image', title: `Jamaica coast ${tag}`,
+    provider: 'qa_archive', providerAssetId: tag + '-coast', kind: 'image', title: `${plan.place} coast ${tag}`,
     originUrl: 'https://archive.qa-107.example/item/coast', creator: 'Synthetic archive', mimeType: 'image/jpeg',
     fileSha256: null, sizeBytes: null, durationMs: null, width: 1280, height: 720,
   });
-  checks.push(`plan from snapshot v1: place Jamaica, event hurricane, ${plan.queries.length} queries (${plan.queries.map((q) => q.text).join(' | ')}); version 1 ranked against a synthetic provider`);
+  checks.push(`plan from snapshot v1: place ${plan.place}, event ${plan.event}, ${plan.queries.length} queries (${plan.queries.map((q) => q.text).join(' | ')}); version 1 ranked against a synthetic provider`);
 
   browser = await chromium.launch({ headless: true, ...(process.env.CI ? { channel: 'chrome' } : {}) });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -177,7 +184,7 @@ try {
   await page.locator('.media-suggestions[data-search-version="1"]').waitFor();
   const terms = await panel.getByRole('list', { name: 'Search terms' }).locator('li').allInnerTexts();
   assert.deepEqual(terms, plan.queries.map((q) => q.text));
-  assert.match(await panel.innerText(), /Search version 1 from topic snapshot v1 · place: Jamaica · event: hurricane · time: \d{4}/);
+  assert.match(await panel.innerText(), new RegExp(`Search version 1 from topic snapshot v1 · place: ${plan.place} · event: hurricane · time: \\d{4}`));
   const cards = panel.locator('[data-suggestion]');
   assert.equal(await cards.count(), 3);
   const first = cards.first();
