@@ -16,17 +16,18 @@ import {
   MediaProviderError,
   MediaRegistry,
   nasaImagesAdapter,
+  wikimediaCommonsAdapter,
 } from '@bluedotatlas/providers/media';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
 import { jsonBody } from './sources-api';
 
 /**
- * Roadmap 099: media search over the registered providers (098), item details and the import
+ * Roadmap 099/101: media search over the registered providers (098: NASA, Wikimedia Commons), item details and the import
  * of a provider item into the library (097). Imports are always `unreviewed`: blocked until the
  * rights review documents a clearance. Admin only.
  */
 export function mediaRegistry() {
-  return new MediaRegistry([nasaImagesAdapter], { env: process.env });
+  return new MediaRegistry([nasaImagesAdapter, wikimediaCommonsAdapter], { env: process.env });
 }
 
 const KINDS: readonly MediaKind[] = ['image', 'video', 'audio', 'graphic'];
