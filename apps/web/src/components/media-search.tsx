@@ -183,6 +183,7 @@ export function MediaSearch() {
           </div>
           <nav className="dashboard-nav" aria-label="Studio navigation">
             <Link href="/admin">Dashboard</Link>
+            <Link href="/admin/media/upload">Upload own media</Link>
           </nav>
         </div>
         <p className="muted">

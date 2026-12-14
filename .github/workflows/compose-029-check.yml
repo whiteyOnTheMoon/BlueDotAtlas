@@ -91,6 +91,11 @@ jobs:
           # Config validation only: never start tunnel or reach Cloudflare.
           docker compose --profile future-renderer --profile maintenance --profile ingest --profile future-tunnel -f compose.yml -f compose.cloudflare.yml config --format json > "$RUNNER_TEMP/compose-tunnel.json"
           node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-tunnel.json" tunnel
+          # DEC-153: the opt-in media overlay (103), alone and as on the VPS together with the tunnel.
+          docker compose --profile future-renderer --profile maintenance --profile ingest -f compose.yml -f compose.media.yml config --format json > "$RUNNER_TEMP/compose-media.json"
+          node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-media.json" base
+          docker compose --profile future-renderer --profile maintenance --profile ingest --profile future-tunnel -f compose.yml -f compose.cloudflare.yml -f compose.media.yml config --format json > "$RUNNER_TEMP/compose-media-tunnel.json"
+          node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-media-tunnel.json" tunnel
           docker compose -f compose.yml -f compose.loopback.yml build web
           docker compose -f compose.yml -f compose.loopback.yml up -d --wait --wait-timeout 120 db web
           docker compose -f compose.yml -f compose.loopback.yml ps

@@ -86,3 +86,36 @@ test('DB data must stay in the project-local ./.data/pgdata bind mount (DEC-077)
   x.services.db.volumes = [{ type: 'bind', source: '/srv/elsewhere', target: '/var/lib/postgresql/data' }];
   assert.ok(reviewCompose(x, 'base').some(error => error.includes('.data/pgdata')));
 });
+
+test('DEC-153 media overlay: shared private library, media worker without internet', () => {
+  const lib = { type: 'bind', source: '/home/ap/www/blueDotAtlas/.data/media-library', target: '/bda-library' };
+  const withMedia = () => {
+    const x = valid('tunnel');
+    x.services.web.volumes = [lib];
+    x.services.web.environment = { BDA_MEDIA_LIBRARY: 'TRUE' };
+    x.services.media = {
+      networks: { private_db: {} }, mem_limit: 512 * 1024 ** 2, cpus: 0.5, read_only: true,
+      cap_drop: ['ALL'], security_opt: ['no-new-privileges:true'], user: '1000:1000',
+      environment: { BDA_MEDIA_LIBRARY: 'TRUE', NODE_ENV: 'production' }, volumes: [lib],
+      depends_on: { db: { condition: 'service_healthy' } },
+      command: ['node', 'apps/worker/dist/run-media-103.js'],
+    };
+    return x;
+  };
+  assert.deepEqual(reviewCompose(withMedia(), 'tunnel'), []);
+  const internet = withMedia();
+  internet.services.media.networks.edge = {};
+  assert.match(reviewCompose(internet, 'tunnel').join(), /never the internet/);
+  const host = withMedia();
+  host.services.web.volumes = [{ ...lib, source: '/home/ap' }];
+  assert.match(reviewCompose(host, 'tunnel').join(), /only \.\/\.data\/media-library/);
+  const alone = valid('base');
+  alone.services.web.volumes = [lib];
+  assert.match(reviewCompose(alone, 'base').join(), /without the media worker/);
+  const root = withMedia();
+  delete root.services.media.user;
+  assert.match(reviewCompose(root, 'tunnel').join(), /numeric non-root/);
+  const other = withMedia();
+  other.services.media.command = ['node', 'apps/worker/dist/run-046.js'];
+  assert.match(reviewCompose(other, 'tunnel').join(), /only the 103 upload checker/);
+});

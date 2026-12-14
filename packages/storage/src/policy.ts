@@ -37,7 +37,8 @@ export class StorageError extends Error {
 const segmentPattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/;
 const writableAreas: ReadonlySet<string> = new Set(['uploads', 'cache', 'temp', 'rendered']);
 const allowedExtensions: Readonly<Record<WritableArea, ReadonlySet<string>>> = {
-  uploads: new Set(['bin', 'mp4', 'webp', 'jpg', 'png', 'wav', 'mp3', 'srt', 'vtt']),
+  // Roadmap 103: own uploads also arrive as QuickTime and WebM (checked by the media worker).
+  uploads: new Set(['bin', 'mp4', 'mov', 'webm', 'webp', 'jpg', 'png', 'wav', 'mp3', 'srt', 'vtt']),
   cache: new Set(['bin', 'dat', 'json', 'mp4', 'webp', 'jpg', 'png', 'wav']),
   temp: new Set(['bin', 'dat', 'json', 'mp4', 'wav', 'png']),
   rendered: new Set(['mp4']),

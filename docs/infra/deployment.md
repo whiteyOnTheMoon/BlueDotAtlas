@@ -225,3 +225,23 @@ Script Studio (113–118) und Voice Studio (122–129) rufen Gemini nur auf, wen
   | `BDA_LLM_MONTHLY_CAP_EUR=<höchstens 25>` | Monatslimit für LLM und TTS gemeinsam |
 - **Übernehmen:** Pull, Werte in `.env.bda.web` setzen, dann nur `web` neu erstellen (`docker compose up -d --no-deps web`). `db`, `cloudflared` und der Worker bleiben unberührt.
 - **Kontrolle:** Das Voice Studio zeigt den Provider als bereit, ohne dass etwas aufgerufen wird. Der erste bezahlte Aufruf ist eine Stimmprobe, die der Betreiber selbst auslöst.
+
+## Eigene Medien hochladen (103, DEC-153)
+
+Der Upload ist ein Opt-in-Overlay. Ohne ihn bleibt alles wie bisher, und die Upload-Seite meldet „Upload storage temporarily unavailable“.
+
+Einrichtung als eigener Betreiberschritt:
+
+1. Den privaten Ordner im Projektordner anlegen. Er muss dem Benutzer gehören, unter dem `web` läuft (Standard-UID 1000), und Modus 0700 haben: `mkdir -m 700 .data/media-library`.
+2. In `.env` das Overlay an `COMPOSE_FILE` anhängen: `COMPOSE_FILE=compose.yml:compose.cloudflare.yml:compose.media.yml`.
+3. Images bauen: `docker compose build web media`.
+4. Die Migration `0026_media_uploads_103` einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
+5. Starten: `docker compose up -d --no-build --no-deps --wait web` und `docker compose up -d --no-build --no-deps media`.
+
+Der Dienst `media` ist an diesen Regeln zu erkennen:
+- er hat keine Ports und kein Internet (nur `private_db`);
+- er ist read-only, ohne Capabilities und ohne `new-privileges`;
+- er ist auf 0,5 CPU und 512 MB begrenzt;
+- im Log stehen nur Zeilen wie `103 accepted <id>` oder `103 rejected <id> <gründe>`.
+
+Für einen einzelnen Kontrolldurchlauf: `docker compose run --rm --no-deps -e BDA_MEDIA_ONCE=1 media`.

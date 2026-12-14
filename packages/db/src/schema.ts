@@ -1339,3 +1339,44 @@ export const voiceApprovals = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 103 (DEC-153): own uploads. A row is written when the bytes are in quarantine
+ * (temp/quarantine/<id>.bin); the media worker moves it to `accepted` (file published into
+ * uploads/library and registered as media asset, rights unreviewed) or `rejected` (reasons).
+ * Only `quarantined` rows may change, and only to a final state (trigger).
+ */
+export const mediaUploads = pgTable(
+  'media_uploads',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    status: text('status').notNull().default('quarantined'),
+    displayName: text('display_name').notNull(),
+    declaredMime: text('declared_mime').notNull(),
+    format: text('format').notNull(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    sha256: text('sha256').notNull(),
+    quarantineKey: text('quarantine_key').notNull(),
+    libraryKey: text('library_key'),
+    assetId: uuid('asset_id').references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    problems: jsonb('problems').$type<string[]>().default([]).notNull(),
+    probe: jsonb('probe'),
+    attempts: integer('attempts').default(0).notNull(),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    lockedBy: text('locked_by'),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).defaultNow().notNull(),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('media_uploads_quarantine_key_idx').on(table.quarantineKey),
+    index('media_uploads_status_idx').on(table.status, table.uploadedAt),
+    check(
+      'media_uploads_bounded',
+      sql`${table.status} IN ('quarantined', 'accepted', 'rejected') AND ${table.format} IN ('jpeg', 'png', 'webp', 'mp4', 'mov', 'webm', 'wav', 'mp3') AND length(btrim(${table.displayName})) > 0 AND length(${table.displayName}) <= 120 AND length(${table.declaredMime}) <= 100 AND ${table.sizeBytes} > 0 AND ${table.sha256} ~ '^[0-9a-f]{64}$' AND ${table.quarantineKey} ~ '^temp/quarantine/[0-9a-f-]{36}[.]bin$' AND jsonb_typeof(${table.problems}) = 'array' AND ${table.attempts} >= 0`,
+    ),
+    check(
+      'media_uploads_outcome',
+      sql`(${table.status} = 'quarantined' AND ${table.processedAt} IS NULL AND ${table.assetId} IS NULL AND ${table.libraryKey} IS NULL) OR (${table.status} = 'accepted' AND ${table.processedAt} IS NOT NULL AND ${table.assetId} IS NOT NULL AND ${table.libraryKey} ~ '^uploads/library/[0-9a-f]{64}[.][a-z0-9]{3,4}$' AND jsonb_array_length(${table.problems}) = 0) OR (${table.status} = 'rejected' AND ${table.processedAt} IS NOT NULL AND ${table.assetId} IS NULL AND jsonb_array_length(${table.problems}) > 0)`,
+    ),
+  ],
+);
