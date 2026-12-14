@@ -156,7 +156,7 @@ export function SceneMediaSuggestions({
 
   return (
     <section
-      className="panel-card media-suggestions scene-media"
+      className="panel-card scene-media"
       aria-labelledby="scene-media-heading"
       data-scene-search-version={r?.version ?? 0}
     >
