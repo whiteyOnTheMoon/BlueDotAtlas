@@ -196,3 +196,10 @@ export {
   rejectMediaUpload,
 } from './media-upload-service.js';
 export type { MediaUploadDto } from './media-upload-service.js';
+export {
+  decideProjectMedia,
+  libraryFileForAsset,
+  listProjectMedia,
+  ProjectMediaLocked,
+} from './project-media-service.js';
+export type { ProjectMediaItemDto } from './project-media-service.js';

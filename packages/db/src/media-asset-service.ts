@@ -83,6 +83,8 @@ export type MediaAssetDto = {
   durationMs: number | null;
   width: number | null;
   height: number | null;
+  /** Roadmap 104: provider preview (https, host checked by the adapter at import). */
+  previewUrl: string | null;
   createdAt: string;
   updatedAt: string;
   /** Newest license revision (null: no documented rights status → blocked everywhere). */
@@ -92,7 +94,7 @@ export type MediaAssetDto = {
   rights: Record<UsageContext, RightsGate>;
 };
 
-type AssetRow = {
+export type AssetRow = {
   id: string;
   provider: string;
   provider_asset_id: string;
@@ -106,6 +108,7 @@ type AssetRow = {
   duration_ms: number | null;
   width: number | null;
   height: number | null;
+  preview_url?: string | null;
   created_at: Date;
   updated_at: Date;
   license: AssetLicenseDto | null;
@@ -123,7 +126,7 @@ const LICENSE_JSON = (x: string) => `jsonb_build_object(
   'checkedAt', ${TS(`${x}.checked_at`)}, 'expiresAt', ${TS(`${x}.expires_at`)},
   'reviewer', ${x}.reviewer, 'reason', ${x}.reason, 'createdAt', ${TS(`${x}.created_at`)})`;
 
-const SELECT = `
+export const ASSET_SELECT = `
   SELECT a.*, l.license, COALESCE(n.revisions, 0)::integer AS license_revisions
   FROM media_assets a
   LEFT JOIN LATERAL (
@@ -136,7 +139,7 @@ const SELECT = `
 
 const gateLicense = (l: AssetLicenseDto | null): GateLicense | null => l;
 
-function dto(r: AssetRow, now: Date): MediaAssetDto {
+export function toMediaAssetDto(r: AssetRow, now: Date): MediaAssetDto {
   return {
     id: r.id,
     provider: r.provider,
@@ -151,6 +154,7 @@ function dto(r: AssetRow, now: Date): MediaAssetDto {
     durationMs: r.duration_ms,
     width: r.width,
     height: r.height,
+    previewUrl: r.preview_url ?? null,
     createdAt: r.created_at.toISOString(),
     updatedAt: r.updated_at.toISOString(),
     license: r.license,
@@ -162,8 +166,8 @@ function dto(r: AssetRow, now: Date): MediaAssetDto {
 type Queryable = { query: ReturnTypeOfOpenDatabase['pool']['query'] };
 
 async function load(db: Queryable, id: string, now = new Date()) {
-  const result = await db.query<AssetRow>(`${SELECT} WHERE a.id = $1::uuid`, [id]);
-  return result.rows[0] ? dto(result.rows[0], now) : null;
+  const result = await db.query<AssetRow>(`${ASSET_SELECT} WHERE a.id = $1::uuid`, [id]);
+  return result.rows[0] ? toMediaAssetDto(result.rows[0], now) : null;
 }
 
 export async function getMediaAsset({ pool }: ReturnTypeOfOpenDatabase, id: string) {
@@ -194,7 +198,7 @@ export async function listMediaAssets(
   query: MediaAssetQuery = {},
 ) {
   const result = await pool.query<AssetRow>(
-    `${SELECT}
+    `${ASSET_SELECT}
      WHERE ($1::bda_media_kind IS NULL OR a.kind = $1::bda_media_kind)
        AND ($2::text IS NULL OR a.provider = $2::text)
      ORDER BY a.created_at DESC, a.id
@@ -202,7 +206,7 @@ export async function listMediaAssets(
     [query.kind ?? null, query.provider ?? null],
   );
   const now = new Date();
-  const assets = result.rows.map((r) => dto(r, now));
+  const assets = result.rows.map((r) => toMediaAssetDto(r, now));
   const filtered = query.usableFor
     ? assets.filter((a) => a.rights[query.usableFor!].usable)
     : assets;
@@ -227,13 +231,22 @@ function isUnique(error: unknown, constraint: string) {
   );
 }
 
-/** Registers an asset. It has no license yet, so it is blocked in every context. */
-export async function createMediaAsset(conn: ReturnTypeOfOpenDatabase, input: MediaAssetInput) {
+/**
+ * Registers an asset. It has no license yet, so it is blocked in every context. `previewUrl`
+ * (104) is the provider's preview rendition, already host-checked by the adapter.
+ */
+export async function createMediaAsset(
+  conn: ReturnTypeOfOpenDatabase,
+  input: MediaAssetInput,
+  previewUrl: string | null = null,
+) {
+  if (previewUrl !== null && (!/^https:\/\//.test(previewUrl) || previewUrl.length > 2048))
+    throw new MediaValidationError(['previewUrl']);
   try {
     const inserted = await conn.pool.query<{ id: string }>(
       `INSERT INTO media_assets (provider, provider_asset_id, kind, title, origin_url, creator,
-         mime_type, file_sha256, size_bytes, duration_ms, width, height)
-       VALUES ($1, $2, $3::bda_media_kind, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         mime_type, file_sha256, size_bytes, duration_ms, width, height, preview_url)
+       VALUES ($1, $2, $3::bda_media_kind, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING id`,
       [
         input.provider,
@@ -248,6 +261,7 @@ export async function createMediaAsset(conn: ReturnTypeOfOpenDatabase, input: Me
         input.durationMs,
         input.width,
         input.height,
+        previewUrl,
       ],
     );
     return (await load(conn.pool, inserted.rows[0]!.id))!;
@@ -392,14 +406,14 @@ export async function findLibraryAssets(
 ) {
   if (!items.length) return new Map<string, { id: string; rightsStatus: RightsStatus }>();
   const result = await pool.query<AssetRow>(
-    `${SELECT} WHERE (a.provider, a.provider_asset_id) IN (
+    `${ASSET_SELECT} WHERE (a.provider, a.provider_asset_id) IN (
        SELECT * FROM unnest($1::text[], $2::text[]))`,
     [items.map((i) => i.provider), items.map((i) => i.providerAssetId)],
   );
   const now = new Date();
   return new Map(
     result.rows.map((r) => {
-      const a = dto(r, now);
+      const a = toMediaAssetDto(r, now);
       return [
         a.provider + '\u0000' + a.providerAssetId,
         { id: a.id, rightsStatus: a.rights.film.status },
