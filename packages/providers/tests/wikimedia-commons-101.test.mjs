@@ -68,7 +68,7 @@ test('101 search: official API parameters, ranked and filtered candidates', asyn
   assert.equal(p.gsroffset, '24');
   assert.equal(p.prop, 'imageinfo');
   assert.equal(p.iiprop, 'url|size|mime|mediatype|extmetadata');
-  assert.equal(p.iiurlwidth, '640');
+  assert.equal(p.iiurlwidth, '500');
   assert.match(p.iiextmetadatafilter, /LicenseShortName/);
   assert.equal(page.hasMore, true);
   assert.equal(page.total, null);

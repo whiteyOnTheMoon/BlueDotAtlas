@@ -7,7 +7,7 @@ Abnahme laut Roadmap: CC-BY-Assets erzeugen korrekte Credit-Angaben; unklare Liz
 ## Schnittstelle (Adapter `wikimedia_commons`, `@bluedotatlas/providers/media`)
 
 - **Offizielle MediaWiki Action API, ohne Schlüssel:** `https://commons.wikimedia.org/w/api.php`.
-  - Suche: `generator=search` im Datei-Namensraum (`gsrnamespace=6`) mit `prop=imageinfo` (`url|size|mime|mediatype|extmetadata`, Vorschau 640 px). Seitenweise über `gsroffset`; „weitere Treffer“ kommt aus `continue`.
+  - Suche: `generator=search` im Datei-Namensraum (`gsrnamespace=6`) mit `prop=imageinfo` (`url|size|mime|mediatype|extmetadata`, Vorschau 500 px, eine Standard-Thumbnailgröße von Wikimedia). Seitenweise über `gsroffset`; „weitere Treffer“ kommt aus `continue`.
   - Details: dieselbe Abfrage mit `pageids`.
   - `formatversion=2` und `maxlag=5`: Bei Datenbankverzug von Commons antwortet der Adapter mit `rate_limited` und belastet Commons nicht weiter.
 - **Nur zwei Hosts:**
@@ -34,7 +34,7 @@ Abnahme laut Roadmap: CC-BY-Assets erzeugen korrekte Credit-Angaben; unklare Liz
   - Breite, Höhe, Größe und Dauer.
 - **Dateien:**
   - `original` (Originaldatei mit Typ, Maßen, Größe, Dauer);
-  - `preview` (640-px-Vorschau).
+  - `preview` (500-px-Vorschau).
 
 ## Nutzungsbedingungen
 

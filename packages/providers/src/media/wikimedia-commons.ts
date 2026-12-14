@@ -35,7 +35,8 @@ export const COMMONS_TERMS_URL =
 const HOSTS = ['commons.wikimedia.org', 'upload.wikimedia.org'] as const;
 /** The page id is the provider asset id: digits only, stable across renames. */
 const PAGE_ID = /^[1-9][0-9]{0,11}$/;
-const PREVIEW_WIDTH = 640;
+/** A standard Wikimedia thumbnail step (non-standard widths are not always rendered). */
+const PREVIEW_WIDTH = 500;
 const COMMONS_KINDS: readonly MediaKind[] = ['image', 'graphic', 'video', 'audio'];
 
 type Meta = Record<string, { value?: unknown } | undefined>;

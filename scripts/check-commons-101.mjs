@@ -115,6 +115,13 @@ try {
     assert.equal(api.status, 200, api.text.slice(0, 300));
     const sample = api.body.candidates.slice(0, 5).map((c) => ({ id: c.providerAssetId, kind: c.kind, preview: c.preview?.url ?? null }));
     console.log('101 first Commons results:', JSON.stringify(sample));
+    // Raw API answer for diagnosis (no keys involved; public data).
+    const rawUrl = new URL('https://commons.wikimedia.org/w/api.php');
+    for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrsearch: 'hurricane satellite', gsrnamespace: '6', gsrlimit: '3', prop: 'imageinfo', iiprop: 'url|size|mime|mediatype', iiurlwidth: '500' })) rawUrl.searchParams.set(k, v);
+    const raw = await (await fetch(rawUrl, { headers: { 'user-agent': UA } })).json();
+    console.log('101 raw imageinfo:', JSON.stringify((raw.query?.pages ?? []).map((p) => p.imageinfo?.[0] ?? null)).slice(0, 1500));
+    const previews = api.body.candidates.filter((c) => c.preview?.url).length;
+    assert.ok(previews * 2 >= api.body.candidates.length, `previews for ${previews} of ${api.body.candidates.length} results`);
     const withPreview = api.body.candidates.find((c) => c.preview?.url);
     assert.ok(withPreview, 'at least one Commons result has a preview');
     assert.match(withPreview.preview.url, /^https:\/\/upload\.wikimedia\.org\//);
@@ -131,11 +138,17 @@ try {
     checks.push('live Commons search shows results with a loaded preview (upload.wikimedia.org, no referrer) and the origin link to the file page');
 
     // 3. A CC BY (or CC BY-SA) file: credit line in the details, import as unreviewed.
-    const found = await call('GET', '/api/v1/media-search?q=' + encodeURIComponent('hurricane satellite') + '&providers=wikimedia_commons&kinds=image');
-    assert.equal(found.status, 200);
+    // Several queries: satellite imagery is mostly public domain, photos are often CC BY(-SA).
     let cc = null;
     const kinds = {};
-    for (const c of found.body.candidates.slice(0, 12)) {
+    const candidates = [];
+    for (const q of ['hurricane satellite', 'hurricane damage photo', 'storm surge flooding photo']) {
+      const found = await call('GET', '/api/v1/media-search?q=' + encodeURIComponent(q) + '&providers=wikimedia_commons&kinds=image');
+      assert.equal(found.status, 200);
+      candidates.push(...found.body.candidates.slice(0, 10));
+    }
+    for (const c of candidates) {
+      if (cc && Object.values(kinds).reduce((a, b) => a + b, 0) >= 12) break;
       const d = await call('GET', `/api/v1/media-search/wikimedia_commons/${c.providerAssetId}`);
       assert.equal(d.status, 200, 'details ' + c.providerAssetId);
       const l = d.body.details?.license ?? d.body.license;
@@ -177,8 +190,7 @@ try {
       assert.equal(again.status, 409);
       checks.push(`CC file ${cc.id}: credit “${license.attribution.slice(0, 120)}…”; imported unreviewed with that credit, blocked in all 6 contexts; second import 409`);
     } else {
-      assert.ok(!live || Object.keys(kinds).length > 0, 'no details read');
-      checks.push('no CC BY/BY-SA file among the first live results; credit format covered by the unit tests');
+      assert.ok(!live, 'live run must find a CC BY or CC BY-SA file to check the credit line: ' + JSON.stringify(kinds));
     }
     await page.screenshot({ path: resolve(out, 'commons-live.png'), fullPage: true });
   }
