@@ -696,10 +696,16 @@ export const mediaAssets = pgTable(
     durationMs: integer('duration_ms'),
     width: integer('width'),
     height: integer('height'),
+    /** Roadmap 104: the provider's preview rendition (https, host checked at import). */
+    previewUrl: text('preview_url'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    check(
+      'media_assets_preview',
+      sql`${table.previewUrl} IS NULL OR (length(${table.previewUrl}) <= 2048 AND ${table.previewUrl} ~ '^https://')`,
+    ),
     uniqueIndex('media_assets_provider_unique').on(table.provider, table.providerAssetId),
     index('media_assets_kind_idx').on(table.kind),
     check(
@@ -1377,6 +1383,33 @@ export const mediaUploads = pgTable(
     check(
       'media_uploads_outcome',
       sql`(${table.status} = 'quarantined' AND ${table.processedAt} IS NULL AND ${table.assetId} IS NULL AND ${table.libraryKey} IS NULL) OR (${table.status} = 'accepted' AND ${table.processedAt} IS NOT NULL AND ${table.assetId} IS NOT NULL AND ${table.libraryKey} ~ '^uploads/library/[0-9a-f]{64}[.][a-z0-9]{3,4}$' AND jsonb_array_length(${table.problems}) = 0) OR (${table.status} = 'rejected' AND ${table.processedAt} IS NOT NULL AND ${table.assetId} IS NULL AND jsonb_array_length(${table.problems}) > 0)`,
+    ),
+  ],
+);
+
+/**
+ * Roadmap 104: a project's decision on a library asset (studio step 4). Editorial only: the
+ * rights gate (097) is not touched. Removing deletes the row; every change is audited.
+ */
+export const projectMedia = pgTable(
+  'project_media',
+  {
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    decision: text('decision').notNull(),
+    note: text('note'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.assetId] }),
+    index('project_media_asset_idx').on(table.assetId),
+    check(
+      'project_media_bounded',
+      sql`${table.decision} IN ('approved', 'rejected') AND (${table.note} IS NULL OR (length(btrim(${table.note})) > 0 AND length(${table.note}) <= 500))`,
     ),
   ],
 );

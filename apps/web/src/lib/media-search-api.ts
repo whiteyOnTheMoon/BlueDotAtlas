@@ -181,7 +181,7 @@ export async function importMediaRoute(request: NextRequest) {
   }
   return databaseAction(async (connection) => {
     try {
-      const created = await createMediaAsset(connection, asset);
+      const created = await createMediaAsset(connection, asset, details.preview?.url ?? null);
       return result(await recordAssetLicense(connection, created.id, proposal), 201);
     } catch (error) {
       if (error instanceof MediaAssetDuplicate) {

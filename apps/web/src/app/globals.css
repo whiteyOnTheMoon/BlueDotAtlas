@@ -2260,3 +2260,62 @@ a.wizard-step-button:focus-visible {
   border-bottom: 1px solid var(--border-control);
   padding-bottom: 0.6rem;
 }
+/* Roadmap 104: media gallery in studio step 4. */
+.media-gallery {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.media-gallery h3 {
+  margin: 0;
+}
+.media-gallery-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px 14px;
+}
+.media-gallery-filters label,
+.media-gallery-actions label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.media-gallery-filters input,
+.media-gallery-filters select,
+.media-gallery-actions input {
+  min-height: 40px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+.media-gallery-actions,
+.media-gallery-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.media-gallery .media-grid {
+  margin-top: 0;
+}
+.media-gallery .media-card[data-selected='true'] {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.media-select {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.media-select input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 2px;
+}

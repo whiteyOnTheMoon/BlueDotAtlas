@@ -21,6 +21,7 @@ import {
 } from '@bluedotatlas/core/autosave';
 import { BrandMark } from './brand-mark';
 import { DiscoverTopics } from './discover-topics';
+import { MediaGallery } from './media-gallery';
 import { ScriptStudio } from './script-studio';
 import { VoiceStudio } from './voice-studio';
 import { RenderNarration } from './voice-approval';
@@ -781,6 +782,9 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                   {current === 2 ? <SourceRegister /> : null}
                   {current === 3 ? (
                     <DiscoverTopics projectId={projectId} readonly={!!readonly} />
+                  ) : null}
+                  {current === 4 ? (
+                    <MediaGallery projectId={projectId} readonly={!!readonly} />
                   ) : null}
                   {current === 5 ? (
                     <ScriptStudio projectId={projectId} readonly={!!readonly} />

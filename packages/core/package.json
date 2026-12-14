@@ -28,6 +28,7 @@
     "./topic-snapshot": "./dist/topic-snapshot.js",
     "./media-assets": "./dist/media-assets.js",
     "./media-upload": "./dist/media-upload.js",
+    "./media-gallery": "./dist/media-gallery.js",
     "./script-template": "./dist/script-template.js",
     "./script-model": "./dist/script-model.js",
     "./outline": "./dist/outline.js",
