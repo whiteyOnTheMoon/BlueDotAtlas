@@ -2370,3 +2370,33 @@ a.wizard-step-button:focus-visible {
 .media-badge[data-project-rights='pending'] {
   border-left: 6px solid #e8a317;
 }
+/* Roadmap 107: suggestions from the topic (studio step 4). */
+.media-suggestions {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.media-suggestions h3,
+.media-suggestions p {
+  margin: 0;
+}
+.media-suggestions > .button {
+  justify-self: start;
+}
+.media-suggestion-queries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.media-suggestion-queries li {
+  padding: 2px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+.media-suggestion-grid {
+  margin: 0;
+}

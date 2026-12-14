@@ -1501,3 +1501,63 @@ export const projectMediaRights = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 107 (DEC-157): the first media search of a project (InitialSearchJob). Each run is
+ * the next version per project, bound to the topic snapshot version it was planned from;
+ * plan, provider outcomes and ranked results are kept unchanged (append-only triggers).
+ */
+export const mediaSearchRuns = pgTable(
+  'media_search_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    topicKey: text('topic_key').notNull(),
+    snapshotVersion: integer('snapshot_version').notNull(),
+    plan: jsonb('plan').$type<Record<string, unknown>>().notNull(),
+    planHash: text('plan_hash').notNull(),
+    outcomes: jsonb('outcomes').$type<unknown[]>().notNull(),
+    resultCount: integer('result_count').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('media_search_runs_version_unique').on(table.projectId, table.version),
+    check(
+      'media_search_runs_bounded',
+      sql`${table.version} > 0 AND ${table.snapshotVersion} > 0 AND length(${table.topicKey}) BETWEEN 1 AND 200 AND ${table.planHash} ~ '^[0-9a-f]{64}$' AND jsonb_typeof(${table.plan}) = 'object' AND jsonb_typeof(${table.outcomes}) = 'array' AND ${table.resultCount} BETWEEN 0 AND 40`,
+    ),
+  ],
+);
+
+export const mediaSearchResults = pgTable(
+  'media_search_results',
+  {
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => mediaSearchRuns.id, { onDelete: 'restrict' }),
+    rank: integer('rank').notNull(),
+    provider: text('provider').notNull(),
+    providerAssetId: text('provider_asset_id').notNull(),
+    kind: mediaKindEnum('kind').notNull(),
+    title: text('title').notNull(),
+    score: integer('score').notNull(),
+    reasons: jsonb('reasons').$type<string[]>().notNull(),
+    queryIds: jsonb('query_ids').$type<string[]>().notNull(),
+    candidate: jsonb('candidate').$type<Record<string, unknown>>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.runId, table.rank] }),
+    uniqueIndex('media_search_results_item_unique').on(
+      table.runId,
+      table.provider,
+      table.providerAssetId,
+    ),
+    check(
+      'media_search_results_bounded',
+      sql`${table.rank} BETWEEN 1 AND 40 AND ${table.score} BETWEEN 0 AND 100 AND length(${table.provider}) BETWEEN 2 AND 40 AND length(${table.providerAssetId}) BETWEEN 1 AND 300 AND length(${table.title}) BETWEEN 1 AND 300 AND jsonb_typeof(${table.reasons}) = 'array' AND jsonb_typeof(${table.queryIds}) = 'array' AND jsonb_typeof(${table.candidate}) = 'object'`,
+    ),
+  ],
+);
