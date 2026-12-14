@@ -1,7 +1,7 @@
 // Roadmap 101: Wikimedia Commons in the media search, end to end in real Chrome.
 // Live (CI, BDA_101_LIVE=1): the reuse terms page is reachable and still names per-file
 // licenses and attribution; a search shows Commons results with a loaded preview from
-// upload.wikimedia.org and the origin link to the file page; a CC BY file's details show the
+// thumb.wikimedia.org and the origin link to the file page; a CC BY file's details show the
 // credit line (title, author, source, license with link); a file with an unclear or NC/ND
 // license is proposed as `unknown`; "Add to library" stores the item UNREVIEWED with the
 // credit, blocked in every context. Without BDA_101_LIVE (sandbox without Commons access) an
@@ -115,16 +115,11 @@ try {
     assert.equal(api.status, 200, api.text.slice(0, 300));
     const sample = api.body.candidates.slice(0, 5).map((c) => ({ id: c.providerAssetId, kind: c.kind, preview: c.preview?.url ?? null }));
     console.log('101 first Commons results:', JSON.stringify(sample));
-    // Raw API answer for diagnosis (no keys involved; public data).
-    const rawUrl = new URL('https://commons.wikimedia.org/w/api.php');
-    for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrsearch: 'hurricane satellite', gsrnamespace: '6', gsrlimit: '3', prop: 'imageinfo', iiprop: 'url|size|mime|mediatype', iiurlwidth: '500' })) rawUrl.searchParams.set(k, v);
-    const raw = await (await fetch(rawUrl, { headers: { 'user-agent': UA } })).json();
-    console.log('101 raw imageinfo:', JSON.stringify((raw.query?.pages ?? []).map((p) => p.imageinfo?.[0] ?? null)).slice(0, 1500));
     const previews = api.body.candidates.filter((c) => c.preview?.url).length;
     assert.ok(previews * 2 >= api.body.candidates.length, `previews for ${previews} of ${api.body.candidates.length} results`);
     const withPreview = api.body.candidates.find((c) => c.preview?.url);
     assert.ok(withPreview, 'at least one Commons result has a preview');
-    assert.match(withPreview.preview.url, /^https:\/\/upload\.wikimedia\.org\//);
+    assert.match(withPreview.preview.url, /^https:\/\/(thumb|upload)\.wikimedia\.org\/[^?]*$/);
     const card = page.locator(`[data-media-provider="wikimedia_commons"][data-media-card="${withPreview.providerAssetId}"]`);
     await card.waitFor();
     await card.scrollIntoViewIfNeeded();
@@ -133,9 +128,9 @@ try {
     console.log('101 card markup:', (await card.innerHTML()).slice(0, 600));
     await page.waitForFunction((el) => el.complete && el.naturalWidth > 0, await img.elementHandle(), { timeout: 30_000 });
     assert.equal(await img.getAttribute('referrerpolicy'), 'no-referrer');
-    assert.match(await img.getAttribute('src'), /^https:\/\/upload\.wikimedia\.org\//);
+    assert.match(await img.getAttribute('src'), /^https:\/\/(thumb|upload)\.wikimedia\.org\//);
     assert.match(await card.getByRole('link', { name: 'commons.wikimedia.org' }).getAttribute('href'), /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
-    checks.push('live Commons search shows results with a loaded preview (upload.wikimedia.org, no referrer) and the origin link to the file page');
+    checks.push('live Commons search shows results with a loaded preview (thumb/upload.wikimedia.org, no referrer, no tracking parameters) and the origin link to the file page');
 
     // 3. A CC BY (or CC BY-SA) file: credit line in the details, import as unreviewed.
     // Several queries: satellite imagery is mostly public domain, photos are often CC BY(-SA).

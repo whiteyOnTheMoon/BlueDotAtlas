@@ -10,11 +10,12 @@ Abnahme laut Roadmap: CC-BY-Assets erzeugen korrekte Credit-Angaben; unklare Liz
   - Suche: `generator=search` im Datei-Namensraum (`gsrnamespace=6`) mit `prop=imageinfo` (`url|size|mime|mediatype|extmetadata`, Vorschau 500 px, eine Standard-Thumbnailgröße von Wikimedia). Seitenweise über `gsroffset`; „weitere Treffer“ kommt aus `continue`.
   - Details: dieselbe Abfrage mit `pageids`.
   - `formatversion=2` und `maxlag=5`: Bei Datenbankverzug von Commons antwortet der Adapter mit `rate_limited` und belastet Commons nicht weiter.
-- **Nur zwei Hosts:**
+- **Nur drei Hosts:**
   - `commons.wikimedia.org` für API und Dateiseiten;
-  - `upload.wikimedia.org` für Dateien und Vorschauen.
+  - `upload.wikimedia.org` für Dateien;
+  - `thumb.wikimedia.org` für Vorschauen (so liefert Commons sie seit dem Live-Check vom 14.12.2026).
 
-  Links auf andere Hosts, etwa eine fremde Vorschau-URL, werden verworfen.
+  Links auf andere Hosts, etwa eine fremde Vorschau-URL, werden verworfen. Die Tracking-Parameter `utm_*`, die Commons an die Links hängt, werden entfernt.
 - **ID ist die Seiten-ID:** Sie besteht nur aus Ziffern und bleibt bei Umbenennungen der Datei gleich. Dateititel wie `File:…` werden als ID abgewiesen.
 - **Medienarten:**
 
@@ -96,9 +97,9 @@ Die Details zeigen:
   - den Weg bis zum gesperrten 097-Datensatz.
 - `scripts/check-commons-101.mjs` läuft in CI mit `BDA_101_LIVE=1` gegen das echte Commons:
   1. Bedingungsseite abrufen;
-  2. suchen, mit geladener Vorschau von `upload.wikimedia.org` und Link zur Dateiseite;
+  2. suchen, wobei mindestens die Hälfte der Treffer eine geladene Vorschau von `thumb.wikimedia.org` haben muss, mit Link zur Dateiseite;
   3. Lizenzvorschläge der ersten Treffer prüfen, wobei NC/ND immer `unknown` ist;
-  4. eine CC-BY- oder CC-BY-SA-Datei mit Credit-Zeile als `unreviewed` importieren, mit Credit in allen sechs Kontexten.
+  4. eine CC-BY- oder CC-BY-SA-Datei aus mehreren Suchen (Satellitenbilder sind meist gemeinfrei, Fotos oft CC) mit Credit-Zeile als `unreviewed` importieren, mit Credit in allen sechs Kontexten.
 
   Ohne Netz (Sandbox) muss der Ausfall als Anbieter-Status erscheinen.
 

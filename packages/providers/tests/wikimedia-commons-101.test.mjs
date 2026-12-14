@@ -42,7 +42,7 @@ const registry = (impl) => new MediaRegistry([wikimediaCommonsAdapter], { env: {
 
 test('101 adapter metadata: official hosts, no key, reuse terms with check date', () => {
   assert.equal(wikimediaCommonsAdapter.id, 'wikimedia_commons');
-  assert.deepEqual(wikimediaCommonsAdapter.hosts, ['commons.wikimedia.org', 'upload.wikimedia.org']);
+  assert.deepEqual(wikimediaCommonsAdapter.hosts, ['commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org']);
   assert.equal(wikimediaCommonsAdapter.keyVariable, null);
   assert.equal(wikimediaCommonsAdapter.optional, false);
   assert.equal(wikimediaCommonsAdapter.termsUrl, 'https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/en');
@@ -81,7 +81,7 @@ test('101 search: official API parameters, ranked and filtered candidates', asyn
   assert.equal(img.title, 'SYN101 hurricane eye from orbit', 'file title without namespace and extension');
   assert.equal(img.creator, 'Synthetic Photographer', 'HTML removed');
   assert.equal(img.originUrl, 'https://commons.wikimedia.org/wiki/File:SYN101_hurricane_eye_from_orbit.jpg');
-  assert.match(img.preview.url, /^https:\/\/upload\.wikimedia\.org\/.*640px-/);
+  assert.match(img.preview.url, /^https:\/\/thumb\.wikimedia\.org\/.*640px-[^?]*$/, 'thumb host, no tracking parameters');
   assert.equal(img.publishedAt, '2026-09-29T00:00:00.000Z');
   assert.deepEqual(img.tags, ['Hurricanes', 'Synthetic test files']);
   assert.equal(img.width, 4000);
@@ -215,6 +215,12 @@ test('101 helpers: HTML to text, host-bound URLs, dates, credit', () => {
   assert.equal(commonsUrl('https://evil.example/a.jpg'), null);
   assert.equal(commonsUrl('https://user:pw@upload.wikimedia.org/a.jpg'), null);
   assert.equal(commonsUrl('https://commons.wikimedia.org/a.jpg', 'upload.wikimedia.org'), null);
+  // Live format (14.12.2026): thumbnails on thumb.wikimedia.org with tracking parameters.
+  assert.equal(
+    commonsUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/A.jpg/500px-A.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail', ['thumb.wikimedia.org', 'upload.wikimedia.org']),
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/A.jpg/500px-A.jpg',
+  );
+  assert.equal(commonsUrl('https://thumb.wikimedia.org/x.jpg', 'upload.wikimedia.org'), null);
   assert.equal(commonsDate('2005:08:28 12:00:00'), '2005-08-28T00:00:00.000Z');
   assert.equal(commonsDate('taken 2005-02-30'), null);
   assert.equal(commonsDate('circa 1900'), null);

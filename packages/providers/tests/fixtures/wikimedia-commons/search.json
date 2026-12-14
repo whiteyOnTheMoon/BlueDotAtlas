@@ -86,7 +86,7 @@
             "size": 123457,
             "width": 4000,
             "height": 3000,
-            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_hurricane_eye_from_orbit.jpg",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/SYN101_hurricane_eye_from_orbit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
             "descriptionurl": "https://commons.wikimedia.org/wiki/File:SYN101_hurricane_eye_from_orbit.jpg",
             "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=1010001",
             "mime": "image/jpeg",
@@ -137,7 +137,7 @@
                 "source": "commons-desc-page"
               }
             },
-            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_hurricane_eye_from_orbit.jpg/640px-SYN101_hurricane_eye_from_orbit.jpg",
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/SYN101_hurricane_eye_from_orbit.jpg/640px-SYN101_hurricane_eye_from_orbit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
             "thumbwidth": 640,
             "thumbheight": 480
           }

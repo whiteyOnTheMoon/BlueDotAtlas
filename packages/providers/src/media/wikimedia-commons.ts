@@ -2,7 +2,7 @@
 //
 // Official MediaWiki Action API (no key): https://commons.wikimedia.org/w/api.php with
 // generator=search in the File namespace and prop=imageinfo (url, size, mime, mediatype,
-// extmetadata); files and thumbnails on https://upload.wikimedia.org. Reuse rules:
+// extmetadata); files on https://upload.wikimedia.org, thumbnails on thumb.wikimedia.org. Reuse rules:
 // https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/en — the license
 // is set PER FILE on its description page; reusers credit author, license (with link) and
 // source, and keep share-alike terms. Commons is not one "everything is free" license (015).
@@ -32,7 +32,9 @@ export const COMMONS_ID = 'wikimedia_commons';
 export const COMMONS_API = 'https://commons.wikimedia.org/w/api.php';
 export const COMMONS_TERMS_URL =
   'https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/en';
-const HOSTS = ['commons.wikimedia.org', 'upload.wikimedia.org'] as const;
+// Thumbnails are served from thumb.wikimedia.org (seen live 14.12.2026), files from upload.
+const HOSTS = ['commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org'] as const;
+const PREVIEW_HOSTS = ['thumb.wikimedia.org', 'upload.wikimedia.org'] as const;
 /** The page id is the provider asset id: digits only, stable across renames. */
 const PAGE_ID = /^[1-9][0-9]{0,11}$/;
 /** A standard Wikimedia thumbnail step (non-standard widths are not always rendered). */
@@ -105,8 +107,14 @@ const num = (v: unknown) => {
 };
 const flag = (v: string | null) => (v === null ? null : /^(true|1|yes)$/i.test(v));
 
-/** Only https links on the Commons hosts are passed on (thumbnails, files, pages). */
-export function commonsUrl(raw: unknown, host?: (typeof HOSTS)[number]): string | null {
+/**
+ * Only https links on the Commons hosts are passed on (thumbnails, files, pages); Wikimedia's
+ * tracking parameters (`utm_*`) are removed.
+ */
+export function commonsUrl(
+  raw: unknown,
+  host?: (typeof HOSTS)[number] | readonly (typeof HOSTS)[number][],
+): string | null {
   if (typeof raw !== 'string') return null;
   let url: URL;
   try {
@@ -115,9 +123,14 @@ export function commonsUrl(raw: unknown, host?: (typeof HOSTS)[number]): string 
     return null;
   }
   if (!(HOSTS as readonly string[]).includes(url.hostname)) return null;
-  if (host && url.hostname !== host) return null;
+  if (host && !(typeof host === 'string' ? [host] : host).includes(url.hostname as never)) {
+    return null;
+  }
   if (url.username || url.password || url.port) return null;
   url.protocol = 'https:';
+  for (const key of [...url.searchParams.keys()]) {
+    if (key.startsWith('utm_')) url.searchParams.delete(key);
+  }
   return url.href;
 }
 
@@ -299,7 +312,7 @@ function candidate(p: CommonsPage): MediaCandidate | null {
   const originUrl = commonsUrl(info?.descriptionurl, 'commons.wikimedia.org');
   if (!info || !id || !PAGE_ID.test(id) || !title || !kind || !originUrl || p.ns !== 6) return null;
   const m = info.extmetadata;
-  const preview = commonsUrl(info.thumburl, 'upload.wikimedia.org');
+  const preview = commonsUrl(info.thumburl, PREVIEW_HOSTS);
   const categories = (meta(m, 'Categories', 2000) ?? '')
     .split('|')
     .map((c) => c.trim())
@@ -347,7 +360,7 @@ export function commonsRenditions(info: ImageInfo): MediaRendition[] {
       durationMs: Number.isFinite(duration) && duration > 0 ? Math.round(duration * 1000) : null,
     });
   }
-  const thumb = commonsUrl(info.thumburl, 'upload.wikimedia.org');
+  const thumb = commonsUrl(info.thumburl, PREVIEW_HOSTS);
   if (thumb && thumb !== original) {
     out.push({
       id: 'preview',
