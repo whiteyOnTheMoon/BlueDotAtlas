@@ -5,11 +5,17 @@ import {
   decideProjectMedia,
   libraryFileForAsset,
   listProjectMedia,
+  listProjectMediaRights,
   MediaAssetNotFound,
   parseApiUuid,
   ProjectMediaLocked,
+  ProjectMediaNotApproved,
+  projectMediaRightsHistory,
   ProjectNotFound,
+  ProjectRightsNotApprovable,
+  recordProjectMediaRights,
 } from '@bluedotatlas/db/api';
+import { parseProjectRightsInput } from '@bluedotatlas/core/project-rights';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
 import { parseByteRange } from './byte-range';
 import { openUploadStorage } from './media-upload-api';
@@ -132,5 +138,94 @@ export async function mediaAssetFileRoute(request: NextRequest, params: Promise<
 }
 
 export function rejectMediaAssetFileMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD');
+}
+
+/**
+ * Roadmap 106 (DEC-156): rights per project. GET lists the approved media with their
+ * effective project rights; the asset route returns one asset's history and records the next
+ * confirmation `{ status: approved|pending|blocked, reason }`.
+ */
+export async function listProjectMediaRightsRoute(
+  request: NextRequest,
+  params: Promise<{ id: string }>,
+) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const id = await uuidParam(params, 'id');
+  if (!id) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
+  if (request.nextUrl.searchParams.size)
+    return problem(400, 'invalid_input', 'Unexpected query parameters');
+  return databaseAction(async (connection) => {
+    try {
+      return result(await listProjectMediaRights(connection, id));
+    } catch (error) {
+      if (error instanceof ProjectNotFound) return notFound();
+      throw error;
+    }
+  });
+}
+
+type RightsParams = Promise<{ id: string; assetId: string }>;
+
+export async function projectMediaRightsHistoryRoute(request: NextRequest, params: RightsParams) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const id = await uuidParam(params, 'id');
+  const assetId = await uuidParam(params, 'assetId');
+  if (!id || !assetId) return problem(400, 'invalid_input', 'Invalid identifier');
+  if (request.nextUrl.searchParams.size)
+    return problem(400, 'invalid_input', 'Unexpected query parameters');
+  return databaseAction(async (connection) => {
+    try {
+      return result(await projectMediaRightsHistory(connection, id, assetId));
+    } catch (error) {
+      if (error instanceof ProjectNotFound || error instanceof ProjectMediaNotApproved)
+        return notFound();
+      throw error;
+    }
+  });
+}
+
+export async function recordProjectMediaRightsRoute(request: NextRequest, params: RightsParams) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const body = await jsonBody(request);
+  if ('response' in body) return body.response;
+  const id = await uuidParam(params, 'id');
+  const assetId = await uuidParam(params, 'assetId');
+  if (!id || !assetId) return problem(400, 'invalid_input', 'Invalid identifier');
+  const input = parseProjectRightsInput(body.json);
+  if (!input.ok) return problem(400, 'invalid_input', input.message, input.field);
+  return databaseAction(async (connection) => {
+    try {
+      return result(await recordProjectMediaRights(connection, id, assetId, input.value), 201);
+    } catch (error) {
+      if (error instanceof ProjectNotFound || error instanceof MediaAssetNotFound)
+        return notFound();
+      if (error instanceof ProjectMediaNotApproved)
+        return problem(409, 'media_not_approved', 'Approve the file for this project first');
+      if (error instanceof ProjectRightsNotApprovable)
+        return problem(
+          409,
+          'rights_not_cleared',
+          'The rights review of this file does not allow its use in a film',
+        );
+      if (error instanceof ProjectMediaLocked)
+        return problem(
+          409,
+          'media_locked',
+          'Project media cannot be changed while the project is in review, approved or archived',
+        );
+      throw error;
+    }
+  });
+}
+
+export function rejectProjectMediaRightsMethod(request: NextRequest) {
+  return methodDenied(request, 'GET, HEAD, POST');
+}
+
+export function rejectProjectMediaRightsListMethod(request: NextRequest) {
   return methodDenied(request, 'GET, HEAD');
 }

@@ -15,6 +15,8 @@ export type StudioReadinessInput = {
   steps: readonly StudioStepInput[];
   approvals: readonly { scope: string; status: string }[];
   artifacts: { unreviewed: number; blocked: number };
+  /** Roadmap 106: media approved for this project whose project rights are not approved. */
+  projectMedia?: { pending: number; blocked: number };
 };
 
 /** One missing prerequisite. `step` points to the studio step that resolves it, if any. */
@@ -126,6 +128,24 @@ export function renderBlockers(input: StudioReadinessInput): GateReason[] {
         ' media item' +
         (input.artifacts.unreviewed === 1 ? ' has' : 's have') +
         ' no rights review yet',
+      step: 4,
+    });
+
+  const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
+  if (input.projectMedia?.blocked)
+    reasons.push({
+      code: 'project_media_blocked',
+      message:
+        plural(input.projectMedia.blocked, 'selected clip is', 'selected clips are') +
+        ' blocked for this project (remove or replace them)',
+      step: 4,
+    });
+  if (input.projectMedia?.pending)
+    reasons.push({
+      code: 'project_media_pending',
+      message:
+        plural(input.projectMedia.pending, 'selected clip waits', 'selected clips wait') +
+        ' for a rights confirmation for this project',
       step: 4,
     });
 

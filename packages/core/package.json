@@ -30,6 +30,7 @@
     "./media-upload": "./dist/media-upload.js",
     "./media-gallery": "./dist/media-gallery.js",
     "./media-cache": "./dist/media-cache.js",
+    "./project-rights": "./dist/project-rights.js",
     "./script-template": "./dist/script-template.js",
     "./script-model": "./dist/script-model.js",
     "./outline": "./dist/outline.js",
