@@ -29,6 +29,7 @@ type Item = {
   decision: 'approved' | 'rejected' | null;
   decisionNote: string | null;
   hasLibraryFile: boolean;
+  cache: { status: string; reason: string | null } | null;
 };
 type Gallery = {
   locked: boolean;
@@ -61,6 +62,14 @@ const RIGHTS_LABELS: Record<string, string> = {
   rejected: 'Rights rejected',
 };
 const DECISION_LABELS = { approved: 'Approved', rejected: 'Rejected' };
+// Roadmap 105: the provider file's local cache.
+const CACHE_LABELS: Record<string, string> = {
+  requested: 'Fetching to cache',
+  downloaded: 'Checking file',
+  ready: 'In local cache',
+  failed: 'Cache failed',
+  expired: 'Cache expired',
+};
 
 const problemText = (body: unknown) =>
   (body as { error?: { message?: string } } | null)?.error?.message ?? 'The request failed.';
@@ -196,6 +205,15 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
   }, [filters, load]);
 
   const items = gallery?.items ?? [];
+  const pendingCache = items.some(
+    (i) => i.cache?.status === 'requested' || i.cache?.status === 'downloaded',
+  );
+  useEffect(() => {
+    if (!pendingCache) return;
+    // Roadmap 105: follow the fetch queue until the files are checked.
+    const t = setInterval(() => void load(filters), 5000);
+    return () => clearInterval(t);
+  }, [pendingCache, filters, load]);
   const visibleSelected = items.filter((i) => selected.has(i.id));
   const disabled = readonly || !!gallery?.locked || busy;
   const detail = items.find((i) => i.id === detailId) ?? null;
@@ -209,6 +227,23 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
       else next.add(id);
       return next;
     });
+
+  async function requestCache(id: string) {
+    setBusy(true);
+    setNotice('');
+    try {
+      const res = await fetch('/api/v1/media-cache', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ assetIds: [id] }),
+      });
+      const body = await res.json().catch(() => null);
+      setNotice(res.ok ? 'The file is queued for the local cache.' : problemText(body));
+      if (res.ok) await load(filters);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function decide(decision: 'approved' | 'rejected' | 'remove', ids: string[]) {
     if (!ids.length) return;
@@ -442,6 +477,11 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
                   {DECISION_LABELS[item.decision]}
                 </p>
               ) : null}
+              {item.cache ? (
+                <p className="media-badge" data-cache={item.cache.status}>
+                  {CACHE_LABELS[item.cache.status] ?? item.cache.status}
+                </p>
+              ) : null}
               <button
                 className="button button-secondary"
                 type="button"
@@ -486,6 +526,28 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
             Film: {RIGHTS_LABELS[detail.rights.film.status] ?? detail.rights.film.status}
           </p>
           {detail.decisionNote ? <p>Note: {detail.decisionNote}</p> : null}
+          {detail.provider !== 'own_upload' ? (
+            <p data-cache-detail={detail.cache?.status ?? 'none'}>
+              Local cache:{' '}
+              {detail.cache
+                ? (CACHE_LABELS[detail.cache.status] ?? detail.cache.status) +
+                  (detail.cache.reason ? ' (' + detail.cache.reason.replace(/_/g, ' ') + ')' : '')
+                : 'not requested (approving fetches it)'}
+              {!detail.cache || ['failed', 'expired'].includes(detail.cache.status) ? (
+                <>
+                  {' '}
+                  <button
+                    className="button button-secondary"
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => void requestCache(detail.id)}
+                  >
+                    Fetch to local cache
+                  </button>
+                </>
+              ) : null}
+            </p>
+          ) : null}
           {detail.provider !== 'own_upload' ? (
             <p>
               Origin:{' '}

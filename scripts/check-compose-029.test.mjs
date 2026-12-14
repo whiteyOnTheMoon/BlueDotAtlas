@@ -119,3 +119,40 @@ test('DEC-153 media overlay: shared private library, media worker without intern
   other.services.media.command = ['node', 'apps/worker/dist/run-046.js'];
   assert.match(reviewCompose(other, 'tunnel').join(), /only the 103 upload checker/);
 });
+
+test('DEC-155 media-fetch: internet and database, library, worker image without ffmpeg', () => {
+  const lib = { type: 'bind', source: '/home/ap/www/blueDotAtlas/.data/media-library', target: '/bda-library' };
+  const withFetch = () => {
+    const x = valid('tunnel');
+    x.services.web.volumes = [lib];
+    x.services.web.environment = { BDA_MEDIA_LIBRARY: 'TRUE' };
+    const hardened = {
+      mem_limit: 256 * 1024 ** 2, cpus: 0.25, read_only: true, cap_drop: ['ALL'],
+      security_opt: ['no-new-privileges:true'], user: '1000:1000',
+      environment: { BDA_MEDIA_LIBRARY: 'TRUE', NODE_ENV: 'production' }, volumes: [lib],
+      depends_on: { db: { condition: 'service_healthy' } },
+    };
+    x.services.media = { ...hardened, networks: { private_db: {} }, command: ['node', 'apps/worker/dist/run-media-103.js'] };
+    x.services['media-fetch'] = {
+      ...hardened, build: { target: 'worker' }, networks: { edge: {}, private_db: {} },
+      command: ['node', 'apps/worker/dist/run-media-fetch-105.js'],
+    };
+    return x;
+  };
+  assert.deepEqual(reviewCompose(withFetch(), 'tunnel'), []);
+  const ffmpeg = withFetch();
+  ffmpeg.services['media-fetch'].build.target = 'worker046';
+  assert.match(reviewCompose(ffmpeg, 'tunnel').join(), /without ffmpeg/);
+  const alone = withFetch();
+  delete alone.services.media;
+  assert.match(reviewCompose(alone, 'tunnel').join(), /needs the media worker/);
+  const extra = withFetch();
+  extra.services['media-fetch'].networks.other = {};
+  assert.match(reviewCompose(extra, 'tunnel').join(), /exactly the internet/);
+  const big = withFetch();
+  big.services['media-fetch'].mem_limit = 1024 ** 3;
+  assert.match(reviewCompose(big, 'tunnel').join(), /strict memory/);
+  const cmd = withFetch();
+  cmd.services['media-fetch'].command = ['node', 'apps/worker/dist/run-media-103.js'];
+  assert.match(reviewCompose(cmd, 'tunnel').join(), /only the 105 cache downloader/);
+});

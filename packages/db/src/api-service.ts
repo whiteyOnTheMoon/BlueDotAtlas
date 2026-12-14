@@ -203,3 +203,21 @@ export {
   ProjectMediaLocked,
 } from './project-media-service.js';
 export type { ProjectMediaItemDto } from './project-media-service.js';
+export {
+  cacheEntriesToVerify,
+  cacheKeyInUse,
+  claimCacheCheck,
+  claimCacheFetch,
+  expireUnreferencedCache,
+  getMediaCache,
+  listMediaCache,
+  markCacheMissing,
+  markCacheVerified,
+  readyCacheFileWithSha,
+  recordCacheDownloaded,
+  recordCacheFailure,
+  recordCacheReady,
+  requestMediaCache,
+  touchMediaCache,
+} from './media-cache-service.js';
+export type { ClaimedCacheEntry, MediaCacheDto } from './media-cache-service.js';

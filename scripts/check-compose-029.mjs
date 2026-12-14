@@ -78,7 +78,7 @@ export function reviewCompose(config, mode = 'base') {
   // DEC-153: optional own-upload library (103). Only the project-local private folder, and the
   // media worker checks files without any internet access.
   const libraryMount = (svc) => (svc.volumes || []).filter(v => v.target === '/bda-library');
-  for (const [name, svc] of [['web', web], ['media', services.media]]) {
+  for (const [name, svc] of [['web', web], ['media', services.media], ['media-fetch', services['media-fetch']]]) {
     if (!svc) continue;
     const mounts = libraryMount(svc);
     if (mounts.length > 1 || mounts.some(v => v.type !== 'bind' || !/\/\.data\/media-library$/.test(v.source || '')
@@ -116,6 +116,37 @@ export function reviewCompose(config, mode = 'base') {
   } else if (libraryMount(web).length) {
     fail('web must not mount the media library without the media worker');
   }
+  // DEC-155: the media cache downloader (105). Internet for the provider hosts, the database and
+  // the private library; no ffmpeg image, so downloaded files are only ever checked by media.
+  const fetcher = services['media-fetch'];
+  if (fetcher) {
+    if (!media) fail('media-fetch needs the media worker that checks its downloads');
+    if (libraryMount(fetcher).length !== 1) fail('media-fetch must mount the media library');
+    if (fetcher.environment?.BDA_MEDIA_LIBRARY !== 'TRUE') {
+      fail('the media library must be switched on explicitly for media-fetch');
+    }
+    if (fetcher.ports?.length) fail('media-fetch must not publish host ports');
+    if (!Object.hasOwn(fetcher.networks || {}, 'edge') || !Object.hasOwn(fetcher.networks || {}, 'private_db')
+        || Object.keys(fetcher.networks || {}).length !== 2) {
+      fail('media-fetch needs exactly the internet (edge) and the database');
+    }
+    if (fetcher.build?.target !== 'worker') fail('media-fetch must use the worker image without ffmpeg');
+    if (fetcher.read_only !== true || !fetcher.cap_drop?.includes('ALL')
+        || !fetcher.security_opt?.includes('no-new-privileges:true')) {
+      fail('media-fetch must be read-only, without capabilities and new privileges');
+    }
+    if (!(Number(fetcher.mem_limit) > 0) || Number(fetcher.mem_limit) > 256 * 1024 * 1024
+        || !(Number(fetcher.cpus) > 0) || Number(fetcher.cpus) > 0.25) {
+      fail('media-fetch needs strict memory and CPU caps');
+    }
+    if (!/^[1-9][0-9]*:[1-9][0-9]*$/.test(String(fetcher.user || ''))) {
+      fail('media-fetch must run as the numeric non-root owner of the library');
+    }
+    if (fetcher.depends_on?.db?.condition !== 'service_healthy') fail('media-fetch must wait for DB health');
+    if (!fetcher.command?.includes('apps/worker/dist/run-media-fetch-105.js')) {
+      fail('media-fetch must run only the 105 cache downloader');
+    }
+  }
   if (!migrate.profiles?.includes('maintenance')) fail('migration must remain opt-in');
   if (web.read_only !== true || worker.read_only !== true) fail('app filesystem must be read-only');
   if (!web.cap_drop?.includes('ALL') || !worker.cap_drop?.includes('ALL')) fail('missing dropped capabilities');
@@ -128,7 +159,7 @@ export function reviewCompose(config, mode = 'base') {
       || dbVolumes[0]?.target !== '/var/lib/postgresql/data') {
     fail('DB must use one dedicated project-local ./.data/pgdata bind mount');
   }
-  for (const name of ['web', 'db', 'worker', 'migrate', 'cloudflared', 'ingest', 'media']) {
+  for (const name of ['web', 'db', 'worker', 'migrate', 'cloudflared', 'ingest', 'media', 'media-fetch']) {
     const s = services[name];
     if (!s) continue;
     if (s.privileged === true) fail(`${name} must never run privileged`);
