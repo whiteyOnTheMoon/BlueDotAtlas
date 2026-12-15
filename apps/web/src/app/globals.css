@@ -2587,3 +2587,45 @@ a.wizard-step-button:focus-visible {
   margin: 6px 0 0;
   padding-left: 1.2rem;
 }
+
+/* Roadmap 133: research handoff from step 3 to the script */
+.research-handoff {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.research-handoff p,
+.research-handoff h4 {
+  margin: 0;
+}
+.research-handoff ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.handoff-summary {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.handoff-summary div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.handoff-summary dt {
+  font-weight: 700;
+}
+.handoff-summary dd {
+  margin: 0;
+}
+.handoff-summary [data-binding-state='older_snapshot'],
+.handoff-summary [data-binding-state='other_topic'],
+.handoff-issues {
+  border-left: 6px solid #b85c00;
+  padding-left: 8px;
+}
+.handoff-verdict {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}

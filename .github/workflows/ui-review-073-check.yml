@@ -55,6 +55,7 @@ on:
       - 'scripts/check-project-lifecycle-130.mjs'
       - 'scripts/check-project-brief-131.mjs'
       - 'scripts/check-source-register-132.mjs'
+      - 'scripts/check-research-handoff-133.mjs'
       - 'apps/worker/src/media-fetch-105.ts'
       - 'apps/worker/src/media-cache-105.ts'
       - 'apps/worker/src/run-media-fetch-105.ts'
@@ -226,6 +227,8 @@ jobs:
         run: node scripts/check-project-brief-131.mjs
       - name: 132 sources in step 2 (shared register, revisions, frozen with the topic snapshot)
         run: node scripts/check-source-register-132.mjs
+      - name: 133 research handoff in step 3 (only reviewed facts reach outline and script, binding)
+        run: node scripts/check-research-handoff-133.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -290,6 +293,7 @@ jobs:
             .tmp-project-lifecycle-130-qa/
             .tmp-project-brief-131-qa/
             .tmp-source-register-132-qa/
+            .tmp-research-handoff-133-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

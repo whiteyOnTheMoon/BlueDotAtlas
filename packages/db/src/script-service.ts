@@ -27,7 +27,9 @@ export class ScriptInvalid extends Error {
 
 export class ScriptSnapshotMismatch extends Error {
   constructor() {
-    super('The script must be based on an existing topic snapshot of this project');
+    super(
+      'The script must be based on an existing topic snapshot of the topic selected for this project',
+    );
     this.name = 'ScriptSnapshotMismatch';
   }
 }
@@ -176,14 +178,19 @@ export async function saveScriptVersion(
   if (doc.projectId !== projectId) throw new ScriptInvalid(['projectId: does not match']);
   const hash = scriptHash(doc);
   const created = await conn.db.transaction(async (tx) => {
-    const project = await tx.execute(
-      sql`SELECT id FROM video_projects WHERE id = ${projectId}::uuid AND deleted_at IS NULL FOR UPDATE`,
+    const project = await tx.execute<{ topic_key: string | null }>(
+      sql`SELECT topic_key FROM video_projects WHERE id = ${projectId}::uuid AND deleted_at IS NULL FOR UPDATE`,
     );
     if (!project.rows[0]) throw new ProjectNotFound(projectId);
-    const snapshot = await tx.execute<{ content_hash: string }>(
-      sql`SELECT content_hash FROM topic_snapshots WHERE project_id = ${projectId}::uuid AND version = ${doc.basedOn.snapshotVersion}`,
+    const snapshot = await tx.execute<{ content_hash: string; topic_key: string }>(
+      sql`SELECT content_hash, topic_key FROM topic_snapshots WHERE project_id = ${projectId}::uuid AND version = ${doc.basedOn.snapshotVersion}`,
     );
     if (snapshot.rows[0]?.content_hash !== doc.basedOn.snapshotHash) {
+      throw new ScriptSnapshotMismatch();
+    }
+    // Roadmap 133: only research of the topic that is selected now may feed the script.
+    const selected = project.rows[0].topic_key;
+    if (selected !== null && selected !== snapshot.rows[0].topic_key) {
       throw new ScriptSnapshotMismatch();
     }
     const generationId = input.generationId ?? null;

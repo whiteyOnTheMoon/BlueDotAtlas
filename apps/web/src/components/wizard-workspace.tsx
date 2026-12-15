@@ -24,6 +24,7 @@ import { DiscoverTopics } from './discover-topics';
 import { MediaGallery } from './media-gallery';
 import { ProjectBasics } from './project-basics';
 import { ProjectSources } from './project-sources';
+import { ResearchHandoff } from './research-handoff';
 import { ScriptStudio } from './script-studio';
 import { VoiceStudio } from './voice-studio';
 import { RenderNarration } from './voice-approval';
@@ -618,6 +619,9 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
   // Roadmap 132: the per-video source view follows changes in the shared register.
   const [registerToken, setRegisterToken] = useState(0);
   const onRegisterChange = useCallback(() => setRegisterToken((n) => n + 1), []);
+  // Roadmap 133: the handoff panel follows the latest topic snapshot of step 3.
+  const [snapshotToken, setSnapshotToken] = useState<string | null>(null);
+  const onSnapshotChange = useCallback((hash: string | null) => setSnapshotToken(hash), []);
 
   /** Roadmap 131: title, status and locks after a change in step 1, without a remount. */
   async function refreshProject() {
@@ -812,7 +816,14 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                     </>
                   ) : null}
                   {current === 3 ? (
-                    <DiscoverTopics projectId={projectId} readonly={!!readonly} />
+                    <>
+                      <DiscoverTopics
+                        projectId={projectId}
+                        readonly={!!readonly}
+                        onSnapshotChange={onSnapshotChange}
+                      />
+                      <ResearchHandoff projectId={projectId} refreshToken={snapshotToken} />
+                    </>
                   ) : null}
                   {current === 4 ? (
                     <MediaGallery projectId={projectId} readonly={!!readonly} />

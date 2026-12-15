@@ -81,7 +81,16 @@ async function api(path: string, init?: RequestInit) {
 
 const PAGE = 12;
 
-export function DiscoverTopics({ projectId, readonly }: { projectId: string; readonly: boolean }) {
+export function DiscoverTopics({
+  projectId,
+  readonly,
+  onSnapshotChange,
+}: {
+  projectId: string;
+  readonly: boolean;
+  /** Roadmap 133: called with the latest snapshot hash so the handoff panel can refresh. */
+  onSnapshotChange?: (hash: string | null) => void;
+}) {
   const [topics, setTopics] = useState<Topic[] | null>(null);
   const [failed, setFailed] = useState<number | null>(null);
   const [category, setCategory] = useState<'all' | TopicCategory>('all');
@@ -116,6 +125,11 @@ export function DiscoverTopics({ projectId, readonly }: { projectId: string; rea
   useEffect(() => {
     void loadSnapshots();
   }, [loadSnapshots, selection?.topicKey]);
+
+  const latestHash = snapshots?.latest?.contentHash ?? null;
+  useEffect(() => {
+    onSnapshotChange?.(latestHash);
+  }, [onSnapshotChange, latestHash, selection?.topicKey]);
 
   async function acceptUpdates() {
     setBusy(true);
