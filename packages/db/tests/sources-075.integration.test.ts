@@ -168,7 +168,11 @@ test('075: sources are created, listed, edited, deactivated and soft deleted wit
     });
     assert.notEqual(again.id, rss.id);
   } finally {
-    await conn.db.execute(sql`delete from news_sources where name like ${'%' + tag}`);
+    // Roadmap 132: sources keep their revision history, so test rows are soft deleted too.
+    await conn.db.execute(
+      sql`update news_sources set active = false, deleted_at = now()
+          where name like ${'%' + tag} and deleted_at is null`,
+    );
     await conn.pool.end();
   }
 });

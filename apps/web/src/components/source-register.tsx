@@ -554,8 +554,16 @@ function SourceCard({ source, onChanged }: { source: Source; onChanged: (next: S
   );
 }
 
-export function SourceRegister() {
+export function SourceRegister({
+  onRegisterChange,
+}: {
+  /** Roadmap 132: told after every load or change, so step 2 can compare with the snapshot. */
+  onRegisterChange?: () => void;
+} = {}) {
   const [sources, setSources] = useState<Source[] | null>(null);
+  useEffect(() => {
+    if (sources) onRegisterChange?.();
+  }, [sources, onRegisterChange]);
   const [loadError, setLoadError] = useState<LoadError>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState('');

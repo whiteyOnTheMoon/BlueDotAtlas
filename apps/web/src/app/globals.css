@@ -2569,3 +2569,21 @@ a.wizard-step-button:focus-visible {
   padding-left: 1.2rem;
   overflow-wrap: anywhere;
 }
+
+/* Roadmap 132: sources of this video in step 2 */
+.project-sources {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.project-sources p {
+  margin: 0;
+}
+.register-changes {
+  border-left: 6px solid #b85c00;
+  padding-left: 8px;
+}
+.register-changes ul {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+}
