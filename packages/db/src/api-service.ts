@@ -265,3 +265,9 @@ export {
   LifecycleTransitionRefused,
   moveProjectLifecycle,
 } from './project-lifecycle-service.js';
+export {
+  BriefConflict,
+  BriefLocked,
+  getProjectBrief,
+  saveProjectBrief,
+} from './project-brief-service.js';

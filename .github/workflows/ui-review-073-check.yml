@@ -53,6 +53,7 @@ on:
       - 'scripts/check-media-coverage-109.mjs'
       - 'scripts/check-media-selection-110.mjs'
       - 'scripts/check-project-lifecycle-130.mjs'
+      - 'scripts/check-project-brief-131.mjs'
       - 'apps/worker/src/media-fetch-105.ts'
       - 'apps/worker/src/media-cache-105.ts'
       - 'apps/worker/src/run-media-fetch-105.ts'
@@ -220,6 +221,8 @@ jobs:
         run: node scripts/check-media-selection-110.mjs
       - name: 130 project lifecycle state machine (server-side moves, back moves, conflicts, archive)
         run: node scripts/check-project-lifecycle-130.mjs
+      - name: 131 studio step 1 New Video (basics, reload, revisions, real lifecycle)
+        run: node scripts/check-project-brief-131.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -282,6 +285,7 @@ jobs:
             .tmp-media-coverage-109-qa/
             .tmp-media-selection-110-qa/
             .tmp-project-lifecycle-130-qa/
+            .tmp-project-brief-131-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

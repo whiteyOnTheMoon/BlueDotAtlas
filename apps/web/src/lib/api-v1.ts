@@ -16,7 +16,6 @@ import {
   listRenderJobs,
   listVideos,
   openDatabase,
-  parseApiCreateProject,
   parseApiProjectPatch,
   parseApiListQuery,
   parseApiUuid,
@@ -24,6 +23,7 @@ import {
   type ApiCollection,
 } from '@bluedotatlas/db/api';
 import { adminCookieName, sameOrigin } from './admin-auth';
+import { parseNewVideo, ProjectBriefInvalid } from '@bluedotatlas/core/project-brief';
 
 const headers = {
   'Cache-Control': 'private, no-store',
@@ -210,18 +210,29 @@ export async function createProjectRoute(request: NextRequest) {
   }
   if (body === null) return problem(413, 'body_too_large', 'Request body exceeds 8192 bytes');
 
-  let input: { title: string };
+  // Roadmap 131: title plus the optional "New Video" basics (language, target length, note).
+  let input: ReturnType<typeof parseNewVideo>;
+  let json: unknown;
   try {
-    input = parseApiCreateProject(JSON.parse(body));
+    json = JSON.parse(body);
+  } catch {
+    return problem(400, 'invalid_json', 'Invalid JSON body');
+  }
+  try {
+    input = parseNewVideo(json);
   } catch (error) {
-    if (error instanceof ApiValidationError) {
+    if (error instanceof ProjectBriefInvalid) {
       return problem(400, 'invalid_input', 'Invalid project input', error.field);
     }
-    return problem(400, 'invalid_json', 'Invalid JSON body');
+    throw error;
   }
 
   return databaseAction(async (connection) => {
-    const { project } = await createProject(connection, input);
+    const { title, language, targetMinutes, note } = input;
+    const { project } = await createProject(connection, {
+      title,
+      brief: { language, targetMinutes, note },
+    });
     return result(
       {
         id: project.id,
@@ -230,6 +241,7 @@ export async function createProjectRoute(request: NextRequest) {
         currentVersion: project.currentVersion,
         createdAt: project.createdAt,
         updatedAt: project.updatedAt,
+        brief: { revision: 1, language, targetMinutes, note },
       },
       201,
       { Location: '/api/v1/projects/' + project.id },
