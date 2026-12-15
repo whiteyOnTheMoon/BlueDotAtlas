@@ -1773,3 +1773,32 @@ export const topicSnapshotSources = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 134 (DEC-165): attempts of the media workflow orchestrator. Each automatic media job
+ * (initial search, scene search, preselection) is recorded with the input fingerprint it ran
+ * for; a fingerprint is never run twice automatically. Append-only.
+ */
+export const mediaWorkflowRuns = pgTable(
+  'media_workflow_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    seq: integer('seq').notNull(),
+    job: text('job').notNull(),
+    fingerprint: text('fingerprint').notNull(),
+    outcome: text('outcome').notNull(),
+    detail: text('detail'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('media_workflow_runs_unique').on(table.projectId, table.seq),
+    index('media_workflow_runs_job_idx').on(table.projectId, table.job, table.fingerprint),
+    check(
+      'media_workflow_runs_bounded',
+      sql`${table.seq} > 0 AND ${table.job} IN ('initial_search', 'scene_search', 'preselection') AND length(${table.fingerprint}) BETWEEN 1 AND 300 AND ${table.outcome} IN ('created', 'unchanged', 'failed') AND (${table.detail} IS NULL OR length(${table.detail}) BETWEEN 1 AND 300)`,
+    ),
+  ],
+);

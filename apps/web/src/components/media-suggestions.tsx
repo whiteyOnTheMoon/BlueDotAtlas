@@ -117,6 +117,8 @@ export function MediaSuggestions({
       else {
         setSearch(body as Search);
         setNotice(`Search version ${(body as Search).run?.version} is ready.`);
+        // Roadmap 134: the media workflow panel follows every search.
+        window.dispatchEvent(new Event('bda:media-changed'));
       }
     } finally {
       setBusy(null);
@@ -143,6 +145,7 @@ export function MediaSuggestions({
         return;
       }
       setNotice(`“${s.title}” is in the library and approved for this project.`);
+      window.dispatchEvent(new Event('bda:media-changed'));
       await load();
       onAdded();
     } finally {

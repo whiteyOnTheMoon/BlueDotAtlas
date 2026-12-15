@@ -25,6 +25,7 @@ import { MediaGallery } from './media-gallery';
 import { ProjectBasics } from './project-basics';
 import { ProjectSources } from './project-sources';
 import { ResearchHandoff } from './research-handoff';
+import { MediaWorkflowPanel } from './media-workflow';
 import { ScriptStudio } from './script-studio';
 import { VoiceStudio } from './voice-studio';
 import { RenderNarration } from './voice-approval';
@@ -622,6 +623,9 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
   // Roadmap 133: the handoff panel follows the latest topic snapshot of step 3.
   const [snapshotToken, setSnapshotToken] = useState<string | null>(null);
   const onSnapshotChange = useCallback((hash: string | null) => setSnapshotToken(hash), []);
+  // Roadmap 134: after media jobs ran, the step-4 panels reload their data.
+  const [mediaToken, setMediaToken] = useState(0);
+  const onMediaJobs = useCallback(() => setMediaToken((n) => n + 1), []);
 
   /** Roadmap 131: title, status and locks after a change in step 1, without a remount. */
   async function refreshProject() {
@@ -826,7 +830,14 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                     </>
                   ) : null}
                   {current === 4 ? (
-                    <MediaGallery projectId={projectId} readonly={!!readonly} />
+                    <>
+                      <MediaWorkflowPanel
+                        projectId={projectId}
+                        readonly={!!readonly}
+                        onRan={onMediaJobs}
+                      />
+                      <MediaGallery key={mediaToken} projectId={projectId} readonly={!!readonly} />
+                    </>
                   ) : null}
                   {current === 5 ? (
                     <ScriptStudio projectId={projectId} readonly={!!readonly} />

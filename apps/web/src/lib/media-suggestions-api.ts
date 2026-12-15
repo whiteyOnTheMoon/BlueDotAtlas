@@ -12,6 +12,7 @@ import {
 } from '@bluedotatlas/db/api';
 import { runInitialSearch } from '@bluedotatlas/providers/media';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
+import type { Connection } from './media-workflow-api';
 import { mediaRegistry } from './media-search-api';
 import { jsonBody } from './sources-api';
 
@@ -72,6 +73,23 @@ export async function getMediaSuggestionsRoute(
   });
 }
 
+export class NoSearchQueries extends Error {
+  constructor() {
+    super('The topic gives no search terms');
+    this.name = 'NoSearchQueries';
+  }
+}
+
+/** The InitialSearchJob itself; also run by the media workflow (134). */
+export async function runInitialSearchJob(connection: Connection, id: string) {
+  const source = await initialSearchSource(connection, id);
+  if (source.locked) throw new ProjectMediaLocked();
+  const plan = initialSearchPlan(source);
+  if (!plan.queries.length) throw new NoSearchQueries();
+  const { outcomes, suggestions } = await runInitialSearch(mediaRegistry(), plan);
+  return recordMediaSearchRun(connection, id, { plan, outcomes, suggestions });
+}
+
 export async function runMediaSuggestionsRoute(
   request: NextRequest,
   params: Promise<{ id: string }>,
@@ -87,17 +105,10 @@ export async function runMediaSuggestionsRoute(
   if (!id) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
   return databaseAction(async (connection) => {
     try {
-      const source = await initialSearchSource(connection, id);
-      if (source.locked) throw new ProjectMediaLocked();
-      const plan = initialSearchPlan(source);
-      if (!plan.queries.length)
-        return problem(409, 'no_queries', 'The topic gives no search terms', 'topic');
-      const { outcomes, suggestions } = await runInitialSearch(mediaRegistry(), plan);
-      return result(
-        await recordMediaSearchRun(connection, id, { plan, outcomes, suggestions }),
-        201,
-      );
+      return result(await runInitialSearchJob(connection, id), 201);
     } catch (error) {
+      if (error instanceof NoSearchQueries)
+        return problem(409, 'no_queries', 'The topic gives no search terms', 'topic');
       const p = known(error);
       if (p) return p;
       throw error;

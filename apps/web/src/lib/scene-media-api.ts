@@ -15,6 +15,7 @@ import {
 } from '@bluedotatlas/db/api';
 import { runPlannedQueries } from '@bluedotatlas/providers/media';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
+import type { Connection } from './media-workflow-api';
 import { mediaRegistry } from './media-search-api';
 import { jsonBody } from './sources-api';
 
@@ -70,6 +71,19 @@ export async function getSceneMediaRoute(request: NextRequest, params: Promise<{
   });
 }
 
+/** The SceneMediaSearchJob itself; also run by the media workflow (134). */
+export async function runSceneSearchJob(connection: Connection, id: string) {
+  const source = await sceneSearchSource(connection, id);
+  if (source.locked) throw new ProjectMediaLocked();
+  const plan = scenePlan(source);
+  const { outcomes, hits } = plan.queries.length
+    ? await runPlannedQueries(mediaRegistry(), plan.queries, SCENE_SEARCH_PER_QUERY)
+    : { outcomes: [], hits: [] };
+  const approved = new Set(source.assets.map((a) => a.provider + '\u0000' + a.providerAssetId));
+  const proposals = rankSceneCandidates(plan, hits, source.topic, approved);
+  return recordSceneMediaSearch(connection, id, { plan, outcomes, proposals });
+}
+
 export async function runSceneMediaRoute(request: NextRequest, params: Promise<{ id: string }>) {
   const denied = await adminGate();
   if (denied) return denied;
@@ -82,18 +96,7 @@ export async function runSceneMediaRoute(request: NextRequest, params: Promise<{
   if (!id) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
   return databaseAction(async (connection) => {
     try {
-      const source = await sceneSearchSource(connection, id);
-      if (source.locked) throw new ProjectMediaLocked();
-      const plan = scenePlan(source);
-      const { outcomes, hits } = plan.queries.length
-        ? await runPlannedQueries(mediaRegistry(), plan.queries, SCENE_SEARCH_PER_QUERY)
-        : { outcomes: [], hits: [] };
-      const approved = new Set(source.assets.map((a) => a.provider + '\u0000' + a.providerAssetId));
-      const proposals = rankSceneCandidates(plan, hits, source.topic, approved);
-      return result(
-        await recordSceneMediaSearch(connection, id, { plan, outcomes, proposals }),
-        201,
-      );
+      return result(await runSceneSearchJob(connection, id), 201);
     } catch (error) {
       const p = known(error);
       if (p) return p;
