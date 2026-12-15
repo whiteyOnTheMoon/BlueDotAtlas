@@ -6,6 +6,7 @@
 // pending again; history, audit and append-only records; guards; locked in review; axe.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { randomInt } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -48,8 +49,11 @@ const env = { ...process.env, BDA_STORAGE_TEST: '1', BDA_MEDIA_TEST_STORAGE_ROOT
 const ff = (...args) => execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...args]);
 const tag = Date.now().toString(36);
 
-// Synthetic media made for this check (unique per run: a drawn mark varies with the tag).
-const mark = 10 + (parseInt(tag.slice(-4), 36) % 400);
+// Synthetic media made for this check. Other checks in the same CI database draw the same test
+// pattern, so the mark varies in position and colour across the whole frame (no duplicates).
+const mark = 10 + randomInt(1200);
+const markY = 20 + randomInt(600);
+const markColor = '0x' + randomInt(0x1000000).toString(16).padStart(6, '0');
 const files = { still: `rights-still-${tag}.jpg`, clip: `rights-clip-${tag}.mp4` };
 ff(
   '-f',
@@ -57,7 +61,7 @@ ff(
   '-i',
   'testsrc2=size=1920x1080:rate=1',
   '-vf',
-  `drawbox=x=${mark}:y=20:w=40:h=40:color=red:t=fill`,
+  `drawbox=x=${mark}:y=${markY}:w=40:h=40:color=${markColor}:t=fill`,
   '-frames:v',
   '1',
   join(media, files.still),
@@ -68,7 +72,7 @@ ff(
   '-i',
   'testsrc2=size=1280x720:rate=25',
   '-vf',
-  `drawbox=x=${mark}:y=20:w=40:h=40:color=blue:t=fill`,
+  `drawbox=x=${mark}:y=${markY}:w=40:h=40:color=${markColor}:t=fill`,
   '-t',
   '2',
   '-c:v',
