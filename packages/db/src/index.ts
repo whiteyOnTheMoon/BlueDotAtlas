@@ -312,3 +312,10 @@ export {
   SelectionAssetInvalid,
   SelectionConflict,
 } from './media-selection-service.js';
+export {
+  getProjectLifecycle,
+  LifecycleConflict,
+  lifecycleFacts,
+  LifecycleTransitionRefused,
+  moveProjectLifecycle,
+} from './project-lifecycle-service.js';

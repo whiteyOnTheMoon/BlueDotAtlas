@@ -1677,3 +1677,28 @@ export const mediaSelectionVersions = pgTable(
     ),
   ],
 );
+
+/** Roadmap 130 (DEC-161): append-only lifecycle moves of a project; the last one is the stage. */
+export const projectLifecycleEvents = pgTable(
+  'project_lifecycle_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    seq: integer('seq').notNull(),
+    fromStage: text('from_stage').notNull(),
+    toStage: text('to_stage').notNull(),
+    kind: text('kind').notNull(),
+    reason: text('reason'),
+    facts: jsonb('facts').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('project_lifecycle_events_unique').on(table.projectId, table.seq),
+    check(
+      'project_lifecycle_events_bounded',
+      sql`${table.seq} > 0 AND ${table.fromStage} ~ '^[a-z_]{1,32}$' AND ${table.toStage} ~ '^[a-z_]{1,32}$' AND ${table.kind} IN ('forward', 'back', 'retry', 'archive') AND (${table.reason} IS NULL OR char_length(${table.reason}) BETWEEN 1 AND 500) AND jsonb_typeof(${table.facts}) = 'object'`,
+    ),
+  ],
+);

@@ -35,6 +35,7 @@
     "./scene-media-search": "./dist/scene-media-search.js",
     "./media-coverage": "./dist/media-coverage.js",
     "./media-selection": "./dist/media-selection.js",
+    "./project-lifecycle": "./dist/project-lifecycle.js",
     "./script-template": "./dist/script-template.js",
     "./script-model": "./dist/script-model.js",
     "./outline": "./dist/outline.js",
