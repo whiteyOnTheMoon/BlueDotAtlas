@@ -38,9 +38,26 @@ const TERMS = 'https://commons.wikimedia.org/wiki/Commons:Reusing_content_outsid
 const UA = 'BlueDotAtlas-MediaLibrary/0.1 (+https://bluedotatlas.com)';
 const checks = [];
 
+// Live checks talk to a public service over the internet. A dropped connection or a 5xx is
+// retried twice with a pause (and reported in the PASS lines); a lasting failure still fails.
+const notes = [];
+async function liveFetch(url, init) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (res.status < 500 || attempt === 3) return res;
+      notes.push(`${url}: HTTP ${res.status} on attempt ${attempt}`);
+    } catch (error) {
+      if (attempt === 3) throw error;
+      notes.push(`${url}: ${error.cause?.code ?? error.message} on attempt ${attempt}`);
+    }
+    await delay(attempt * 3000);
+  }
+}
+
 // 0. The reuse terms the adapter summarises (live only).
 if (live) {
-  const res = await fetch(TERMS, { headers: { 'user-agent': UA } });
+  const res = await liveFetch(TERMS, { headers: { 'user-agent': UA } });
   assert.equal(res.status, 200, 'Commons reuse terms page');
   const html = (await res.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const phrase of [/attribut/i, /licen[cs]e/i, /author/i, /share.?alike/i, /personality rights|trademark/i]) {
@@ -102,13 +119,25 @@ try {
   await page.getByRole('button', { name: 'Search' }).click();
   const outcome = page.locator('[data-outcome]').filter({ hasText: 'Wikimedia Commons' });
   await outcome.waitFor({ timeout: 45_000 });
-  const status = await outcome.getAttribute('data-outcome');
+  let status = await outcome.getAttribute('data-outcome');
+  // Live: a passing outage at Commons is retried twice (the adapter itself retries busy
+  // search backends once); every retry is reported with the provider's error code.
+  for (let attempt = 2; live && status !== 'ok' && attempt <= 3; attempt++) {
+    const direct = await call('GET', '/api/v1/media-search?q=hurricane%20satellite&providers=wikimedia_commons');
+    notes.push('Commons search attempt ' + (attempt - 1) + ': ' + JSON.stringify(direct.body?.providers?.find((p) => p.provider === 'wikimedia_commons')?.error ?? (await outcome.innerText())));
+    await delay((attempt - 1) * 5000);
+    const answered = page.waitForResponse((r) => r.url().includes('/api/v1/media-search'), { timeout: 45_000 });
+    await page.getByRole('button', { name: 'Search' }).click();
+    await answered;
+    await outcome.waitFor({ timeout: 45_000 });
+    status = await outcome.getAttribute('data-outcome');
+  }
   if (status !== 'ok') {
     if (live) {
       // Diagnosis: the API outcome carries the provider's HTTP status (403, 429, 5xx …).
       const direct = await call('GET', '/api/v1/media-search?q=hurricane%20satellite&providers=wikimedia_commons');
       const detail = JSON.stringify(direct.body?.providers?.find((p) => p.provider === 'wikimedia_commons') ?? direct.body);
-      assert.fail('live Commons search must succeed in CI: ' + (await outcome.innerText()) + ' | API outcome: ' + detail);
+      assert.fail('live Commons search must succeed in CI: ' + (await outcome.innerText()) + ' | API outcome: ' + detail + ' | retries: ' + notes.join(' / '));
     }
     assert.equal(status, 'error');
     assert.match(await outcome.innerText(), /could not be reached|did not answer|answered with an error|slow down|not on the provider host list/);
@@ -211,6 +240,7 @@ try {
   assert.equal((await call('POST', '/api/v1/media-assets/import', { provider: 'wikimedia_commons', providerAssetId: '1', extra: 1 })).status, 400);
   checks.push('file titles and path tricks as ids 400, anonymous 401, extra import fields 400');
 
+  if (notes.length) checks.push('live retries needed: ' + notes.join(' / '));
   writeFileSync(resolve(out, 'results.json'), JSON.stringify({ result: 'PASS', live, checks }, null, 2) + '\n');
   console.log('101 Wikimedia Commons PASS:\n- ' + checks.join('\n- '));
 } finally {
