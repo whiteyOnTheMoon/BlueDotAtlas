@@ -106,6 +106,8 @@ Die Details zeigen:
 
   Schlägt die Live-Suche in CI fehl, fragt der Test die Such-API direkt ab und nennt das Anbieter-Ergebnis mit HTTP-Status (z. B. 403 oder 429) in der Fehlermeldung. So ist eine Sperre durch Commons von einem Fehler im Adapter zu unterscheiden.
 
+  Kurze Ausfälle bei Commons (Netzabbruch, 5xx, fehlgeschlagene Suche) wiederholt der Live-Check je bis zu zweimal mit Pause. Jede Wiederholung steht mit Fehlercode in der PASS-Ausgabe; ein dauerhafter Fehler lässt den Check weiter scheitern.
+
 ## Grenzen
 
 - Commons liefert keine Gesamttrefferzahl für die Generator-Suche, deshalb steht dort nur „n shown“.
