@@ -1,3 +1,4 @@
+import { mediaCoverageGaps } from './media-coverage-service.js';
 import { projectMediaRightsCounts } from './project-rights-service.js';
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import {
@@ -52,7 +53,8 @@ function fromRow(row: {
 }
 
 /** Reads the current project version and its seven independent draft slots. */
-export async function readWizard({ db, pool }: ReturnTypeOfOpenDatabase, id: string) {
+export async function readWizard(conn: ReturnTypeOfOpenDatabase, id: string) {
+  const { db, pool } = conn;
   const [project] = await db
     .select({
       id: videoProjects.id,
@@ -96,6 +98,8 @@ export async function readWizard({ db, pool }: ReturnTypeOfOpenDatabase, id: str
       ...(await readReadiness(db, version.id)),
       // Roadmap 106: project media without an effective project rights approval.
       projectMedia: await projectMediaRightsCounts(pool, id),
+      // Roadmap 109: scenes of the approved script with too little footage, no fallback.
+      mediaCoverage: await mediaCoverageGaps(conn, id),
     },
   };
 }

@@ -17,9 +17,11 @@ export async function addSuggestionToProject(
       body: JSON.stringify({ provider: item.provider, providerAssetId: item.providerAssetId }),
     });
     const body = await res.json().catch(() => null);
-    if (res.status === 409 && body?.error?.code === 'duplicate') assetId = body.error.field;
+    if (res.status === 409 && body?.error?.code === 'duplicate')
+      assetId = body.error.details?.field ?? null;
     else if (!res.ok) return problemText(body);
     else assetId = (body as { id: string }).id;
+    if (!assetId) return 'The item is already in the library; add it from the gallery.';
   }
   const res = await fetch(`/api/v1/projects/${projectId}/media`, {
     method: 'POST',

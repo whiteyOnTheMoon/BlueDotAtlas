@@ -225,6 +225,13 @@
       "when": 1797217268188,
       "tag": "0031_scene_media_108",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797261426595,
+      "tag": "0032_media_coverage_109",
+      "breakpoints": true
     }
   ]
 }

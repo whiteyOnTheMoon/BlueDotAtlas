@@ -1617,3 +1617,35 @@ export const sceneMediaProposals = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 109 (DEC-159): deliberate fallbacks for scenes with too little footage. Append-only;
+ * the newest revision per scene applies, and only for the motif (subject) it was written for.
+ */
+export const mediaCoverageFallbacks = pgTable(
+  'media_coverage_fallbacks',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    segmentId: text('segment_id').notNull(),
+    revision: integer('revision').notNull(),
+    subject: text('subject').notNull(),
+    kind: text('kind').notNull(),
+    reason: text('reason').notNull(),
+    scriptVersion: integer('script_version').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('media_coverage_fallbacks_revision_unique').on(
+      table.projectId,
+      table.segmentId,
+      table.revision,
+    ),
+    check(
+      'media_coverage_fallbacks_bounded',
+      sql`length(${table.segmentId}) BETWEEN 1 AND 64 AND ${table.revision} > 0 AND length(${table.subject}) BETWEEN 1 AND 500 AND ${table.kind} IN ('variant', 'generated_graphic', 'repeat_clip', 'longer_shots', 'withdrawn') AND length(${table.reason}) BETWEEN 10 AND 500 AND ${table.scriptVersion} > 0`,
+    ),
+  ],
+);

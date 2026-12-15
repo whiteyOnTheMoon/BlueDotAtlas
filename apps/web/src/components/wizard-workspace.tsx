@@ -50,6 +50,7 @@ type Wizard = {
     approvals: { scope: string; status: string }[];
     artifacts: { unreviewed: number; blocked: number };
     projectMedia: { pending: number; blocked: number };
+    mediaCoverage: { gaps: number };
   };
 };
 
@@ -584,6 +585,7 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
         approvals: wizard.readiness.approvals,
         artifacts: wizard.readiness.artifacts,
         projectMedia: wizard.readiness.projectMedia,
+        mediaCoverage: wizard.readiness.mediaCoverage,
       })
     : [];
 

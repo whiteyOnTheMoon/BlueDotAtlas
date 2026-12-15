@@ -17,6 +17,8 @@ export type StudioReadinessInput = {
   artifacts: { unreviewed: number; blocked: number };
   /** Roadmap 106: media approved for this project whose project rights are not approved. */
   projectMedia?: { pending: number; blocked: number };
+  /** Roadmap 109: scenes of the approved script with too little footage and no documented fallback. */
+  mediaCoverage?: { gaps: number };
 };
 
 /** One missing prerequisite. `step` points to the studio step that resolves it, if any. */
@@ -146,6 +148,15 @@ export function renderBlockers(input: StudioReadinessInput): GateReason[] {
       message:
         plural(input.projectMedia.pending, 'selected clip waits', 'selected clips wait') +
         ' for a rights confirmation for this project',
+      step: 4,
+    });
+
+  if (input.mediaCoverage?.gaps)
+    reasons.push({
+      code: 'media_coverage_gap',
+      message:
+        plural(input.mediaCoverage.gaps, 'scene lacks', 'scenes lack') +
+        ' footage and has no documented fallback',
       step: 4,
     });
 

@@ -50,6 +50,7 @@ on:
       - 'scripts/check-project-rights-106.mjs'
       - 'scripts/check-media-suggestions-107.mjs'
       - 'scripts/check-scene-media-108.mjs'
+      - 'scripts/check-media-coverage-109.mjs'
       - 'apps/worker/src/media-fetch-105.ts'
       - 'apps/worker/src/media-cache-105.ts'
       - 'apps/worker/src/run-media-fetch-105.ts'
@@ -211,6 +212,8 @@ jobs:
         run: node scripts/check-media-suggestions-107.mjs
       - name: 108 scene-specific second media search (coverage, gaps, proposals, versions, live providers)
         run: node scripts/check-scene-media-108.mjs
+      - name: 109 media coverage report (gaps, quality, repetitions, fallbacks, render checklist)
+        run: node scripts/check-media-coverage-109.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -270,6 +273,7 @@ jobs:
             .tmp-project-rights-106-qa/
             .tmp-media-suggestions-107-qa/
             .tmp-scene-media-108-qa/
+            .tmp-media-coverage-109-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
