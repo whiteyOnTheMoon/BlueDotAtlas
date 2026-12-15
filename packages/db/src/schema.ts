@@ -1702,3 +1702,26 @@ export const projectLifecycleEvents = pgTable(
     ),
   ],
 );
+
+/** Roadmap 131 (DEC-162): append-only revisions of a project's "New Video" basics. */
+export const projectBriefs = pgTable(
+  'project_briefs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    revision: integer('revision').notNull(),
+    language: text('language').notNull(),
+    targetMinutes: integer('target_minutes'),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('project_briefs_unique').on(table.projectId, table.revision),
+    check(
+      'project_briefs_bounded',
+      sql`${table.revision} > 0 AND ${table.language} IN ('en', 'de', 'fr', 'es', 'it', 'pt', 'nl') AND (${table.targetMinutes} IS NULL OR ${table.targetMinutes} BETWEEN 1 AND 60) AND (${table.note} IS NULL OR char_length(${table.note}) BETWEEN 1 AND 2000)`,
+    ),
+  ],
+);

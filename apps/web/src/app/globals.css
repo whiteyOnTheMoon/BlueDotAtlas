@@ -987,6 +987,16 @@ h3 {
   flex: 1;
   min-width: 0;
 }
+/* Roadmap 131: language and target length next to each other */
+.dashboard-create-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.dashboard-create-options > span {
+  display: grid;
+  gap: 4px;
+}
 .dashboard-section-title {
   font-size: 1.3rem;
   margin: 0 0 16px;
@@ -2515,4 +2525,47 @@ a.wizard-step-button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* Roadmap 131: studio step 1 project basics and lifecycle */
+.project-basics {
+  display: grid;
+  gap: 14px;
+}
+.basics-form {
+  display: grid;
+  gap: 6px;
+  max-width: 40rem;
+}
+.basics-form > .button {
+  justify-self: start;
+  margin-top: 6px;
+}
+.lifecycle {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-control);
+}
+.lifecycle h4 {
+  margin: 0;
+}
+.lifecycle-moves {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lifecycle-moves > li {
+  overflow-wrap: anywhere;
+}
+.lifecycle-stale {
+  border-left: 6px solid #b85c00;
+  padding-left: 8px;
+}
+.lifecycle-history {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
 }
