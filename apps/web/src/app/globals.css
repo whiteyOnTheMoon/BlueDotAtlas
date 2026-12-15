@@ -2465,3 +2465,54 @@ a.wizard-step-button:focus-visible {
   gap: 6px;
   max-width: 40rem;
 }
+
+/* Roadmap 110: media selection per scene */
+.media-selection {
+  display: grid;
+  gap: 12px;
+}
+.media-selection > .button {
+  justify-self: start;
+}
+.selection-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.selection-list > li {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-control);
+}
+.selection-list h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.selection-options {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.selection-options > li {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.selection-options > li[data-assigned='true'] {
+  border-left: 6px solid #2e8b57;
+  padding-left: 8px;
+}
+.selection-options > li[data-rejected='true'] {
+  border-left: 6px dashed var(--border-control);
+  padding-left: 8px;
+}
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

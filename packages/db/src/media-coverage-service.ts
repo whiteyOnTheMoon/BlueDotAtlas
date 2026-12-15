@@ -59,7 +59,8 @@ async function latestFallbacks(db: Queryable, projectId: string): Promise<Covera
   }));
 }
 
-async function build(conn: ReturnTypeOfOpenDatabase, projectId: string) {
+/** Scene plan of the approved script and the project media with rights (also used by 110). */
+export async function sceneMediaInputs(conn: ReturnTypeOfOpenDatabase, projectId: string) {
   const source = await sceneSearchSource(conn, projectId);
   const plan = scenePlan(source);
   const rights = await listProjectMediaRights(conn, projectId);
@@ -73,6 +74,11 @@ async function build(conn: ReturnTypeOfOpenDatabase, projectId: string) {
     fileSha256: i.asset.fileSha256,
     rights: i.effective.status,
   }));
+  return { source, plan, assets };
+}
+
+async function build(conn: ReturnTypeOfOpenDatabase, projectId: string) {
+  const { source, plan, assets } = await sceneMediaInputs(conn, projectId);
   const report = mediaCoverage({
     plan,
     segments: source.segments,
