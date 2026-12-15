@@ -222,7 +222,7 @@
 
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
-| **130** | Projekt-Zustandsautomat verbindlich machen | [#154](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/154) | Backlog |
+| **130** | Projekt-Zustandsautomat verbindlich machen | [#154](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/154) | **Zur Abnahme (15.12.2026, DEC-161):** Zustandsautomat `project-lifecycle-130-v1` von „created“ bis „published“ mit Render-Fehler, Review, Rücksprüngen und Archiv; jeder Übergang wird serverseitig gegen echte Fakten geprüft, „Topic gewählt“ → „Publish“ wird mit 409 abgewiesen; Übergänge append-only und auditiert, der Projektstatus (Sperren) folgt ([Doku](../product/project-lifecycle-130.md)) |
 | **131** | Wizard Schritt 1 mit echtem Projektlebenszyklus verbinden | [#155](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/155) | Backlog |
 | **132** | News Sources als globale Einstellungen einbinden | [#156](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/156) | Backlog |
 | **133** | Topic-Auswahl an Research-Snapshot binden | [#157](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/157) | Backlog |

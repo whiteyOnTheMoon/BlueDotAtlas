@@ -239,6 +239,13 @@
       "when": 1797370221848,
       "tag": "0033_media_selection_110",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797371430973,
+      "tag": "0034_project_lifecycle_130",
+      "breakpoints": true
     }
   ]
 }
