@@ -32,6 +32,7 @@
     "./media-cache": "./dist/media-cache.js",
     "./project-rights": "./dist/project-rights.js",
     "./media-initial-search": "./dist/media-initial-search.js",
+    "./scene-media-search": "./dist/scene-media-search.js",
     "./script-template": "./dist/script-template.js",
     "./script-model": "./dist/script-model.js",
     "./outline": "./dist/outline.js",

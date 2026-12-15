@@ -291,3 +291,10 @@ export {
   recordMediaSearchRun,
 } from './media-search-service.js';
 export type { SearchCandidate, SearchSuggestionInput } from './media-search-service.js';
+export {
+  getSceneMediaSearch,
+  recordSceneMediaSearch,
+  sceneSearchSource,
+  SceneSearchNotReady,
+} from './scene-media-service.js';
+export type { SceneProposalInput } from './scene-media-service.js';

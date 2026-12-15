@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { addSuggestionToProject } from './media-add';
 
 /**
  * Roadmap 107 (DEC-157): suggestions from the selected topic, before any script scene
@@ -136,28 +137,9 @@ export function MediaSuggestions({
     setBusy(s.provider + ':' + s.providerAssetId);
     setNotice('');
     try {
-      let assetId = s.library?.id ?? null;
-      if (!assetId) {
-        const res = await fetch('/api/v1/media-assets/import', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ provider: s.provider, providerAssetId: s.providerAssetId }),
-        });
-        const body = await res.json().catch(() => null);
-        if (res.status === 409 && body?.error?.code === 'duplicate') assetId = body.error.field;
-        else if (!res.ok) {
-          setNotice(problemText(body));
-          return;
-        } else assetId = (body as { id: string }).id;
-      }
-      const res = await fetch(`/api/v1/projects/${projectId}/media`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ assetIds: [assetId], decision: 'approved' }),
-      });
-      const body = await res.json().catch(() => null);
-      if (!res.ok) {
-        setNotice(problemText(body));
+      const error = await addSuggestionToProject(projectId, s);
+      if (error) {
+        setNotice(error);
         return;
       }
       setNotice(`“${s.title}” is in the library and approved for this project.`);

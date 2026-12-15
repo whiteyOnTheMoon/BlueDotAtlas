@@ -2371,16 +2371,20 @@ a.wizard-step-button:focus-visible {
   border-left: 6px solid #e8a317;
 }
 /* Roadmap 107: suggestions from the topic (studio step 4). */
-.media-suggestions {
+.media-suggestions,
+.scene-media {
   display: grid;
   gap: 10px;
   margin: 12px 0 18px;
 }
 .media-suggestions h3,
-.media-suggestions p {
+.media-suggestions p,
+.scene-media h3,
+.scene-media p {
   margin: 0;
 }
-.media-suggestions > .button {
+.media-suggestions > .button,
+.scene-media > .button {
   justify-self: start;
 }
 .media-suggestion-queries {
@@ -2399,4 +2403,25 @@ a.wizard-step-button:focus-visible {
 }
 .media-suggestion-grid {
   margin: 0;
+}
+/* Roadmap 108: media per scene. */
+.scene-media-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scene-media-list > li {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-control);
+}
+.scene-media-list h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.media-badge[data-coverage='gap'] {
+  border-left: 6px solid #e8a317;
 }

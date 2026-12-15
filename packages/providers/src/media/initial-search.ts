@@ -2,6 +2,7 @@ import {
   INITIAL_SEARCH_PER_QUERY,
   rankInitialCandidates,
   type InitialSearchPlan,
+  type PlannedQuery,
   type RankedSuggestion,
 } from '@bluedotatlas/core/media-initial-search';
 import type { ProviderOutcome } from './registry.js';
@@ -16,18 +17,18 @@ export type InitialSearchResult = {
 };
 
 /**
- * Roadmap 107: runs the planned queries against every enabled provider (two at a time, so a
- * provider is not flooded) and ranks the merged hits. A failing provider or query is reported
- * in `outcomes` and never stops the others.
+ * Roadmap 107/108: runs planned queries against every enabled provider (two queries at a
+ * time, so a provider is not flooded). A failing provider or query is reported in `outcomes`
+ * and never stops the others.
  */
-export async function runInitialSearch(
+export async function runPlannedQueries(
   registry: MediaRegistry,
-  plan: InitialSearchPlan,
+  queries: readonly Pick<PlannedQuery, 'id' | 'text' | 'kinds'>[],
   perQuery = INITIAL_SEARCH_PER_QUERY,
-): Promise<InitialSearchResult> {
+) {
   const outcomes: InitialSearchOutcome[] = [];
   const hits: { queryId: string; candidate: MediaCandidate }[] = [];
-  const queue = [...plan.queries];
+  const queue = [...queries];
   const worker = async () => {
     for (let q = queue.shift(); q; q = queue.shift()) {
       try {
@@ -41,5 +42,15 @@ export async function runInitialSearch(
   };
   await Promise.all([worker(), worker()]);
   outcomes.sort((a, b) => a.queryId.localeCompare(b.queryId, 'en', { numeric: true }));
+  return { outcomes, hits };
+}
+
+/** Roadmap 107: the first search of a project, ranked. */
+export async function runInitialSearch(
+  registry: MediaRegistry,
+  plan: InitialSearchPlan,
+  perQuery = INITIAL_SEARCH_PER_QUERY,
+): Promise<InitialSearchResult> {
+  const { outcomes, hits } = await runPlannedQueries(registry, plan.queries, perQuery);
   return { outcomes, suggestions: rankInitialCandidates(plan, hits) };
 }

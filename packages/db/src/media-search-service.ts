@@ -62,7 +62,7 @@ const cut = (s: string | null, n: number) => (s === null ? null : s.slice(0, n))
 const https = (u: string | null | undefined) =>
   typeof u === 'string' && /^https:\/\/[^\s]{1,2040}$/.test(u) ? u : null;
 
-function storedCandidate(c: SearchCandidate) {
+export function storedCandidate(c: SearchCandidate) {
   return {
     title: c.title.slice(0, 300),
     description: cut(c.description, 1000),
