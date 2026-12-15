@@ -37,6 +37,7 @@
     "./media-selection": "./dist/media-selection.js",
     "./project-brief": "./dist/project-brief.js",
     "./project-lifecycle": "./dist/project-lifecycle.js",
+    "./research-handoff": "./dist/research-handoff.js",
     "./source-register": "./dist/source-register.js",
     "./script-template": "./dist/script-template.js",
     "./script-model": "./dist/script-model.js",

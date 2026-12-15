@@ -33,7 +33,9 @@ export class OutlineNoSnapshot extends Error {
 }
 export class OutlineSnapshotMismatch extends Error {
   constructor() {
-    super('The outline must be based on an existing topic snapshot of this project');
+    super(
+      'The outline must be based on an existing topic snapshot of the topic selected for this project',
+    );
     this.name = 'OutlineSnapshotMismatch';
   }
 }
@@ -181,15 +183,22 @@ export async function saveOutline(
   const hash = createHash('sha256').update(canonicalJson(outline)).digest('hex');
   const generationId = input.generationId ?? null;
   const created = await conn.db.transaction(async (tx) => {
-    const project = await tx.execute(
-      sql`SELECT id FROM video_projects WHERE id = ${projectId}::uuid AND deleted_at IS NULL FOR UPDATE`,
+    const project = await tx.execute<{ topic_key: string | null }>(
+      sql`SELECT topic_key FROM video_projects WHERE id = ${projectId}::uuid AND deleted_at IS NULL FOR UPDATE`,
     );
     if (!project.rows[0]) throw new ProjectNotFound(projectId);
-    const snap = await tx.execute<{ content: TopicSnapshotContent; content_hash: string }>(
-      sql`SELECT content, content_hash FROM topic_snapshots WHERE project_id = ${projectId}::uuid AND version = ${outline.basedOn.snapshotVersion}`,
+    const snap = await tx.execute<{
+      content: TopicSnapshotContent;
+      content_hash: string;
+      topic_key: string;
+    }>(
+      sql`SELECT content, content_hash, topic_key FROM topic_snapshots WHERE project_id = ${projectId}::uuid AND version = ${outline.basedOn.snapshotVersion}`,
     );
     const s = snap.rows[0];
     if (!s || s.content_hash !== outline.basedOn.snapshotHash) throw new OutlineSnapshotMismatch();
+    // Roadmap 133: only research of the topic that is selected now may feed the outline.
+    const selected = project.rows[0].topic_key;
+    if (selected !== null && selected !== s.topic_key) throw new OutlineSnapshotMismatch();
     if (input.origin === 'generated' || generationId) {
       const g = generationId
         ? (

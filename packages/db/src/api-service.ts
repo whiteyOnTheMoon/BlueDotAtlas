@@ -272,3 +272,4 @@ export {
   saveProjectBrief,
 } from './project-brief-service.js';
 export { getProjectSources, liveRegister, sourceRevisions } from './source-register-service.js';
+export { getResearchHandoff, type ResearchHandoffDto } from './research-handoff-service.js';
