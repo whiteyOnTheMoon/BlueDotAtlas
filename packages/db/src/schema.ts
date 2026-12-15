@@ -1725,3 +1725,51 @@ export const projectBriefs = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 132 (DEC-163): every configuration change of a shared news source is a revision
+ * (written by a trigger on news_sources, so no code path can skip it). Fetch status columns
+ * (ETag, lease, failures, last success) are not configuration and never create a revision.
+ */
+export const newsSourceRevisions = pgTable(
+  'news_source_revisions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => newsSources.id, { onDelete: 'restrict' }),
+    revision: integer('revision').notNull(),
+    change: text('change').notNull(),
+    config: jsonb('config').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('news_source_revisions_unique').on(table.sourceId, table.revision),
+    check(
+      'news_source_revisions_bounded',
+      sql`${table.revision} > 0 AND ${table.change} IN ('created', 'changed', 'deleted') AND jsonb_typeof(${table.config}) = 'object'`,
+    ),
+  ],
+);
+
+/** Roadmap 132 (DEC-163): the active source register frozen with each topic snapshot. */
+export const topicSnapshotSources = pgTable(
+  'topic_snapshot_sources',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    snapshotVersion: integer('snapshot_version').notNull(),
+    registerHash: text('register_hash').notNull(),
+    sources: jsonb('sources').$type<unknown[]>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('topic_snapshot_sources_unique').on(table.projectId, table.snapshotVersion),
+    check(
+      'topic_snapshot_sources_bounded',
+      sql`${table.snapshotVersion} > 0 AND ${table.registerHash} ~ '^[0-9a-f]{64}$' AND jsonb_typeof(${table.sources}) = 'array'`,
+    ),
+  ],
+);

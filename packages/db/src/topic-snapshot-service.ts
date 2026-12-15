@@ -15,6 +15,7 @@ import {
   TopicNotFound,
 } from './project-topic-service.js';
 import { auditEvents, topicSnapshots } from './schema.js';
+import { freezeRegister } from './source-register-service.js';
 import { getTopicClusterByKey, type TopicClusterDto } from './topic-cluster-service.js';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
 
@@ -108,12 +109,21 @@ export async function insertSnapshot(
     content: state.content as unknown as Record<string, unknown>,
     contentHash: state.hash,
   });
+  // Roadmap 132: the active source register is frozen with the snapshot.
+  const register = await freezeRegister(tx, projectId, version);
   await tx.insert(auditEvents).values({
     projectId,
     targetKind: 'project',
     targetId: projectId,
     eventType: 'project.topic_snapshot',
-    details: { version, reason, topicKey: state.topic.key, contentHash: state.hash },
+    details: {
+      version,
+      reason,
+      topicKey: state.topic.key,
+      contentHash: state.hash,
+      registerHash: register.hash,
+      sources: register.sources.length,
+    },
   });
   return version;
 }

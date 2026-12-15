@@ -23,6 +23,7 @@ import { BrandMark } from './brand-mark';
 import { DiscoverTopics } from './discover-topics';
 import { MediaGallery } from './media-gallery';
 import { ProjectBasics } from './project-basics';
+import { ProjectSources } from './project-sources';
 import { ScriptStudio } from './script-studio';
 import { VoiceStudio } from './voice-studio';
 import { RenderNarration } from './voice-approval';
@@ -614,6 +615,10 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
     });
   };
 
+  // Roadmap 132: the per-video source view follows changes in the shared register.
+  const [registerToken, setRegisterToken] = useState(0);
+  const onRegisterChange = useCallback(() => setRegisterToken((n) => n + 1), []);
+
   /** Roadmap 131: title, status and locks after a change in step 1, without a remount. */
   async function refreshProject() {
     try {
@@ -800,7 +805,12 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                       onChanged={() => void refreshProject()}
                     />
                   ) : null}
-                  {current === 2 ? <SourceRegister /> : null}
+                  {current === 2 ? (
+                    <>
+                      <ProjectSources projectId={projectId} refreshToken={registerToken} />
+                      <SourceRegister onRegisterChange={onRegisterChange} />
+                    </>
+                  ) : null}
                   {current === 3 ? (
                     <DiscoverTopics projectId={projectId} readonly={!!readonly} />
                   ) : null}

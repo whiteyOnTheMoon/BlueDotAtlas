@@ -325,3 +325,4 @@ export {
   getProjectBrief,
   saveProjectBrief,
 } from './project-brief-service.js';
+export { getProjectSources, liveRegister, sourceRevisions } from './source-register-service.js';
