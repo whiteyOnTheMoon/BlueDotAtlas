@@ -138,11 +138,20 @@ try {
     checks.push('live Commons search shows results with a loaded preview (thumb/upload.wikimedia.org, no referrer, no tracking parameters) and the origin link to the file page');
 
     // 3. A CC BY (or CC BY-SA) file: credit line in the details, import as unreviewed.
-    // Several queries: satellite imagery is mostly public domain, photos are often CC BY(-SA).
+    // Several queries: satellite imagery is mostly public domain, photos by volunteers are often
+    // CC BY(-SA). Commons' ranking changes, so the photo topics are broad and plentiful.
     let cc = null;
     const kinds = {};
     const candidates = [];
-    for (const q of ['hurricane satellite', 'hurricane damage photo', 'storm surge flooding photo']) {
+    for (const q of [
+      'hurricane satellite',
+      'hurricane damage photo',
+      'storm surge flooding photo',
+      'flooded street',
+      'storm damage house',
+      'fallen tree after storm',
+      'flood water village',
+    ]) {
       const found = await call('GET', '/api/v1/media-search?q=' + encodeURIComponent(q) + '&providers=wikimedia_commons&kinds=image');
       assert.equal(found.status, 200);
       candidates.push(...found.body.candidates.slice(0, 10));

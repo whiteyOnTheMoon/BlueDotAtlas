@@ -99,7 +99,7 @@ Die Details zeigen:
   1. Bedingungsseite abrufen;
   2. suchen, wobei mindestens die Hälfte der Treffer eine geladene Vorschau von `thumb.wikimedia.org` haben muss, mit Link zur Dateiseite;
   3. Lizenzvorschläge der ersten Treffer prüfen, wobei NC/ND immer `unknown` ist;
-  4. eine CC-BY- oder CC-BY-SA-Datei aus mehreren Suchen (Satellitenbilder sind meist gemeinfrei, Fotos oft CC) mit Credit-Zeile als `unreviewed` importieren, mit Credit in allen sechs Kontexten.
+  4. eine CC-BY- oder CC-BY-SA-Datei aus mehreren Suchen (Satellitenbilder sind meist gemeinfrei, Fotos oft CC; sieben breite Suchbegriffe, weil sich die Reihenfolge bei Commons ändert) mit Credit-Zeile als `unreviewed` importieren, mit Credit in allen sechs Kontexten.
 
   Ohne Netz (Sandbox) muss der Ausfall als Anbieter-Status erscheinen.
 
