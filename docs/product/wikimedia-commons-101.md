@@ -10,6 +10,7 @@ Abnahme laut Roadmap: CC-BY-Assets erzeugen korrekte Credit-Angaben; unklare Liz
   - Suche: `generator=search` im Datei-Namensraum (`gsrnamespace=6`) mit `prop=imageinfo` (`url|size|mime|mediatype|extmetadata`, Vorschau 500 px, eine Standard-Thumbnailgröße von Wikimedia). Seitenweise über `gsroffset`; „weitere Treffer“ kommt aus `continue`.
   - Details: dieselbe Abfrage mit `pageids`.
   - `formatversion=2` und `maxlag=5`: Bei Datenbankverzug von Commons antwortet der Adapter mit `rate_limited` und belastet Commons nicht weiter.
+  - Andere API-Fehler im Antworttext (HTTP 200) werden zu `http_error` und behalten den Commons-Code als `apiCode` (nur Buchstaben, Ziffern und `_.:-`, sonst `unknown`). Bei einem überlasteten Suchserver (`search-too-busy`, `search-backend-error`, `internal_api_error_DBQueryError`) fragt der Adapter nach 1,5 s genau einmal erneut.
 - **Nur drei Hosts:**
   - `commons.wikimedia.org` für API und Dateiseiten;
   - `upload.wikimedia.org` für Dateien;
