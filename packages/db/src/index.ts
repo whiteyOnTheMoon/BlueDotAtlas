@@ -298,3 +298,10 @@ export {
   SceneSearchNotReady,
 } from './scene-media-service.js';
 export type { SceneProposalInput } from './scene-media-service.js';
+export {
+  CoverageSceneUnknown,
+  coverageFallbackHistory,
+  getMediaCoverage,
+  mediaCoverageGaps,
+  recordCoverageFallback,
+} from './media-coverage-service.js';

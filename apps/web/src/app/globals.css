@@ -2425,3 +2425,43 @@ a.wizard-step-button:focus-visible {
 .media-badge[data-coverage='gap'] {
   border-left: 6px solid #e8a317;
 }
+
+/* Roadmap 109: media coverage report */
+.media-coverage {
+  display: grid;
+  gap: 12px;
+}
+.coverage-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.coverage-list > li {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-control);
+}
+.coverage-list h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.coverage-warnings,
+.coverage-clips {
+  margin: 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+.media-badge.coverage-gap {
+  border-left: 6px solid #e8a317;
+}
+.media-badge.coverage-fallback {
+  border-left: 6px solid #5a8dee;
+}
+.coverage-fallback {
+  display: grid;
+  gap: 6px;
+  max-width: 40rem;
+}

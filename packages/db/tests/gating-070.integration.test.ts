@@ -27,6 +27,7 @@ test('070 wizard readiness: approvals and media rights of the current version on
       approvals: [],
       artifacts: { unreviewed: 0, blocked: 0 },
       projectMedia: { pending: 0, blocked: 0 },
+      mediaCoverage: { gaps: 0 },
     });
 
     const vid = created.version.id;
