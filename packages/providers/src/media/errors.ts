@@ -48,10 +48,12 @@ export class MediaProviderError extends Error {
   readonly code: MediaErrorCode;
   readonly status: number | undefined;
   readonly retryAfterSeconds: number | undefined;
+  /** The provider's own error code from an answer body (e.g. a MediaWiki API code). */
+  readonly apiCode: string | undefined;
   constructor(
     provider: string,
     code: MediaErrorCode,
-    extra: { status?: number; retryAfterSeconds?: number } = {},
+    extra: { status?: number; retryAfterSeconds?: number; apiCode?: string } = {},
   ) {
     super(`${provider}: ${MEDIA_ERROR_MESSAGES[code]}`);
     this.name = 'MediaProviderError';
@@ -59,6 +61,7 @@ export class MediaProviderError extends Error {
     this.code = code;
     this.status = extra.status;
     this.retryAfterSeconds = extra.retryAfterSeconds;
+    this.apiCode = extra.apiCode;
   }
   get transient() {
     return TRANSIENT_ERRORS.has(this.code);
@@ -73,6 +76,7 @@ export class MediaProviderError extends Error {
       ...(this.retryAfterSeconds !== undefined
         ? { retryAfterSeconds: this.retryAfterSeconds }
         : {}),
+      ...(this.apiCode !== undefined ? { apiCode: this.apiCode } : {}),
       transient: this.transient,
     };
   }

@@ -30,6 +30,8 @@ import type { LicenseKind, MediaKind } from '@bluedotatlas/core/media-assets';
 
 export const COMMONS_ID = 'wikimedia_commons';
 export const COMMONS_API = 'https://commons.wikimedia.org/w/api.php';
+/** Pause before the single retry of a busy search backend. */
+export const COMMONS_RETRY_MS = 1500;
 export const COMMONS_TERMS_URL =
   'https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/en';
 // Thumbnails are served from thumb.wikimedia.org (seen live 14.12.2026), files from upload.
@@ -413,18 +415,32 @@ function api(params: Record<string, string>) {
   return url.href;
 }
 
+/** MediaWiki answer codes for a busy or failing search backend: worth one quick retry. */
+const RETRY_CODES = new Set([
+  'search-too-busy',
+  'search-backend-error',
+  'internal_api_error_DBQueryError',
+]);
+const API_CODE = /^[A-Za-z0-9_.:-]{1,80}$/;
+
 async function query(params: Record<string, string>, ctx: ProviderContext) {
-  const answer = await fetchProviderJson<CommonsAnswer>(COMMONS_ID, api(params), ctx, {
-    hosts: HOSTS,
-  });
-  if (answer.error) {
-    const code = String(answer.error.code ?? '');
+  for (let attempt = 1; ; attempt++) {
+    const answer = await fetchProviderJson<CommonsAnswer>(COMMONS_ID, api(params), ctx, {
+      hosts: HOSTS,
+    });
+    if (!answer.error) return answer;
+    const raw = String(answer.error.code ?? '');
+    const apiCode = API_CODE.test(raw) ? raw : 'unknown';
+    if (attempt === 1 && RETRY_CODES.has(apiCode)) {
+      await new Promise((r) => setTimeout(r, COMMONS_RETRY_MS));
+      continue;
+    }
     throw new MediaProviderError(
       COMMONS_ID,
-      code === 'maxlag' || code === 'ratelimited' ? 'rate_limited' : 'http_error',
+      apiCode === 'maxlag' || apiCode === 'ratelimited' ? 'rate_limited' : 'http_error',
+      { apiCode },
     );
   }
-  return answer;
 }
 
 /** Search text with the file type keyword when exactly one kind is asked for. */

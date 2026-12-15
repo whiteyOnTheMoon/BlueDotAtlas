@@ -198,7 +198,20 @@ test('101 details: invalid ids, missing pages, API errors and foreign hosts', as
   const lag = commonsFetch((url, reply) => reply({ error: { code: 'maxlag', info: 'Waiting for a database server' } }));
   await assert.rejects(registry(lag.impl).search('wikimedia_commons', { text: 'storm' }), { code: 'rate_limited' });
   const other = commonsFetch((url, reply) => reply({ error: { code: 'internal_api_error' } }));
-  await assert.rejects(registry(other.impl).search('wikimedia_commons', { text: 'storm' }), { code: 'http_error' });
+  await assert.rejects(registry(other.impl).search('wikimedia_commons', { text: 'storm' }), { code: 'http_error', apiCode: 'internal_api_error' });
+  // A busy search backend gets exactly one retry; the API code is kept for diagnosis.
+  let busyCalls = 0;
+  const busyOnce = commonsFetch((url, reply) => (++busyCalls === 1 ? reply({ error: { code: 'search-too-busy' } }) : reply(search)));
+  const recovered = await registry(busyOnce.impl).search('wikimedia_commons', { text: 'storm' });
+  assert.ok(recovered.candidates.length > 0);
+  assert.equal(busyCalls, 2);
+  let busyAlways = 0;
+  const busy = commonsFetch((url, reply) => (++busyAlways, reply({ error: { code: 'search-too-busy' } })));
+  const err = await registry(busy.impl).search('wikimedia_commons', { text: 'storm' }).catch((e) => e);
+  assert.equal(busyAlways, 2);
+  assert.deepEqual([err.code, err.toJSON().apiCode, err.transient], ['http_error', 'search-too-busy', true]);
+  const weird = commonsFetch((url, reply) => reply({ error: { code: '<script>' } }));
+  await assert.rejects(registry(weird.impl).search('wikimedia_commons', { text: 'storm' }), { apiCode: 'unknown' });
   const odd = commonsFetch((url, reply) => reply({ query: { pages: 'x' } }));
   await assert.rejects(registry(odd.impl).search('wikimedia_commons', { text: 'storm' }), { code: 'unexpected_response' });
   const empty = commonsFetch((url, reply) => reply({ batchcomplete: true }));

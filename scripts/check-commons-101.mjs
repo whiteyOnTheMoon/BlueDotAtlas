@@ -104,7 +104,12 @@ try {
   await outcome.waitFor({ timeout: 45_000 });
   const status = await outcome.getAttribute('data-outcome');
   if (status !== 'ok') {
-    assert.ok(!live, 'live Commons search must succeed in CI: ' + (await outcome.innerText()));
+    if (live) {
+      // Diagnosis: the API outcome carries the provider's HTTP status (403, 429, 5xx …).
+      const direct = await call('GET', '/api/v1/media-search?q=hurricane%20satellite&providers=wikimedia_commons');
+      const detail = JSON.stringify(direct.body?.providers?.find((p) => p.provider === 'wikimedia_commons') ?? direct.body);
+      assert.fail('live Commons search must succeed in CI: ' + (await outcome.innerText()) + ' | API outcome: ' + detail);
+    }
     assert.equal(status, 'error');
     assert.match(await outcome.innerText(), /could not be reached|did not answer|answered with an error|slow down|not on the provider host list/);
     await page.screenshot({ path: resolve(out, 'commons-offline.png'), fullPage: true });
@@ -133,11 +138,20 @@ try {
     checks.push('live Commons search shows results with a loaded preview (thumb/upload.wikimedia.org, no referrer, no tracking parameters) and the origin link to the file page');
 
     // 3. A CC BY (or CC BY-SA) file: credit line in the details, import as unreviewed.
-    // Several queries: satellite imagery is mostly public domain, photos are often CC BY(-SA).
+    // Several queries: satellite imagery is mostly public domain, photos by volunteers are often
+    // CC BY(-SA). Commons' ranking changes, so the photo topics are broad and plentiful.
     let cc = null;
     const kinds = {};
     const candidates = [];
-    for (const q of ['hurricane satellite', 'hurricane damage photo', 'storm surge flooding photo']) {
+    for (const q of [
+      'hurricane satellite',
+      'hurricane damage photo',
+      'storm surge flooding photo',
+      'flooded street',
+      'storm damage house',
+      'fallen tree after storm',
+      'flood water village',
+    ]) {
       const found = await call('GET', '/api/v1/media-search?q=' + encodeURIComponent(q) + '&providers=wikimedia_commons&kinds=image');
       assert.equal(found.status, 200);
       candidates.push(...found.body.candidates.slice(0, 10));
