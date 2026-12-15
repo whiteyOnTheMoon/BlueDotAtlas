@@ -1649,3 +1649,31 @@ export const mediaCoverageFallbacks = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 110 (DEC-160): media selection per scene (MediaSelectionVersion). Every change by the
+ * editor or the automatic preselection is a new full snapshot; rows are append-only.
+ */
+export const mediaSelectionVersions = pgTable(
+  'media_selection_versions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    scriptVersion: integer('script_version').notNull(),
+    scriptHash: text('script_hash').notNull(),
+    origin: text('origin').notNull(),
+    changed: jsonb('changed').$type<string[]>().notNull(),
+    selection: jsonb('selection').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('media_selection_versions_unique').on(table.projectId, table.version),
+    check(
+      'media_selection_versions_bounded',
+      sql`${table.version} > 0 AND ${table.scriptVersion} > 0 AND ${table.scriptHash} ~ '^[0-9a-f]{64}$' AND ${table.origin} IN ('auto', 'manual') AND jsonb_typeof(${table.changed}) = 'array' AND jsonb_typeof(${table.selection}) = 'object'`,
+    ),
+  ],
+);

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MediaSuggestions } from './media-suggestions';
 import { MediaCoverage } from './media-coverage';
+import { MediaSelection } from './media-selection';
 import { SceneMediaSuggestions } from './scene-media-suggestions';
 import { PROJECT_RIGHTS_LABELS, ProjectMediaRights } from './project-media-rights';
 
@@ -321,6 +322,7 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
         refreshToken={gallery}
         rightsToken={rights}
       />
+      <MediaSelection projectId={projectId} readonly={readonly} refreshToken={rights} />
       <form
         className="media-gallery-filters"
         role="search"

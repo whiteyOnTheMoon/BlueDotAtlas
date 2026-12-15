@@ -305,3 +305,10 @@ export {
   mediaCoverageGaps,
   recordCoverageFallback,
 } from './media-coverage-service.js';
+export {
+  getMediaSelection,
+  recordSceneSelection,
+  runAutoPreselection,
+  SelectionAssetInvalid,
+  SelectionConflict,
+} from './media-selection-service.js';
