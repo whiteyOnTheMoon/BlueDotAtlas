@@ -1,6 +1,14 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { assertProjectTransition, wizardSteps, type ProjectStatus } from '@bluedotatlas/core';
-import { auditEvents, projectVersions, renderJobs, stepProgress, videoProjects } from './schema.js';
+import type { ProjectBriefInput } from '@bluedotatlas/core/project-brief';
+import {
+  auditEvents,
+  projectBriefs,
+  projectVersions,
+  renderJobs,
+  stepProgress,
+  videoProjects,
+} from './schema.js';
 import type { ReturnTypeOfOpenDatabase } from './types.js';
 
 /** Pure transaction service: external HTTP access is guarded by the separate 026 API layer. */
@@ -22,7 +30,7 @@ export class ProjectConflict extends Error {
 /** Atomic first version + all seven steps + event, with no implicit render or publish. */
 export async function createProject(
   { db }: ReturnTypeOfOpenDatabase,
-  input: { title: string; snapshot?: Record<string, unknown> },
+  input: { title: string; snapshot?: Record<string, unknown>; brief?: ProjectBriefInput },
 ) {
   const title = input.title.trim();
   if (!title) throw new Error('Project title is required');
@@ -44,6 +52,15 @@ export async function createProject(
         status: index === 0 ? ('active' as const) : ('pending' as const),
       })),
     );
+    // Roadmap 131: the "New Video" basics as brief revision 1 – no job, no provider call.
+    const brief = input.brief ?? { language: 'en', targetMinutes: null, note: null };
+    await tx.insert(projectBriefs).values({
+      projectId: project.id,
+      revision: 1,
+      language: brief.language,
+      targetMinutes: brief.targetMinutes,
+      note: brief.note,
+    });
     await tx.insert(auditEvents).values({
       projectId: project.id,
       targetKind: 'project',
