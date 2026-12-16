@@ -68,6 +68,7 @@ export function ScenePlanPanel({ projectId }: { projectId: string }) {
     setBusy(false);
     if (res?.ok && body && 'plan' in body) {
       setState(body);
+      window.dispatchEvent(new Event('bda:scene-plan-saved'));
       setNotice(
         body.created
           ? `Saved as scene plan version ${body.saved.latest?.version}.`

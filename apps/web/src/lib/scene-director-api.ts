@@ -48,7 +48,7 @@ function known(error: unknown) {
   return null;
 }
 
-async function narrationInput(connection: Connection, id: string) {
+export async function narrationInput(connection: Connection, id: string) {
   const found = await approvedNarration(connection, id);
   if (!found.narration) return { narration: null, reasons: found.reasons };
   const { approval, take } = found.narration;
@@ -67,7 +67,7 @@ async function narrationInput(connection: Connection, id: string) {
   return { narration, reasons: [] as string[] };
 }
 
-async function current(connection: Connection, id: string) {
+export async function currentScenePlan(connection: Connection, id: string) {
   const { narration, reasons } = await narrationInput(connection, id);
   const plan = await buildScenePlan(connection, id, narration);
   const saved = await getSavedScenePlans(connection, id);
@@ -89,7 +89,7 @@ export async function getScenePlanRoute(request: NextRequest, params: Promise<{ 
   if (!id) return problem(400, 'invalid_input', 'Invalid project identifier', 'id');
   return databaseAction(async (connection) => {
     try {
-      return result(await current(connection, id));
+      return result(await currentScenePlan(connection, id));
     } catch (error) {
       const response = known(error);
       if (response) return response;
