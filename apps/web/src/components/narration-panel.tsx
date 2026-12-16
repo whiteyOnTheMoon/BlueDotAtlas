@@ -66,6 +66,31 @@ type Voice = { presetId: string; voiceId: string; language: string; speed: numbe
 
 const problem = (body: unknown) =>
   (body as { error?: { code?: string; message?: string } } | null)?.error ?? {};
+// Why a segment failed, in words (codes from the voice provider, 122).
+const segmentError: Record<string, string> = {
+  rate_limited: 'the voice provider asked to slow down (too many requests in a short time)',
+  timeout: 'the voice provider did not answer in time',
+  unreachable: 'the voice provider could not be reached',
+  upstream_error: 'the voice provider answered with an error',
+  no_audio: 'the voice provider answered without audio',
+  unexpected_response: 'the voice provider answered in an unexpected format',
+  blocked_content: 'the voice provider blocked this text; change the wording',
+  budget_exceeded: 'the monthly AI budget is used up',
+  approval_required: 'the cost needs an explicit approval',
+  unauthorized: 'the voice provider refused the API key',
+  script_changed: 'the script changed; start a new take',
+};
+// Errors that usually pass: the take waits and tries again by itself (139, DEC-174).
+const TRANSIENT = new Set([
+  'tts_rate_limited',
+  'tts_timeout',
+  'tts_unreachable',
+  'tts_upstream_error',
+  'tts_no_audio',
+]);
+const RETRY_WAIT_SECONDS = [20, 45, 90];
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 const statusLabel: Record<Segment['status'], string> = {
   pending: 'waiting',
   reused: 'reused',
@@ -110,12 +135,28 @@ export function NarrationPanel({
 
   async function runTake(take: Take) {
     let current = take;
+    let retry = 0;
     while (current.status !== 'succeeded') {
       const r = await post('/takes/' + current.id + '/run', {});
       if (r.status !== 200) {
-        setNotice(problem(r.body).message ?? 'The take stopped.');
+        const p = problem(r.body);
+        // A gateway timeout or no answer counts as transient too; the next step continues.
+        const transient = TRANSIENT.has(p.code ?? '') || [0, 502, 503, 504, 524].includes(r.status);
+        if (transient && retry < RETRY_WAIT_SECONDS.length) {
+          const seconds = RETRY_WAIT_SECONDS[retry++]!;
+          setNotice(
+            `${p.message ?? 'The voice provider did not answer.'} Trying again in ${seconds} s (attempt ${retry} of ${RETRY_WAIT_SECONDS.length})…`,
+          );
+          await load();
+          await wait(seconds * 1000);
+          continue;
+        }
+        setNotice(
+          `${p.message ?? 'The take stopped.'}${p.code ? ' (' + p.code + ')' : ''} Use “Resume take” to continue; finished segments are kept.`,
+        );
         return;
       }
+      retry = 0;
       current = (r.body as { take: Take }).take;
       setNotice(
         `Narration ${current.reusedSegments + current.generatedSegments} of ${current.totalSegments} segments…`,
@@ -284,6 +325,11 @@ export function NarrationPanel({
                       }
                     >
                       <span className="script-status">{statusLabel[s.status]}</span> {s.text}
+                      {s.status === 'failed' && s.errorCode ? (
+                        <p className="muted" data-segment-error={s.errorCode}>
+                          Failed: {segmentError[s.errorCode] ?? s.errorCode} ({s.errorCode}).
+                        </p>
+                      ) : null}
                       {qaOf(s.segmentId)?.findings.length ? (
                         <ul className="narration-findings">
                           {qaOf(s.segmentId)!.findings.map((f) => (

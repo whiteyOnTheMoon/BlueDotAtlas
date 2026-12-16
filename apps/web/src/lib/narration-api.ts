@@ -362,7 +362,8 @@ export async function runNarrationStepRoute(
           projectId: id,
           monthlyCapEur: monthlyCapFromEnv(process.env),
           retries: 1,
-          timeoutMs: 60_000,
+          // One attempt and one retry stay below the ~100 s a proxy in front may allow.
+          timeoutMs: 40_000,
         });
         await completeNarrationSegment(connection, {
           takeId,

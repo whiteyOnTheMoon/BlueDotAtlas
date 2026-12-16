@@ -11,8 +11,12 @@ import { canonicalJson } from './topic-snapshot.js';
 import type { PreviewSettings } from './voice-preview.js';
 
 export const NARRATION_AUDIO_VERSION = 'narration-audio-126-v1';
-/** Segments one run step speaks at most (keeps a request well under a minute). */
-export const NARRATION_STEP_SEGMENTS = 4;
+/**
+ * Segments one run step speaks at most. One per request (139, DEC-174): a request stays well
+ * under the ~100 s a proxy in front (e.g. a Cloudflare tunnel) allows, and progress shows
+ * after every segment.
+ */
+export const NARRATION_STEP_SEGMENTS = 1;
 
 export type NarrationSegmentPlan = {
   sectionId: string;
