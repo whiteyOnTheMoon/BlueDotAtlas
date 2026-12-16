@@ -359,3 +359,5 @@ export {
   type StudioRenderClaim,
   type StudioRenderManifest,
 } from './studio-render-service.js';
+
+export { productionLogFacts } from './production-log-service.js';

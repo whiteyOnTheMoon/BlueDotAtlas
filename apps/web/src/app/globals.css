@@ -1593,7 +1593,7 @@ a.wizard-step-button:focus-visible {
   padding: 4px 10px 4px 0;
   text-align: left;
   border-bottom: 1px solid var(--divider);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* Roadmap 093: research brief. Verdicts are written out, not shown by colour alone. */
@@ -2856,4 +2856,31 @@ a.wizard-step-button:focus-visible {
 .dependency-reasons {
   flex-basis: 100%;
   color: var(--muted);
+}
+
+/* Roadmap 139: production log. */
+.production-log {
+  min-width: 0;
+}
+.production-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.production-table {
+  font-size: 0.9rem;
+}
+.production-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.production-table th,
+.production-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--divider);
+  overflow-wrap: anywhere;
+}
+.production-timeline li[data-entry-outcome='failed'] {
+  color: #b3261e;
 }
