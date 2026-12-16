@@ -32,6 +32,7 @@
     "./media-cache": "./dist/media-cache.js",
     "./project-rights": "./dist/project-rights.js",
     "./media-initial-search": "./dist/media-initial-search.js",
+    "./scene-director": "./dist/scene-director.js",
     "./scene-media-search": "./dist/scene-media-search.js",
     "./media-coverage": "./dist/media-coverage.js",
     "./media-selection": "./dist/media-selection.js",

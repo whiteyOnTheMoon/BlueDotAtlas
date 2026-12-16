@@ -26,6 +26,7 @@ import { ProjectBasics } from './project-basics';
 import { ProjectSources } from './project-sources';
 import { ResearchHandoff } from './research-handoff';
 import { MediaWorkflowPanel } from './media-workflow';
+import { ScenePlanPanel } from './scene-plan';
 import { ScriptStudio } from './script-studio';
 import { VoiceStudio } from './voice-studio';
 import { RenderNarration } from './voice-approval';
@@ -877,6 +878,7 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                   {current === 7 ? (
                     <>
                       <RenderNarration projectId={projectId} />
+                      <ScenePlanPanel projectId={projectId} />
                       <RenderReadiness projectId={projectId} blockers={blockers} guard={guard} />
                     </>
                   ) : null}

@@ -2662,3 +2662,63 @@ a.wizard-step-button:focus-visible {
   align-items: center;
   gap: 8px;
 }
+
+/* Roadmap 135: scene plan in step 7 */
+.scene-plan {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.scene-plan p {
+  margin: 0;
+}
+.scene-plan .table-scroll {
+  overflow-x: auto;
+}
+.scene-plan-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.scene-plan-table th,
+.scene-plan-table td {
+  border-top: 1px solid #c8ccd2;
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.scene-plan-table tr[data-gaps]:not([data-gaps='0']) {
+  border-left: 6px solid #b85c00;
+}
+.scene-plan-ready,
+.scene-plan-gaps {
+  font-weight: 700;
+}
+.scene-plan > .button {
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  .scene-plan-table thead {
+    display: none;
+  }
+  .scene-plan-table,
+  .scene-plan-table tbody,
+  .scene-plan-table tr,
+  .scene-plan-table th,
+  .scene-plan-table td {
+    display: block;
+  }
+  .scene-plan-table tr {
+    border-top: 1px solid #c8ccd2;
+    padding: 6px 0;
+  }
+  .scene-plan-table th,
+  .scene-plan-table td {
+    border-top: 0;
+    padding: 2px 6px;
+  }
+  .scene-plan-table td::before {
+    content: attr(data-label) ': ';
+    font-weight: 700;
+  }
+}

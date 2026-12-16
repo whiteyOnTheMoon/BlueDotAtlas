@@ -1802,3 +1802,33 @@ export const mediaWorkflowRuns = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 135 (DEC-166): scene plans of the SceneDirectorJob. Each version is the whole plan
+ * for one approved script and one approved narration timing; append-only.
+ */
+export const scenePlans = pgTable(
+  'scene_plans',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    scriptVersion: integer('script_version').notNull(),
+    scriptHash: text('script_hash').notNull(),
+    takeId: uuid('take_id'),
+    timingHash: text('timing_hash'),
+    plan: jsonb('plan').$type<Record<string, unknown>>().notNull(),
+    planHash: text('plan_hash').notNull(),
+    ready: boolean('ready').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('scene_plans_unique').on(table.projectId, table.version),
+    check(
+      'scene_plans_bounded',
+      sql`${table.version} > 0 AND ${table.scriptVersion} > 0 AND ${table.scriptHash} ~ '^[0-9a-f]{64}$' AND ${table.planHash} ~ '^[0-9a-f]{64}$' AND (${table.timingHash} IS NULL OR ${table.timingHash} ~ '^[0-9a-f]{64}$') AND jsonb_typeof(${table.plan}) = 'object'`,
+    ),
+  ],
+);
