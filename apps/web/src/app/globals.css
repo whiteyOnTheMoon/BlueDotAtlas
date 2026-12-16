@@ -2908,3 +2908,25 @@ a.wizard-step-button:focus-visible {
 .script-findings li .button {
   margin-inline-start: 0.5rem;
 }
+/* Roadmap 139 (DEC-173): script-wide findings and the false-alarm reason */
+.script-wide-findings {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  min-width: 0;
+}
+.script-finding-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+.script-finding-review input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.script-finding-review .button {
+  margin-inline-start: 0;
+}

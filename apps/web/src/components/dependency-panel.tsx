@@ -50,7 +50,8 @@ export function DependencyPanel({
   full?: boolean;
 }) {
   const [report, setReport] = useState<Report | null>(null);
-  const [failed, setFailed] = useState(false);
+  // HTTP status of the last failed load (0 = no answer), null when it loaded.
+  const [failed, setFailed] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/v1/projects/${projectId}/dependencies`, {
@@ -58,10 +59,10 @@ export function DependencyPanel({
     }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as Report | null;
     if (!res?.ok || !body?.artifacts) {
-      setFailed(true);
+      setFailed(res?.status ?? 0);
       return;
     }
-    setFailed(false);
+    setFailed(null);
     setReport(body);
   }, [projectId]);
 
@@ -75,10 +76,14 @@ export function DependencyPanel({
     };
   }, [load]);
 
-  if (failed)
+  if (failed !== null)
     return (
-      <p className="muted" role="status">
-        The dependency check could not be loaded.
+      <p className="muted" role="status" data-dependencies-failed={failed}>
+        The dependency check could not be loaded
+        {failed ? ` (HTTP ${failed})` : ' (no answer from the server)'}.{' '}
+        <button type="button" className="button button-secondary" onClick={() => void load()}>
+          Try again
+        </button>
       </p>
     );
   if (!report) return null;

@@ -93,6 +93,8 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
   const [failed, setFailed] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // A false alarm needs a short reason (the server requires at least 5 characters).
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [viewing, setViewing] = useState<Version | null>(null);
@@ -175,6 +177,50 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
 
   const sections = latest.document.sections;
   const openIssues = findings.filter((f) => f.open && f.severity === 'issue');
+  // Findings about the whole script (e.g. one figure given differently in two places) belong to
+  // no single segment; they are listed above the scenes so they can be resolved too.
+  const scriptWide = findings.filter((f) => f.open && f.segmentId === null);
+  const findingItem = (f: (typeof findings)[number]) => {
+    const reason = (reasons[f.id] ?? '').trim();
+    const isIssue = f.severity === 'issue';
+    return (
+      <li key={f.id} data-finding={f.code} data-severity={f.severity}>
+        <strong>{isIssue ? 'Issue' : 'Warning'}:</strong> {f.message}
+        {!readonly ? (
+          <span className="script-finding-review">
+            {isIssue ? (
+              <input
+                type="text"
+                aria-label={'Why is this a false alarm? (' + f.code + ')'}
+                placeholder="Why is this a false alarm?"
+                maxLength={500}
+                value={reasons[f.id] ?? ''}
+                data-review-reason={f.id}
+                onChange={(e) => setReasons({ ...reasons, [f.id]: e.target.value })}
+              />
+            ) : null}
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy || (isIssue && reason.length < 5)}
+              data-review-finding={f.id}
+              onClick={() =>
+                void act(
+                  isIssue ? 'Marked as a false alarm.' : 'Warning accepted.',
+                  base + '/fact-check/reviews',
+                  isIssue
+                    ? { findingId: f.id, decision: 'false_positive', note: reason }
+                    : { findingId: f.id, decision: 'accepted' },
+                )
+              }
+            >
+              {isIssue ? 'False alarm' : 'Accept'}
+            </button>
+          </span>
+        ) : null}
+      </li>
+    );
+  };
 
   return (
     <section className="panel-card script-studio" aria-labelledby="script-studio-title">
@@ -197,6 +243,17 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
       <p className="muted" role="status" aria-live="polite" data-script-notice>
         {notice}
       </p>
+
+      {scriptWide.length ? (
+        <div className="script-wide-findings" data-script-wide-findings>
+          <h4>Findings for the whole script</h4>
+          <p className="muted">
+            These concern several scenes at once. Reopen and fix the scenes concerned, or give a
+            short reason and mark the finding as a false alarm.
+          </p>
+          <ul className="script-findings">{scriptWide.map(findingItem)}</ul>
+        </div>
+      ) : null}
 
       <ol className="script-scenes">
         {sections.map((section, index) => {
@@ -252,37 +309,7 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
                         : 'none'}
                     </p>
                     {notes.length ? (
-                      <ul className="script-findings">
-                        {notes.map((f) => (
-                          <li key={f.id} data-finding={f.code} data-severity={f.severity}>
-                            <strong>{f.severity === 'issue' ? 'Issue' : 'Warning'}:</strong>{' '}
-                            {f.message}
-                            {!readonly ? (
-                              <button
-                                type="button"
-                                className="button button-secondary"
-                                disabled={busy}
-                                data-review-finding={f.id}
-                                onClick={() =>
-                                  void act(
-                                    f.severity === 'issue'
-                                      ? 'Marked as a false alarm.'
-                                      : 'Warning accepted.',
-                                    base + '/fact-check/reviews',
-                                    {
-                                      findingId: f.id,
-                                      decision:
-                                        f.severity === 'issue' ? 'false_positive' : 'accepted',
-                                    },
-                                  )
-                                }
-                              >
-                                {f.severity === 'issue' ? 'False alarm' : 'Accept'}
-                              </button>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
+                      <ul className="script-findings">{notes.map(findingItem)}</ul>
                     ) : null}
                     {changed && !readonly ? (
                       <div className="script-actions">

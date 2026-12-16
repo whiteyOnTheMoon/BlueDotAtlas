@@ -71,9 +71,29 @@ export async function databaseAction(
     } finally {
       await connection.pool.end();
     }
-  } catch {
+  } catch (error) {
+    logUnexpected(error);
     return problem(503, 'service_unavailable', 'Data service temporarily unavailable');
   }
+}
+
+/**
+ * One line per unexpected server error (139, DEC-173), so a 503 can be traced in the container
+ * log. Credentials in connection strings are removed; no request data is logged.
+ */
+export function logUnexpected(error: unknown) {
+  const e = error instanceof Error ? error : new Error(String(error));
+  const clean = (text: string) =>
+    text.replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]*@/gi, '$1<redacted>@').slice(0, 400);
+  const code = (e as { code?: unknown }).code;
+  const where = (e.stack ?? '')
+    .split('\n')
+    .slice(1, 4)
+    .map((l) => l.trim())
+    .join(' | ');
+  console.error(
+    `[api] unexpected ${e.name}${typeof code === 'string' ? ' ' + code : ''}: ${clean(e.message)} @ ${clean(where)}`,
+  );
 }
 
 export async function readCollection(request: NextRequest, collection: ApiCollection) {

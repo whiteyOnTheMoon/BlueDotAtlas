@@ -1,6 +1,6 @@
 # 139 – Full-Wizard-Gate: Produktionslauf von „Create“ bis MP4
 
-**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171, DEC-172 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
+**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171, DEC-172, DEC-173 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
 
 ## Ziel
 
@@ -92,6 +92,8 @@ Thema „Drought“ (NASA Earth Observatory, „A Wet Turnaround for the Four Co
 ### Zweiter Versuch (16.12.2026): zweite Lücke
 
 Schritt 5 meldete „No script yet“, ohne einen Weg zum Skript anzubieten: Gliederung und erster Skriptentwurf gab es nur als API. Behoben mit dem Panel „Outline and draft“ (DEC-172). Zusätzlich lassen sich Faktencheck-Befunde im Editor als Fehlalarm markieren. Eine Durchsicht aller übrigen API-Aufrufe des Probelaufs ergab: Abschnitts- und Skriptfreigabe, Take, Stimmfreigabe und Medien-Fallbacks haben bereits Knöpfe.
+
+Dritte Lücke: Die Skriptfreigabe meldete „2 open fact-check issue(s)“, ohne dass ein Befund zu sehen war. Befunde, die das ganze Skript betreffen (gleicher Fakt mit verschiedenen Zahlen, ein Fakt zu oft zitiert), hängen an keinem Segment und wurden nicht angezeigt. Außerdem scheiterte „False alarm“, weil der Knopf keine Begründung mitschickte. Behoben mit DEC-173.
 
 ### Ergebnis des VPS-Laufs
 
