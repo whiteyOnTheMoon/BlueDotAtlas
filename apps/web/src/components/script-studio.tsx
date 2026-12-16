@@ -132,7 +132,7 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
     setNotice('');
     const res = await post(
       path,
-      path.endsWith('/approval')
+      path.endsWith('/approval') || path.endsWith('/fact-check/reviews')
         ? { scriptVersion: latest.version, ...(body as object) }
         : { parentVersion: latest.version, ...(body as object) },
     );
@@ -167,8 +167,8 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
       <section className="panel-card script-studio" aria-labelledby="script-studio-title">
         <h3 id="script-studio-title">Script</h3>
         <p className="muted" data-script-empty>
-          No script yet. Select a topic, check the outline and draft the narration first; the script
-          then appears here scene by scene.
+          No script yet. Draft the outline and let the AI write the script above; the script then
+          appears here scene by scene.
         </p>
       </section>
     );
@@ -257,6 +257,29 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
                           <li key={f.id} data-finding={f.code} data-severity={f.severity}>
                             <strong>{f.severity === 'issue' ? 'Issue' : 'Warning'}:</strong>{' '}
                             {f.message}
+                            {!readonly ? (
+                              <button
+                                type="button"
+                                className="button button-secondary"
+                                disabled={busy}
+                                data-review-finding={f.id}
+                                onClick={() =>
+                                  void act(
+                                    f.severity === 'issue'
+                                      ? 'Marked as a false alarm.'
+                                      : 'Warning accepted.',
+                                    base + '/fact-check/reviews',
+                                    {
+                                      findingId: f.id,
+                                      decision:
+                                        f.severity === 'issue' ? 'false_positive' : 'accepted',
+                                    },
+                                  )
+                                }
+                              >
+                                {f.severity === 'issue' ? 'False alarm' : 'Accept'}
+                              </button>
+                            ) : null}
                           </li>
                         ))}
                       </ul>

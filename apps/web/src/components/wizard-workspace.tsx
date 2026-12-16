@@ -31,6 +31,7 @@ import { ProductionLogPanel } from './production-log';
 import { RenderControlPanel } from './render-control';
 import { RenderPreflightPanel } from './render-preflight';
 import { ScenePlanPanel } from './scene-plan';
+import { ScriptDraftPanel } from './script-draft';
 import { ScriptStudio } from './script-studio';
 import { VoiceStudio } from './voice-studio';
 import { RenderNarration } from './voice-approval';
@@ -628,6 +629,9 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
   // Roadmap 133: the handoff panel follows the latest topic snapshot of step 3.
   const [snapshotToken, setSnapshotToken] = useState<string | null>(null);
   const onSnapshotChange = useCallback((hash: string | null) => setSnapshotToken(hash), []);
+  // Roadmap 139 (DEC-172): a new script draft reloads the step-5 editor.
+  const [scriptToken, setScriptToken] = useState(0);
+  const onScriptChange = useCallback(() => setScriptToken((n) => n + 1), []);
   // Roadmap 134: after media jobs ran, the step-4 panels reload their data.
   const [mediaToken, setMediaToken] = useState(0);
   const onMediaJobs = useCallback(() => setMediaToken((n) => n + 1), []);
@@ -852,8 +856,17 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                   ) : null}
                   {current === 5 ? (
                     <>
-                      <ScriptStudio projectId={projectId} readonly={!!readonly} />
-                      <DependencyPanel projectId={projectId} change="script" />
+                      <ScriptDraftPanel
+                        projectId={projectId}
+                        readonly={!!readonly}
+                        onChanged={onScriptChange}
+                      />
+                      <ScriptStudio key={scriptToken} projectId={projectId} readonly={!!readonly} />
+                      <DependencyPanel
+                        key={'d' + scriptToken}
+                        projectId={projectId}
+                        change="script"
+                      />
                     </>
                   ) : null}
                   {current === 6 ? (

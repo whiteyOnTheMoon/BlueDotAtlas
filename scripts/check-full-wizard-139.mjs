@@ -469,11 +469,19 @@ try {
     return found;
   });
 
-  // 5. Script: outline, script (local LLM stand-in), visual intents, section approvals, approval.
+  // 5. Script (UI, DEC-172): "Draft outline from the facts", then "Write script with AI"
+  // (local LLM stand-in; visual intents are filled in automatically); approvals via the API.
   const script = await measure('5 Script', async () => {
-    const drafted = await call('POST', base + '/outline/draft', { parentVersion: null });
-    assert.equal(drafted.status, 201, drafted.text);
-    const chapters = drafted.body.outline.outline.chapters;
+    await page.goto(step('script-studio'));
+    const draft = page.locator('[data-script-draft]');
+    await draft.locator('[data-outline-empty]').waitFor();
+    assert.ok(
+      await draft.locator('[data-script-generate]').isDisabled(),
+      'no script before an outline',
+    );
+    await draft.locator('[data-outline-draft]').click();
+    await page.locator('[data-script-draft][data-outline-ok="true"]').waitFor();
+    const chapters = (await call('GET', base + '/outline')).body.latest.outline.chapters;
     // The stand-in LLM speaks exactly the reviewed key points of each chapter.
     const say = (c) =>
       c.keyPoints.map((k) => k.replace(/^Synthetic: /, '')).join(' ') ||
@@ -484,13 +492,20 @@ try {
         segments: [{ text: say(c), claimIds: c.claimIds }],
       })),
     });
-    const v1 = await call('POST', base + '/script/generate', { parentVersion: null });
-    assert.equal(v1.status, 201, v1.text);
+    await draft.locator('[data-script-generate]').click();
+    await page.locator('.script-studio [data-script-version]').waitFor({ timeout: 60_000 });
+    const notice = await draft.locator('[data-script-draft-notice]').innerText();
+    assert.match(notice, /Script draft written/);
     const latest = async () => (await call('GET', base + '/script')).body.latest;
-    const visuals = await call('POST', base + '/script/visual-intents', {
-      parentVersion: (await latest()).version,
-    });
-    assert.ok(visuals.status === 201 || visuals.status === 200, visuals.text);
+    const intents = (await call('GET', base + '/script/visual-intents')).body;
+    assert.equal(
+      intents.scriptVersion,
+      (await latest()).version,
+      'visual intents on the latest version',
+    );
+    checks.push(
+      `step 5: outline drafted and checked in the UI (${chapters.length} chapters), script written with the AI button, visual intents filled in (v${(await latest()).version})`,
+    );
     for (const s of (await latest()).document.sections) {
       const e = await call('POST', base + '/script/edit', {
         parentVersion: (await latest()).version,

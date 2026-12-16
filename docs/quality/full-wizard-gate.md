@@ -1,6 +1,6 @@
 # 139 – Full-Wizard-Gate: Produktionslauf von „Create“ bis MP4
 
-**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
+**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171, DEC-172 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
 
 ## Ziel
 
@@ -37,11 +37,11 @@ Der Lauf geht gegen den Produktionsbuild mit getrenntem Render-Worker. Feeds, LL
 - „+ Create New Video“
 - Quellenregister in Schritt 2
 - „Select Topic“, „Extract facts“ und „Accept updates“ in Schritt 3 (seit DEC-171: Fakten aus lokalen Meldungsseiten, Zitate gegen den Seitentext geprüft)
+- „Draft outline from the facts“ und „Write script with AI“ in Schritt 5 (seit DEC-172)
 - „Save scene plan“, „Generate Video“, Player und Produktionsprotokoll in Schritt 7
 
 **Admin-API mit der Sitzung des Redakteurs:** Das sind dieselben Endpunkte, die die Oberfläche nutzt:
 
-- Gliederung, Skript, Visual-Intents
 - Abschnitts- und Skriptfreigabe
 - Take und Stimmfreigabe
 - Medien-Fallbacks
@@ -78,7 +78,7 @@ Echtes Thema aus den aktiven Quellen, echte Gemini-Texte und -Stimme (Kore), eig
 1. Im Dashboard „+ Create New Video“ (Arbeitstitel, Sprache, Ziellänge).
 2. Schritt 2: Quellen prüfen. Schritt 3: Topic wählen, „Extract facts“, Fakten prüfen, „Accept updates“.
 3. Schritt 4: Mediensuche und Auswahl, Rechte bestätigen, Lücken mit begründetem Fallback.
-4. Schritt 5: Gliederung, Skript, Faktencheck, Freigabe.
+4. Schritt 5: „Draft outline from the facts“ (oder „Write outline with AI“), „Write script with AI“, Szenen prüfen und freigeben, Skript freigeben.
 5. Schritt 6: Stimmprobe, Take, Audio-QA, Freigabe.
 6. Schritt 7: Szenenplan speichern, Preflight grün, „Generate Video“, Render abwarten, MP4 ansehen.
 7. „Download log (Markdown)“ herunterladen und unten einfügen; Abweichungen und Fehler notieren.
@@ -88,6 +88,10 @@ Kosten: Die bezahlten Gemini-Aufrufe laufen über den gemeinsamen 25-€-Topf (0
 ### Erster Versuch (16.12.2026): Lücke gefunden
 
 Thema „Drought“ (NASA Earth Observatory, „A Wet Turnaround for the Four Corners“). Der Research Brief meldete „Not ready: only 0 usable facts; a brief needs at least 5; no primary source“. Ursache: Für Fakten gab es nur die API (090), keine Oberfläche; der CI-Probelauf hatte sie über die API angelegt und die Lücke dadurch verdeckt. Behoben mit der automatischen Faktenerfassung (DEC-171, [Doku](../product/fact-extraction-139.md)).
+
+### Zweiter Versuch (16.12.2026): zweite Lücke
+
+Schritt 5 meldete „No script yet“, ohne einen Weg zum Skript anzubieten: Gliederung und erster Skriptentwurf gab es nur als API. Behoben mit dem Panel „Outline and draft“ (DEC-172). Zusätzlich lassen sich Faktencheck-Befunde im Editor als Fehlalarm markieren. Eine Durchsicht aller übrigen API-Aufrufe des Probelaufs ergab: Abschnitts- und Skriptfreigabe, Take, Stimmfreigabe und Medien-Fallbacks haben bereits Knöpfe.
 
 ### Ergebnis des VPS-Laufs
 
