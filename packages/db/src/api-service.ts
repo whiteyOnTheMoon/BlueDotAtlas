@@ -47,7 +47,11 @@ export { sourceHealth } from './ingestion-service.js';
 export type { FetchRunDto, SourceHealthRow } from './ingestion-service.js';
 export { getNewsItem, listNewsItems } from './news-item-service.js';
 export type { NewsItemDto } from './news-item-service.js';
-export { getTopicCluster, listTopicClusters } from './topic-cluster-service.js';
+export {
+  getTopicCluster,
+  getTopicClusterByKey,
+  listTopicClusters,
+} from './topic-cluster-service.js';
 export type { TopicClusterDto } from './topic-cluster-service.js';
 export {
   acceptTopicUpdates,
@@ -300,3 +304,5 @@ export {
 } from './studio-render-service.js';
 
 export { productionLogFacts } from './production-log-service.js';
+export { saveExtractedFacts } from './fact-extraction-service.js';
+export type { ExtractedClaim, SavedFacts } from './fact-extraction-service.js';

@@ -1,8 +1,11 @@
 // Roadmap 139: the full production path end to end against the production build, measured:
 // Create → Sources → Topic → Media → Script → Voice → Render → MP4, with the production log in
 // step 7. Everything runs through the admin UI and the admin API with the editor's session (no
-// database edits during the run). News feed, LLM and TTS are local stand-ins (no network, no
-// cost); the render is the real Scene V1 render by the separate worker process.
+// database edits during the run). The facts come from "Extract facts" in step 3 (DEC-171): the
+// report pages are read from a local fixture server, the stand-in LLM proposes facts with quotes,
+// and only quotes that are really on the page become claims. News feed, pages, LLM and TTS are
+// local stand-ins (no network, no cost); the render is the real Scene V1 render by the separate
+// worker process.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -70,7 +73,33 @@ function speak(text, scale = 1) {
     }
   return { pcm, words };
 }
+// Report pages the fact extraction reads (as /<host>/<path>, see BDA_FACTS_TEST_PAGE_ORIGIN).
+const PAGES = {
+  'www.nhc.noaa.gov': [
+    'Synthetic: sustained winds of Cyclone Marlin reached 185 km/h on Monday, the center said.',
+    'Synthetic: warm ocean water fuels the cyclone, according to the latest advisory from the center.',
+    'Synthetic: the cyclone formed east of the coast and moved slowly towards land.',
+    'Synthetic: the cyclone made landfall on 15 December 2026 near the harbor town.',
+    'Synthetic: rainfall reached 250 mm in one day at the coastal gauge.',
+  ],
+  'science.example.org': [
+    'Synthetic: satellite images show a clear eye with a diameter of 30 km over the warm sea.',
+  ],
+};
+const pageReads = [];
 const fake = createServer((req, res) => {
+  if (req.method === 'GET') {
+    const host = req.url.split('/')[1];
+    pageReads.push(host);
+    if (!PAGES[host]) {
+      res.writeHead(404, { 'content-type': 'text/html' });
+      return res.end('<p>not found</p>');
+    }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    return res.end(
+      `<!doctype html><html><body><nav><p>Navigation text that is long enough to be a paragraph.</p></nav><article><h1>Cyclone Marlin</h1>${PAGES[host].map((p) => '<p>' + p + '</p>').join('')}</article><footer><p>Footer text that is long enough to be a paragraph too.</p></footer></body></html>`,
+    );
+  }
   let raw = '';
   req.on('data', (c) => (raw += c));
   req.on('end', () => {
@@ -129,6 +158,7 @@ const llmEnv = {
   BDA_TTS_PROVIDER: 'gemini',
   BDA_TTS_PRICE_USD_PER_M_AUDIO_TOKENS: '10',
   BDA_TTS_API_BASE: apiBase,
+  BDA_FACTS_TEST_PAGE_ORIGIN: `http://127.0.0.1:${fake.address().port}`,
 };
 
 // Isolated private storage (output, media) and the worker's scratch directory.
@@ -264,7 +294,7 @@ try {
   }
   await ingest('agency', [
     [
-      'https://agency.example.org/marlin-',
+      'https://www.nhc.noaa.gov/marlin-',
       'Cyclone Marlin intensifies over warm water',
       'Forecasters measured sustained winds of 185 km/h.',
       30,
@@ -306,65 +336,12 @@ try {
       .waitFor();
   });
 
-  // 3. Topic: research claims with evidence (admin API), then "Select Topic" (UI).
+  // 3. Topic (UI): "Select Topic", then "Extract facts" reads the report pages and the
+  // stand-in LLM proposes facts with quotes; "Accept updates" freezes them as snapshot v2.
   const topic = await measure('3 Topic', async () => {
     const topics = (await call('GET', '/api/v1/topic-clusters?limit=200')).body.clusters;
     const found = topics.find((c) => c.members.some((m) => m.title.endsWith('[' + tag + ']')));
     assert.ok(found, 'cyclone topic built from both feeds');
-    const claim = async (body, evidence) => {
-      const r = await call('POST', '/api/v1/claims', { topicKey: found.key, ...body });
-      assert.equal(r.status, 201, r.text);
-      for (const e of evidence) {
-        const ev = await call('POST', `/api/v1/claims/${r.body.id}/evidence`, {
-          kind: 'primary',
-          url: 'https://agency.example.org/' + randomUUID(),
-          publisher: 'Example Cyclone Center',
-          locator: 'Advisory 4',
-          ...e,
-        });
-        assert.equal(ev.status, 201, ev.text);
-      }
-      const s = await call('PATCH', '/api/v1/claims/' + r.body.id, {
-        status: 'supported',
-        confidence: 'high',
-      });
-      assert.equal(s.status, 200, s.text);
-      return r.body.id;
-    };
-    await claim(
-      {
-        statement: 'Synthetic: sustained winds reached 185 km/h.',
-        kind: 'measurement',
-        value: 185,
-        unit: 'km/h',
-        observedAt: hoursAgo(31),
-      },
-      [{}],
-    );
-    await claim({ statement: 'Synthetic: warm ocean water fuels the cyclone.', kind: 'context' }, [
-      { publisher: 'Example Ocean Institute', locator: 'Bulletin 2' },
-    ]);
-    await claim({ statement: 'Synthetic: the cyclone formed east of the coast.', kind: 'event' }, [
-      { locator: 'Advisory 1' },
-    ]);
-    await claim(
-      {
-        statement: 'Synthetic: the cyclone made landfall on 15 December 2026.',
-        kind: 'event',
-        observedAt: hoursAgo(10),
-      },
-      [{ locator: 'Advisory 9' }],
-    );
-    await claim(
-      {
-        statement: 'Synthetic: rainfall reached 250 mm in one day.',
-        kind: 'measurement',
-        value: 250,
-        unit: 'mm',
-        observedAt: hoursAgo(9),
-      },
-      [{ locator: 'Rain gauge summary' }],
-    );
     await page.goto(step('discover-topics'));
     const card = page.locator(`[data-topic-key="${found.key}"]`);
     await page.locator('[data-topic-key]').first().waitFor();
@@ -375,6 +352,120 @@ try {
     }
     await card.getByRole('button', { name: /^Select Topic/ }).click();
     await page.locator('.research-handoff[data-handoff-snapshot="1"]').waitFor();
+    // The LLM sees the pages as "A<n> ¶<k>"; NHC (institution, primary) is read first.
+    const fact = (article, paragraph, quote, statement, kind, extra = {}) => ({
+      article,
+      paragraph,
+      quote,
+      statement,
+      kind,
+      value: null,
+      unit: null,
+      observedAt: null,
+      observedUntil: null,
+      ...extra,
+    });
+    modelAnswer = JSON.stringify({
+      facts: [
+        fact(
+          'A1',
+          1,
+          'sustained winds of Cyclone Marlin reached 185 km/h',
+          'Synthetic: sustained winds reached 185 km/h.',
+          'measurement',
+          { value: 185, unit: 'km/h' },
+        ),
+        fact(
+          'A1',
+          2,
+          'warm ocean water fuels the cyclone',
+          'Synthetic: warm ocean water fuels the cyclone.',
+          'context',
+        ),
+        fact(
+          'A1',
+          3,
+          'the cyclone formed east of the coast',
+          'Synthetic: the cyclone formed east of the coast.',
+          'event',
+        ),
+        fact(
+          'A1',
+          4,
+          'the cyclone made landfall on 15 December 2026',
+          'Synthetic: the cyclone made landfall on 15 December 2026.',
+          'event',
+          { observedAt: '2026-12-15' },
+        ),
+        // Wrong paragraph number: found in paragraph 5 by the check.
+        fact(
+          'A1',
+          1,
+          'rainfall reached 250 mm in one day',
+          'Synthetic: rainfall reached 250 mm in one day.',
+          'measurement',
+          { value: 250, unit: 'mm' },
+        ),
+        // Secondary page: stored, but unverified (a key figure needs a primary source).
+        fact(
+          'A2',
+          1,
+          'a clear eye with a diameter of 30 km',
+          'Synthetic: the eye had a diameter of 30 km.',
+          'measurement',
+          { value: 30, unit: 'km' },
+        ),
+        // Invented: not on any page, rejected.
+        fact(
+          'A1',
+          2,
+          'the strongest cyclone ever recorded in the region',
+          'Synthetic: it was the strongest cyclone ever recorded.',
+          'event',
+        ),
+        // Number not in the quote, rejected.
+        fact(
+          'A1',
+          5,
+          'rainfall reached 250 mm in one day',
+          'Synthetic: rainfall reached 300 mm in one day.',
+          'measurement',
+          { value: 250, unit: 'mm' },
+        ),
+      ],
+    });
+    const panel = page.locator('[data-fact-extraction]');
+    await panel.locator('[data-extract-facts]').click();
+    await page
+      .locator('[data-fact-extraction][data-facts-created], [data-extract-error]')
+      .first()
+      .waitFor({ timeout: 60_000 });
+    if (await panel.locator('[data-extract-error]').count())
+      throw new Error('extract: ' + (await panel.locator('[data-extract-error]').innerText()));
+    assert.equal(await panel.getAttribute('data-facts-created'), '6');
+    assert.equal(await panel.getAttribute('data-facts-supported'), '5');
+    assert.equal(await panel.locator('[data-page-status="read"]').count(), 2);
+    assert.match(await panel.locator('[data-extract-summary]').innerText(), /2 rejected/);
+    assert.deepEqual(pageReads.slice(0, 2), ['www.nhc.noaa.gov', 'science.example.org']);
+    const stored = (await call('GET', '/api/v1/claims?topicKey=' + found.key)).body;
+    const rain = stored.claims.find((c) => c.statement.includes('250 mm'));
+    assert.equal(rain.evidence[0].locator, 'paragraph 5');
+    assert.equal(rain.evidence[0].kind, 'primary');
+    assert.equal(rain.evidence[0].excerpt, 'rainfall reached 250 mm in one day');
+    assert.equal(stored.claims.find((c) => c.statement.includes('30 km')).status, 'unverified');
+    // A second run finds nothing new (same statements are recognized).
+    const again = await call('POST', `/api/v1/topic-clusters/${found.key}/facts/extract`, {
+      projectId,
+    });
+    assert.equal(again.status, 201, again.text);
+    assert.equal(again.body.created.length, 0);
+    assert.equal(again.body.duplicates, 6);
+    await page.getByRole('button', { name: /^Accept updates as snapshot v2/ }).click();
+    await page.locator('.research-handoff[data-handoff-snapshot="2"]').waitFor();
+    await page.locator('.research-handoff[data-handoff-facts="5"]').waitFor();
+    checks.push(
+      'step 3: Extract facts → 6 facts from 2 pages (5 primary, confirmed; 1 secondary, unverified), 2 invented/mismatched proposals rejected, rerun idempotent, accepted as snapshot v2 with 5 facts for the script',
+    );
     return found;
   });
 

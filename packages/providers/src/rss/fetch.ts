@@ -45,7 +45,7 @@ function defaultAssert(url: URL) {
 }
 
 /** 081: the safe fetch refuses non-public addresses at connect time with this code. */
-function refusedAtConnect(error: unknown): boolean {
+export function refusedAtConnect(error: unknown): boolean {
   for (let e = error, depth = 0; e && depth < 5; depth++) {
     if ((e as { code?: unknown }).code === 'EPRIVATEADDRESS') return true;
     e = (e as { cause?: unknown }).cause;
@@ -62,7 +62,7 @@ function retryAfter(value: string | null): number | undefined {
     : Math.max(0, Math.min(Math.round((at - Date.now()) / 1000), 86_400));
 }
 
-async function readBounded(response: Response, maxBytes: number): Promise<Uint8Array> {
+export async function readBounded(response: Response, maxBytes: number): Promise<Uint8Array> {
   const declared = response.headers.get('content-length');
   if (declared && /^\d+$/.test(declared) && Number(declared) > maxBytes) {
     await response.body?.cancel();

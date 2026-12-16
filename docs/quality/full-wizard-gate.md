@@ -1,6 +1,6 @@
 # 139 – Full-Wizard-Gate: Produktionslauf von „Create“ bis MP4
 
-**Issue:** #163 · **Entscheidung:** DEC-170 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
+**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
 
 ## Ziel
 
@@ -36,12 +36,11 @@ Der Lauf geht gegen den Produktionsbuild mit getrenntem Render-Worker. Feeds, LL
 
 - „+ Create New Video“
 - Quellenregister in Schritt 2
-- „Select Topic“ in Schritt 3
+- „Select Topic“, „Extract facts“ und „Accept updates“ in Schritt 3 (seit DEC-171: Fakten aus lokalen Meldungsseiten, Zitate gegen den Seitentext geprüft)
 - „Save scene plan“, „Generate Video“, Player und Produktionsprotokoll in Schritt 7
 
 **Admin-API mit der Sitzung des Redakteurs:** Das sind dieselben Endpunkte, die die Oberfläche nutzt:
 
-- Research-Claims mit Belegen
 - Gliederung, Skript, Visual-Intents
 - Abschnitts- und Skriptfreigabe
 - Take und Stimmfreigabe
@@ -55,7 +54,7 @@ Ergebnis lokal am 16.12.2026 (CI-Werte stehen im Artefakt `.tmp-full-wizard-139-
 | --- | --- |
 | 1 Create | 0,2 s |
 | 2 Sources | 0,3 s |
-| 3 Topic (Claims + Auswahl) | 1,0 s |
+| 3 Topic (Auswahl, Faktenerfassung, Übernahme) | 1,2 s |
 | 5 Script (Gliederung, Skript, Freigaben) | 0,6 s |
 | 6 Voice (Take + Freigabe) | 0,4 s |
 | 4 Media (Fallbacks; nach der Stimme, weil die Szenen erst dann feststehen, 134) | 0,1 s |
@@ -64,6 +63,8 @@ Ergebnis lokal am 16.12.2026 (CI-Werte stehen im Artefakt `.tmp-full-wizard-139-
 - Produktionsprotokoll: vollständig, erste MP4 2,4 min nach „Create“, 22 Einträge, 0 Fehlschläge, 0,0065 € (synthetische Preise der Stand-ins).
 - MP4: H.264 1920×1080 mit Audio.
 - Prüfungen: Guards, 390 px, axe 0 serious.
+
+Mit Faktenerfassung (DEC-171): 6 Fakten aus 2 Seiten (5 primär und bestätigt, 1 sekundär und ungeprüft), 2 erfundene bzw. abweichende Vorschläge verworfen, zweiter Lauf ohne neue Fakten, als Snapshot v2 mit 5 Fakten übergeben; Render 142,6 s, erste MP4 2,4 min nach „Create“.
 
 **Gefundene und behobene Punkte beim Aufbau des Laufs:**
 
@@ -75,7 +76,7 @@ Ergebnis lokal am 16.12.2026 (CI-Werte stehen im Artefakt `.tmp-full-wizard-139-
 Echtes Thema aus den aktiven Quellen, echte Gemini-Texte und -Stimme (Kore), eigene oder geklärte Medien, Render durch den Dienst `studio-render`. Ablauf:
 
 1. Im Dashboard „+ Create New Video“ (Arbeitstitel, Sprache, Ziellänge).
-2. Schritt 2: Quellen prüfen. Schritt 3: Topic wählen, Research-Fakten prüfen.
+2. Schritt 2: Quellen prüfen. Schritt 3: Topic wählen, „Extract facts“, Fakten prüfen, „Accept updates“.
 3. Schritt 4: Mediensuche und Auswahl, Rechte bestätigen, Lücken mit begründetem Fallback.
 4. Schritt 5: Gliederung, Skript, Faktencheck, Freigabe.
 5. Schritt 6: Stimmprobe, Take, Audio-QA, Freigabe.
@@ -83,6 +84,10 @@ Echtes Thema aus den aktiven Quellen, echte Gemini-Texte und -Stimme (Kore), eig
 7. „Download log (Markdown)“ herunterladen und unten einfügen; Abweichungen und Fehler notieren.
 
 Kosten: Die bezahlten Gemini-Aufrufe laufen über den gemeinsamen 25-€-Topf (016). Vor der Veröffentlichung werden die Rechte erneut geprüft; der Lauf veröffentlicht nichts.
+
+### Erster Versuch (16.12.2026): Lücke gefunden
+
+Thema „Drought“ (NASA Earth Observatory, „A Wet Turnaround for the Four Corners“). Der Research Brief meldete „Not ready: only 0 usable facts; a brief needs at least 5; no primary source“. Ursache: Für Fakten gab es nur die API (090), keine Oberfläche; der CI-Probelauf hatte sie über die API angelegt und die Lücke dadurch verdeckt. Behoben mit der automatischen Faktenerfassung (DEC-171, [Doku](../product/fact-extraction-139.md)).
 
 ### Ergebnis des VPS-Laufs
 

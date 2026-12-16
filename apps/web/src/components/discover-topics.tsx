@@ -10,6 +10,7 @@ import {
 import type { Scorecard } from '@bluedotatlas/core/scorecard';
 import { TOPIC_CATEGORIES, topicCategories, type TopicCategory } from '@bluedotatlas/core/taxonomy';
 import { UiState } from './ui-state';
+import { FactExtraction } from './fact-extraction';
 
 /**
  * Roadmap 094: studio step 3 – Discover Topics. Topic cards with title, summary, categories,
@@ -249,6 +250,13 @@ export function DiscoverTopics({
         ) : null}
         {notice ? <p className="source-message">{notice}</p> : null}
       </div>
+      {selection?.topicKey && !locked ? (
+        <FactExtraction
+          topicId={selection.topicKey}
+          projectId={projectId}
+          onDone={() => void loadSnapshots()}
+        />
+      ) : null}
       {selection?.topicKey && snapshots?.latest ? (
         <div className="discover-snapshot" data-snapshot-version={snapshots.latest.version}>
           <p>

@@ -25,6 +25,7 @@ const AUDIT_PHASE: Record<string, PhaseKey> = {
   'project.topic_selected': 'topic',
   'project.topic_snapshot': 'topic',
   'project.topic_cleared': 'topic',
+  'project.facts_extracted': 'topic',
   'project.media_decision': 'media',
   'project.media_rights': 'media',
   'project.media_search': 'media',
@@ -50,6 +51,7 @@ const AUDIT_TEXT: Record<string, string> = {
   'project.topic_selected': 'Topic selected',
   'project.topic_snapshot': 'Topic snapshot frozen',
   'project.topic_cleared': 'Topic cleared',
+  'project.facts_extracted': 'Facts extracted automatically',
   'project.media_decision': 'Media decision',
   'project.media_rights': 'Media rights confirmed',
   'project.media_search': 'Media search',
@@ -173,8 +175,9 @@ export function productionLog(input: {
     ...input.audit.map(auditEntry),
     ...input.llm.map((g): LogEntry => ({
       at: g.at,
-      // Outline, script, visual intents and fact check: all LLM work belongs to the script.
-      phase: 'script',
+      // Fact extraction (139) is research for the topic; all other LLM work (outline, script,
+      // visual intents, fact check) belongs to the script.
+      phase: g.purpose === 'fact_extraction' ? 'topic' : 'script',
       text: `LLM ${g.purpose.replace(/_/g, ' ')} (${(g.durationMs / 1000).toFixed(1)} s)${g.errorCode ? ': ' + g.errorCode : ''}`,
       outcome: g.status === 'succeeded' ? 'ok' : 'failed',
       costEur: g.costEur,

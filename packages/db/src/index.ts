@@ -361,3 +361,5 @@ export {
 } from './studio-render-service.js';
 
 export { productionLogFacts } from './production-log-service.js';
+export { saveExtractedFacts } from './fact-extraction-service.js';
+export type { ExtractedClaim, SavedFacts } from './fact-extraction-service.js';

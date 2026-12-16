@@ -37,6 +37,7 @@
     "./studio-render": "./dist/studio-render.js",
     "./dependency-graph": "./dist/dependency-graph.js",
     "./production-log": "./dist/production-log.js",
+    "./fact-extraction": "./dist/fact-extraction.js",
     "./scene-media-search": "./dist/scene-media-search.js",
     "./media-coverage": "./dist/media-coverage.js",
     "./media-selection": "./dist/media-selection.js",
