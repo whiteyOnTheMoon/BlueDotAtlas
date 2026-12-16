@@ -2896,3 +2896,15 @@ a.wizard-step-button:focus-visible {
 .fact-extraction-result li {
   overflow-wrap: anywhere;
 }
+
+/* Roadmap 139 (DEC-172): outline and script draft in step 5 */
+.script-draft {
+  min-width: 0;
+}
+.script-draft-chapters li,
+.script-findings li {
+  overflow-wrap: anywhere;
+}
+.script-findings li .button {
+  margin-inline-start: 0.5rem;
+}
