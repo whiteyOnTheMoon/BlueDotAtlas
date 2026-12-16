@@ -11,7 +11,8 @@
     "start:render-046-film": "node dist/run-046-film.js",
     "start:ingest-083": "node dist/run-ingest-083.js",
     "start:media-103": "node dist/run-media-103.js",
-    "start:media-fetch-105": "node dist/run-media-fetch-105.js"
+    "start:media-fetch-105": "node dist/run-media-fetch-105.js",
+    "start:studio-render-137": "node dist/run-studio-render-137.js"
   },
   "dependencies": {
     "@bluedotatlas/core": "workspace:*",

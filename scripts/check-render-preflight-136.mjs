@@ -362,7 +362,11 @@ try {
   await page.locator('.scene-plan').getByRole('button', { name: 'Save scene plan' }).click();
   await page.locator('.render-preflight[data-preflight-ready="true"]').waitFor();
   assert.equal(await panel.locator('[data-preflight-status="fail"]').count(), 0);
-  await panel.getByText('All required items pass.').waitFor();
+  // This server has no render worker (137), so the button stays locked and says why.
+  await panel
+    .getByText('All required items pass, but rendering is not enabled on this server.')
+    .waitFor();
+  assert.equal(await generate.isDisabled(), true);
   p = await preflight();
   assert.equal(p.ready, true);
   assert.equal(p.blocking, 0);

@@ -14,6 +14,9 @@ const STATUS = { pass: 'OK', warn: 'Warning', fail: 'Blocked' } as const;
 export function RenderPreflightPanel({ projectId }: { projectId: string }) {
   const [state, setState] = useState<RenderPreflight | null>(null);
   const [failed, setFailed] = useState('');
+  const [render, setRender] = useState<{ enabled: boolean; active: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
   const path = `/api/v1/projects/${projectId}/render-preflight`;
 
   const load = useCallback(async () => {
@@ -25,13 +28,53 @@ export function RenderPreflightPanel({ projectId }: { projectId: string }) {
     }
     setFailed('');
     setState(body);
-  }, [path]);
+    const r = await fetch(`/api/v1/projects/${projectId}/renders`, { cache: 'no-store' }).catch(
+      () => null,
+    );
+    const list = (await r?.json().catch(() => null)) as {
+      enabled: boolean;
+      items: { status: string }[];
+    } | null;
+    setRender(
+      r?.ok && list
+        ? {
+            enabled: list.enabled,
+            active: list.items.some((j) => j.status === 'queued' || j.status === 'running'),
+          }
+        : { enabled: false, active: false },
+    );
+  }, [path, projectId]);
+
+  async function generate() {
+    setBusy(true);
+    setNotice('');
+    const res = await fetch(`/api/v1/projects/${projectId}/renders`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    }).catch(() => null);
+    const body = (await res?.json().catch(() => null)) as {
+      error?: { message?: string };
+    } | null;
+    setBusy(false);
+    if (res?.status === 202) {
+      setNotice('The render is queued. It runs on the server, also when you close this page.');
+      window.dispatchEvent(new Event('bda:render-changed'));
+    } else setNotice(body?.error?.message ?? 'The render could not be started.');
+    void load();
+  }
 
   useEffect(() => {
     void load();
     const reload = () => void load();
     window.addEventListener('bda:scene-plan-saved', reload);
-    return () => window.removeEventListener('bda:scene-plan-saved', reload);
+    window.addEventListener('bda:render-changed', reload);
+    window.addEventListener('bda:render-status', reload);
+    return () => {
+      window.removeEventListener('bda:render-status', reload);
+      window.removeEventListener('bda:scene-plan-saved', reload);
+      window.removeEventListener('bda:render-changed', reload);
+    };
   }, [load]);
 
   const blocked = state?.items.filter((i) => i.required && i.status === 'fail') ?? [];
@@ -99,18 +142,30 @@ export function RenderPreflightPanel({ projectId }: { projectId: string }) {
             <button
               className="button button-primary"
               type="button"
-              disabled
+              disabled={!state.ready || !render?.enabled || render.active || busy}
               aria-describedby="preflight-generate-note"
               data-generate-video
+              onClick={() => void generate()}
             >
-              Generate Video
+              {busy ? 'Starting…' : 'Generate Video'}
             </button>
             <p id="preflight-generate-note" role="status" className="preflight-note">
               {blocked.length
                 ? `Blocked by ${blocked.length} required item(s): ${blocked.map((i) => i.label).join(', ')}.`
-                : 'All required items pass. Starting the render from here arrives with roadmap step 137.'}
+                : !render
+                  ? 'Checking the render service…'
+                  : !render.enabled
+                    ? 'All required items pass, but rendering is not enabled on this server.'
+                    : render.active
+                      ? 'A render of this project is running; see Render below.'
+                      : 'All required items pass. The video can be generated.'}
             </p>
           </div>
+          {notice ? (
+            <p role="status" className="muted" data-generate-notice>
+              {notice}
+            </p>
+          ) : null}
         </>
       )}
     </section>

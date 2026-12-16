@@ -96,6 +96,8 @@ jobs:
           node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-media.json" base
           docker compose --profile future-renderer --profile maintenance --profile ingest --profile future-tunnel -f compose.yml -f compose.cloudflare.yml -f compose.media.yml config --format json > "$RUNNER_TEMP/compose-media-tunnel.json"
           node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-media-tunnel.json" tunnel
+          # Roadmap 137: the studio render overlay resolves (config only, never started in CI).
+          BDA_046_MEDIA_HOST="$RUNNER_TEMP" BDA_PILOT_046_GIT_SHA=ci-config-only docker compose --profile studio-render -f compose.yml -f compose.media.yml -f compose.render-046.yml -f compose.studio-render.yml config --quiet
           docker compose -f compose.yml -f compose.loopback.yml build web
           docker compose -f compose.yml -f compose.loopback.yml up -d --wait --wait-timeout 120 db web
           docker compose -f compose.yml -f compose.loopback.yml ps

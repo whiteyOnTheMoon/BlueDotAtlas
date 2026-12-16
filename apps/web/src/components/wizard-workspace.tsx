@@ -26,6 +26,7 @@ import { ProjectBasics } from './project-basics';
 import { ProjectSources } from './project-sources';
 import { ResearchHandoff } from './research-handoff';
 import { MediaWorkflowPanel } from './media-workflow';
+import { RenderControlPanel } from './render-control';
 import { RenderPreflightPanel } from './render-preflight';
 import { ScenePlanPanel } from './scene-plan';
 import { ScriptStudio } from './script-studio';
@@ -881,6 +882,7 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                       <RenderNarration projectId={projectId} />
                       <ScenePlanPanel projectId={projectId} />
                       <RenderPreflightPanel projectId={projectId} />
+                      <RenderControlPanel projectId={projectId} />
                       <RenderReadiness projectId={projectId} blockers={blockers} guard={guard} />
                     </>
                   ) : null}
