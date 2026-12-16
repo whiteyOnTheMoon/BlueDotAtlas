@@ -240,6 +240,12 @@ export type AudioQaReport = {
   sampleRate: number | null;
   segments: SegmentQa[];
   summary: { issues: number; warnings: number; flaggedSegments: string[] };
+  /**
+   * Segments whose clicks a person listened to and found clean (139, DEC-175). The click
+   * detector is a heuristic; for these segments its finding is a warning, not a problem.
+   * Bound to the audio: a regenerated segment has to be checked again.
+   */
+  clicksConfirmed?: { segmentId: string; audioId: string }[];
 };
 
 const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
@@ -253,6 +259,7 @@ export function audioQaReport(
     words: number;
     speed: number;
   }[],
+  options: { clicksConfirmed?: ReadonlySet<string> } = {},
 ): AudioQaReport {
   const L = AUDIO_QA_LIMITS;
   const analysed = segments.map((s) => ({ ...s, a: analyseSegment(s.samples, s.sampleRate) }));
@@ -295,12 +302,16 @@ export function audioQaReport(
         code: 'clipping',
         message: `${a.clippedEvents} clipped passage${a.clippedEvents === 1 ? '' : 's'}.`,
       });
-    if (a.clicks)
+    if (a.clicks) {
+      const confirmed = options.clicksConfirmed?.has(s.segmentId) ?? false;
       f.push({
-        severity: a.clicks > 2 ? 'issue' : 'warning',
+        severity: a.clicks > 2 && !confirmed ? 'issue' : 'warning',
         code: 'clicks',
-        message: `${a.clicks} click${a.clicks === 1 ? '' : 's'} or dropout${a.clicks === 1 ? '' : 's'}.`,
+        message:
+          `${a.clicks} click${a.clicks === 1 ? '' : 's'} or dropout${a.clicks === 1 ? '' : 's'}.` +
+          (confirmed ? ' Listened to and confirmed as clean.' : ''),
       });
+    }
     if (a.longestInnerPause > L.maxInnerPause)
       f.push({
         severity: 'issue',

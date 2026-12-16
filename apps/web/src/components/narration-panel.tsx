@@ -196,6 +196,20 @@ export function NarrationPanel({
     await load();
   }
 
+  // The click detector is a heuristic: after listening, a person may confirm the segment as
+  // clean (139, DEC-175). The confirmation holds while the segment's audio stays the same.
+  async function confirmClicks(take: Take, segmentId: string) {
+    setBusy(true);
+    const r = await post('/takes/' + take.id + '/qa', { confirmClicks: [segmentId] });
+    setBusy(false);
+    setNotice(
+      r.status === 201
+        ? 'Confirmed as clean after listening.'
+        : (problem(r.body).message ?? 'Failed.'),
+    );
+    await load();
+  }
+
   async function resume(take: Take) {
     setBusy(true);
     await runTake({ ...take, status: 'running' });
@@ -336,6 +350,23 @@ export function NarrationPanel({
                             <li key={f.code} data-finding={f.code} data-severity={f.severity}>
                               <strong>{f.severity === 'issue' ? 'Problem' : 'Check'}:</strong>{' '}
                               {f.message}
+                              {f.code === 'clicks' &&
+                              f.severity === 'issue' &&
+                              !readonly &&
+                              take?.status === 'succeeded' ? (
+                                <>
+                                  {' '}
+                                  <button
+                                    type="button"
+                                    className="button button-secondary"
+                                    disabled={busy}
+                                    data-confirm-clicks={s.segmentId}
+                                    onClick={() => void confirmClicks(take, s.segmentId)}
+                                  >
+                                    Listened: sounds clean
+                                  </button>
+                                </>
+                              ) : null}
                             </li>
                           ))}
                         </ul>
