@@ -58,6 +58,7 @@ on:
       - 'scripts/check-research-handoff-133.mjs'
       - 'scripts/check-media-workflow-134.mjs'
       - 'scripts/check-scene-director-135.mjs'
+      - 'scripts/check-render-preflight-136.mjs'
       - 'apps/worker/src/media-fetch-105.ts'
       - 'apps/worker/src/media-cache-105.ts'
       - 'apps/worker/src/run-media-fetch-105.ts'
@@ -235,6 +236,8 @@ jobs:
         run: node scripts/check-media-workflow-134.mjs
       - name: 135 scene director (time, visual, source and medium per scene; ready only without gaps)
         run: node scripts/check-scene-director-135.mjs
+      - name: 136 render preflight (a red required item locks Generate Video with its reason)
+        run: node scripts/check-render-preflight-136.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -302,6 +305,7 @@ jobs:
             .tmp-research-handoff-133-qa/
             .tmp-media-workflow-134-qa/
             .tmp-scene-director-135-qa/
+            .tmp-render-preflight-136-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

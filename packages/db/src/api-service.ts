@@ -279,6 +279,7 @@ export {
   recordScenePlan,
   ScenePlanStale,
 } from './scene-director-service.js';
+export { preflightMedia } from './render-preflight-service.js';
 export {
   getMediaWorkflow,
   listMediaWorkflowRuns,

@@ -33,6 +33,7 @@
     "./project-rights": "./dist/project-rights.js",
     "./media-initial-search": "./dist/media-initial-search.js",
     "./scene-director": "./dist/scene-director.js",
+    "./render-preflight": "./dist/render-preflight.js",
     "./scene-media-search": "./dist/scene-media-search.js",
     "./media-coverage": "./dist/media-coverage.js",
     "./media-selection": "./dist/media-selection.js",
