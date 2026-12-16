@@ -234,8 +234,23 @@ async function registerTake(
  * sample rates and the normalisation gain per segment. Flagged segments are problems before
  * render.
  */
-async function checkTakeAudio(connection: Connection, id: string, takeId: string, speed: number) {
+async function checkTakeAudio(
+  connection: Connection,
+  id: string,
+  takeId: string,
+  speed: number,
+  confirmClicks: string[] = [],
+) {
   const audio = await narrationTakeAudio(connection, id, takeId);
+  // Clicks a person confirmed as clean stay confirmed while the segment's audio is the same.
+  const audioOf = new Map(audio.map((a) => [a.segmentId, a.audioId]));
+  const previous = await latestAudioQaReport(connection, id, takeId);
+  const kept = (
+    ((previous?.report as { clicksConfirmed?: { segmentId: string; audioId: string }[] })
+      ?.clicksConfirmed ?? []) as { segmentId: string; audioId: string }[]
+  ).filter((c) => audioOf.get(c.segmentId) === c.audioId);
+  const confirmed = new Map(kept.map((c) => [c.segmentId, c.audioId]));
+  for (const segmentId of confirmClicks) confirmed.set(segmentId, audioOf.get(segmentId)!);
   const report = audioQaReport(
     audio.map((a) => {
       const wav = parseWav(a.wav);
@@ -247,7 +262,13 @@ async function checkTakeAudio(connection: Connection, id: string, takeId: string
         speed,
       };
     }),
+    { clicksConfirmed: new Set(confirmed.keys()) },
   );
+  if (confirmed.size)
+    report.clicksConfirmed = [...confirmed].map(([segmentId, audioId]) => ({
+      segmentId,
+      audioId,
+    }));
   const saved = await recordAudioQaReport(connection, {
     projectId: id,
     takeId,
@@ -268,8 +289,22 @@ export async function runAudioQaRoute(
   const body = await jsonBody(request);
   if ('response' in body) return body.response;
   const json = body.json as Record<string, unknown> | null;
-  if (!json || typeof json !== 'object' || Array.isArray(json) || Object.keys(json).length)
-    return problem(400, 'invalid_input', 'Expected an empty JSON object', 'body');
+  // {} re-checks; {confirmClicks: [segmentId]} records that a person listened and found the
+  // flagged clicks clean (139, DEC-175).
+  if (
+    !json ||
+    typeof json !== 'object' ||
+    Array.isArray(json) ||
+    Object.keys(json).some((k) => k !== 'confirmClicks')
+  )
+    return problem(400, 'invalid_input', 'Expected {} or {"confirmClicks": [...]}', 'body');
+  const confirmClicks = json.confirmClicks ?? [];
+  if (
+    !Array.isArray(confirmClicks) ||
+    confirmClicks.length > 200 ||
+    confirmClicks.some((x) => typeof x !== 'string' || !x || x.length > 100)
+  )
+    return problem(400, 'invalid_input', 'confirmClicks must list segment ids', 'confirmClicks');
   const raw = await params;
   const id = projectId(raw.id);
   const takeId = projectId(raw.takeId);
@@ -279,7 +314,19 @@ export async function runAudioQaRoute(
     if (!take) return problem(404, 'not_found', 'Resource not found');
     if (take.status !== 'succeeded')
       return problem(409, 'take_not_finished', 'Audio QA needs a finished take');
-    return result({ qa: await checkTakeAudio(connection, id, takeId, take.speed) }, 201);
+    if (confirmClicks.length) {
+      const segments = new Set(
+        (await narrationTakeAudio(connection, id, takeId)).map((a) => a.segmentId),
+      );
+      if (confirmClicks.some((x) => !segments.has(x as string)))
+        return problem(400, 'invalid_input', 'Unknown segment of this take', 'confirmClicks');
+    }
+    return result(
+      {
+        qa: await checkTakeAudio(connection, id, takeId, take.speed, confirmClicks as string[]),
+      },
+      201,
+    );
   });
 }
 

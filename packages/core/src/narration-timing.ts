@@ -373,11 +373,62 @@ export function subtitleCues(timing: NarrationTiming): SubtitleCue[] {
       current.push(w);
       const text = current.map((x) => x.text).join(' ');
       const kind = breakAfter(w.text);
-      const nextLong = next && (text + ' ' + next.text).length > max;
+      // Too long once the next word would not fit two lines of lineChars (not only the total
+      // length: a balanced break is not always possible, 139/DEC-176).
+      const nextLong =
+        next &&
+        ((text + ' ' + next.text).length > max ||
+          cueLines(text + ' ' + next.text).some((l) => l.length > L.lineChars));
       const nextTooLate = next && next.end - current[0]!.start > L.maxSeconds;
       if (!next || kind === 'sentence' || nextLong || nextTooLate) flush();
       else if (kind === 'clause' && text.length >= L.lineChars) flush();
     });
+  }
+  // A cue that cannot get enough reading time before the next one (e.g. the short end of a
+  // sentence) joins a neighbour of the same segment when both still fit (139, DEC-176).
+  const fits = (text: string, start: number, end: number) =>
+    text.length <= max &&
+    !cueLines(text).some((l) => l.length > L.lineChars) &&
+    end - start <= L.maxSeconds;
+  const room = (i: number) => {
+    const c = cues[i]!;
+    const next = cues[i + 1];
+    return (
+      Math.min(next ? next.start - L.minGap : timing.durationSeconds, c.start + L.maxSeconds) -
+      c.start
+    );
+  };
+  const cramped = (i: number) => {
+    const c = cues[i]!;
+    const r = room(i);
+    return r < L.minSeconds || c.text.length / r > L.maxCps;
+  };
+  for (let i = 0; i < cues.length;) {
+    if (!cramped(i)) {
+      i++;
+      continue;
+    }
+    const c = cues[i]!;
+    const next = cues[i + 1];
+    const prev = cues[i - 1];
+    if (
+      next &&
+      next.segmentId === c.segmentId &&
+      fits(c.text + ' ' + next.text, c.start, next.end)
+    ) {
+      cues.splice(i, 2, { ...c, end: next.end, text: c.text + ' ' + next.text });
+      continue;
+    }
+    if (
+      prev &&
+      prev.segmentId === c.segmentId &&
+      fits(prev.text + ' ' + c.text, prev.start, c.end)
+    ) {
+      cues.splice(i - 1, 2, { ...prev, end: c.end, text: prev.text + ' ' + c.text });
+      i = Math.max(0, i - 1);
+      continue;
+    }
+    i++;
   }
   // Give short or dense cues more time, never overlapping the next cue or the take's end.
   return cues.map((c, i) => {

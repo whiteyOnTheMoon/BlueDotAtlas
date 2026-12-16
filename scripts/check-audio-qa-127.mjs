@@ -402,7 +402,27 @@ try {
     404,
   );
   assert.equal((await call('GET', `${narration}/takes/${take1.id}/qa`)).status, 405);
-  checks.push('1280/390 px, axe 0 serious; bad body 400, foreign take 404, wrong method 405');
+  // 139 (DEC-175): a person may confirm a segment's clicks as clean after listening; the
+  // confirmation is bound to the segment's audio and survives a re-check.
+  const qaPath = `${narration}/takes/${take1.id}/qa`;
+  assert.equal((await call('POST', qaPath, { confirmClicks: ['no-such-segment'] })).status, 400);
+  assert.equal((await call('POST', qaPath, { confirmClicks: 'x' })).status, 400);
+  const confirmed = await call('POST', qaPath, { confirmClicks: [landfall.segmentId] });
+  assert.equal(confirmed.status, 201, confirmed.text);
+  const kept = confirmed.body.qa.report.clicksConfirmed;
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].segmentId, landfall.segmentId);
+  const again = await call('POST', qaPath, {});
+  assert.deepEqual(again.body.qa.report.clicksConfirmed, kept, 'kept on re-check');
+  assert.ok(
+    again.body.qa.report.segments
+      .find((x) => x.segmentId === landfall.segmentId)
+      .findings.some((f) => f.code === 'clipping' && f.severity === 'issue'),
+    'clipping stays a problem; only clicks can be confirmed by ear',
+  );
+  checks.push(
+    '1280/390 px, axe 0 serious; bad body 400, foreign take 404, wrong method 405; clicks confirmed by ear stay bound to the audio, clipping stays a problem',
+  );
 
   writeFileSync(
     resolve(out, 'results.json'),
