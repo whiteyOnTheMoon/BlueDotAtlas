@@ -25,7 +25,10 @@ export function checkRequiredCiContract(yaml) {
   expect(!/^\s*pull_request_target:/m.test(yaml), 'Unsafe pull_request_target is forbidden');
   expect(!/continue-on-error:|\|\| true|if: failure\(\)/.test(yaml), 'Required checks cannot ignore failures');
   expect(/^  required-ci:\n    name: 033 Required CI$/m.test(yaml), 'Required check context must be 033 Required CI');
-  expect(/image: postgres:16-alpine/.test(yaml), 'Disposable PostgreSQL 16 service missing');
+  expect(
+    /image: (?:public\.ecr\.aws\/docker\/library\/)?postgres:16-alpine/.test(yaml),
+    'Disposable PostgreSQL 16 service missing',
+  );
   expect(/persist-credentials: false/.test(yaml), 'Checkout must not retain write credentials');
   for (const cmd of [
     'pnpm install --frozen-lockfile',
