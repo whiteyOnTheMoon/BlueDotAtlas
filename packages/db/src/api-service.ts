@@ -274,6 +274,12 @@ export {
 export { getProjectSources, liveRegister, sourceRevisions } from './source-register-service.js';
 export { getResearchHandoff, type ResearchHandoffDto } from './research-handoff-service.js';
 export {
+  buildScenePlan,
+  getSavedScenePlans,
+  recordScenePlan,
+  ScenePlanStale,
+} from './scene-director-service.js';
+export {
   getMediaWorkflow,
   listMediaWorkflowRuns,
   mediaWorkflowFacts,
