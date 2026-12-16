@@ -29,6 +29,12 @@ export const AUDIO_QA_LIMITS = {
   maxEdgeSilence: 1.0,
   /** Click: a sample jump larger than this share of full scale against a quiet neighbourhood. */
   clickJump: 0.35,
+  /**
+   * …and this many times larger than the typical sample-to-sample change around it (139,
+   * DEC-175). Fricatives and plosives of real speech jump steeply but stay near their own
+   * level; a click stands far out of its surroundings.
+   */
+  clickContrast: 8,
   /** Spoken pace outside this range (words per second at speed 1) is a warning. */
   minWordsPerSecond: 1.2,
   maxWordsPerSecond: 4.2,
@@ -186,12 +192,21 @@ export function analyseSegment(samples: Int16Array, sampleRate: number): Segment
   // Clicks: a jump much larger than the surrounding signal (speech changes smoothly at 24 kHz).
   let clicks = 0;
   const jump = L.clickJump * 32768;
+  // RMS of the sample-to-sample change per 10 ms window: how steep the signal is anyway.
+  const diffRms: number[] = [];
+  for (let s = 0; s < samples.length; s += win) {
+    let sum = 0;
+    const end = Math.min(samples.length, s + win);
+    for (let i = Math.max(1, s); i < end; i++) sum += (samples[i]! - samples[i - 1]!) ** 2;
+    diffRms.push(Math.sqrt(sum / Math.max(1, end - s)));
+  }
   for (let i = 1; i < samples.length; i++) {
     const d = Math.abs(samples[i]! - samples[i - 1]!);
     if (d > jump) {
       const w = Math.floor(i / win);
       const around = Math.max(rmsDb[w - 1] ?? -Infinity, rmsDb[w + 1] ?? -Infinity);
-      if (around < -20) {
+      const steep = Math.max(diffRms[w - 1] ?? 0, diffRms[w + 1] ?? 0);
+      if (around < -20 && d > L.clickContrast * steep) {
         clicks++;
         i += win;
       }

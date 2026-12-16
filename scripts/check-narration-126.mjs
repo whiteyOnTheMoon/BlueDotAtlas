@@ -39,10 +39,19 @@ if (
 // A local stand-in for the Gemini endpoints (text and speech): no network, no cost.
 let modelAnswer = '';
 const ttsCalls = [];
+// 139 (DEC-174): this many speech calls after the second one answer 429 (rate limit).
+let tts429 = 0;
+let tts429Sent = 0;
 const fake = createServer((req, res) => {
   let raw = '';
   req.on('data', (c) => (raw += c));
   req.on('end', () => {
+    if (req.url.includes('-tts:') && tts429 > 0 && ttsCalls.length >= 2) {
+      tts429--;
+      tts429Sent++;
+      res.writeHead(429, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }));
+    }
     res.writeHead(200, { 'content-type': 'application/json' });
     if (req.url.includes('-tts:')) {
       const body = JSON.parse(raw);
@@ -265,11 +274,23 @@ try {
   await page.goto(studio);
   await page.locator('[data-voice-excerpt]').waitFor();
   const calls0 = ttsCalls.length;
+  // The provider throttles once (both attempts of one segment get 429): the panel names the
+  // reason, waits and continues the take by itself (139, DEC-174).
+  tts429 = 2;
   await page.locator('[data-narration-start]').click();
   await page
     .locator('[data-narration-notice]')
-    .filter({ hasText: 'Narration ready' })
+    .filter({ hasText: 'Trying again in 20 s' })
     .waitFor({ timeout: 60_000 });
+  await page.locator('[data-segment-error="rate_limited"]').waitFor({ timeout: 10_000 });
+  await page
+    .locator('[data-narration-notice]')
+    .filter({ hasText: 'Narration ready' })
+    .waitFor({ timeout: 90_000 });
+  assert.equal(tts429Sent, 2, 'two throttled calls');
+  checks.push(
+    'rate limit (429) during take 1: the failed segment shows its reason, the take waits 20 s and continues by itself',
+  );
   let state = (await call('GET', narration)).body;
   const take1 = state.latest;
   assert.equal(take1.status, 'succeeded');
@@ -279,7 +300,7 @@ try {
   assert.equal(take1.dependency.status, 'current');
   assert.ok(take1.costEur > 0);
   const tts = await conn.pool.query(
-    `SELECT count(*)::int AS n FROM tts_generations WHERE project_id = $1::uuid AND purpose = 'narration'`,
+    `SELECT count(*)::int AS n FROM tts_generations WHERE project_id = $1::uuid AND purpose = 'narration' AND status = 'succeeded'`,
     [project.id],
   );
   assert.equal(tts.rows[0].n, take1.totalSegments);
