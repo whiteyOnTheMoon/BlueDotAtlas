@@ -194,6 +194,10 @@ try {
       chapterId: c.id,
       segments: [
         { text: text[c.section], claimIds: c.claimIds },
+        // Same claim, another figure: a script-wide finding with no single segment (139, DEC-173).
+        ...(c.section === 'hook'
+          ? [{ text: 'Its winds climbed by 120 km/h that day.', claimIds: c.claimIds }]
+          : []),
         ...(c.section === 'event'
           ? [{ text: 'About 40,000 homes lost power.', claimIds: [] }]
           : []),
@@ -256,6 +260,28 @@ try {
   assert.ok(wf.body.findings.find((f) => f.id === wrong.id).open, 'will_fix keeps the issue open');
   checks.push(
     `accepted on an issue 400, short reason 400, false_positive closes it (${fp.body.summary.openIssues} open), will_fix stays open`,
+  );
+
+  // 2b. UI (139, DEC-173): findings for the whole script are listed and can be closed; a
+  // false alarm needs a reason before the button works.
+  const wide = r.body.findings.find((f) => f.segmentId === null && f.severity === 'issue');
+  assert.ok(wide, 'script-wide issue found: ' + r.text);
+  await page.goto(browserOrigin + '/admin/projects/' + project.id + '/studio/script-studio');
+  const box = page.locator('[data-script-wide-findings]');
+  await box.waitFor({ timeout: 30000 });
+  const button = box.locator(`[data-review-finding="${wide.id}"]`);
+  assert.equal(await button.isDisabled(), true, 'false alarm needs a reason first');
+  await box.locator(`[data-review-reason="${wide.id}"]`).fill('Both figures are the same gust.');
+  assert.equal(await button.isDisabled(), false, 'reason given, button enabled');
+  await button.click();
+  await page.locator('[data-script-notice]', { hasText: 'Marked as a false alarm.' }).waitFor();
+  const after = await call('GET', base + '/script/fact-check');
+  const closed = after.body.findings.find((f) => f.id === wide.id);
+  assert.equal(closed.open, false, 'script-wide issue closed: ' + after.text);
+  assert.equal(closed.review.note, 'Both figures are the same gust.');
+  await page.locator(`[data-review-finding="${wide.id}"]`).waitFor({ state: 'detached' });
+  checks.push(
+    `UI: script-wide ${wide.code} listed above the scenes; False alarm disabled until a reason is given, then closes it`,
   );
 
   // 3. Guards.
