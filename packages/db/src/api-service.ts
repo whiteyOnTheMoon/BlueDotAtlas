@@ -273,3 +273,9 @@ export {
 } from './project-brief-service.js';
 export { getProjectSources, liveRegister, sourceRevisions } from './source-register-service.js';
 export { getResearchHandoff, type ResearchHandoffDto } from './research-handoff-service.js';
+export {
+  getMediaWorkflow,
+  listMediaWorkflowRuns,
+  mediaWorkflowFacts,
+  recordMediaWorkflowRun,
+} from './media-workflow-service.js';

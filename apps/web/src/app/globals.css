@@ -2629,3 +2629,36 @@ a.wizard-step-button:focus-visible {
   text-transform: uppercase;
   font-size: 0.8rem;
 }
+
+/* Roadmap 134: media workflow in step 4 */
+.media-workflow {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.media-workflow p {
+  margin: 0;
+}
+.workflow-stages,
+.workflow-runs {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 4px;
+}
+.workflow-state {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+.workflow-stages [data-stage-state='due'],
+.workflow-stages [data-stage-state='stale'] {
+  border-left: 6px solid #b85c00;
+  padding-left: 8px;
+}
+.workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
