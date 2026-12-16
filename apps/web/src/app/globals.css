@@ -2810,3 +2810,50 @@ a.wizard-step-button:focus-visible {
   gap: 2px;
   font-size: 0.9rem;
 }
+
+/* Roadmap 138: an outdated render is never shown as final. */
+.render-outdated {
+  border-left: 6px solid #e8a317;
+  background: var(--surface-soft);
+  padding: 10px 12px;
+  margin: 12px 0;
+  border-radius: var(--radius-sm);
+}
+.render-outdated ul {
+  margin: 0.25rem 0 0.4rem 1.1rem;
+  padding: 0;
+}
+.dependency-impact {
+  border-left: 6px solid #e8a317;
+  background: var(--surface-soft);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+}
+.dependency-impact p {
+  margin: 0.2rem 0;
+}
+.dependency-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.dependency-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  border-left: 6px solid #2e7d32;
+  padding: 4px 8px;
+}
+.dependency-list li[data-artifact-status='stale'] {
+  border-left-color: #b85c00;
+}
+.dependency-list li[data-artifact-status='missing'] {
+  border-left-color: var(--divider);
+}
+.dependency-reasons {
+  flex-basis: 100%;
+  color: var(--muted);
+}

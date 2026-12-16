@@ -25,6 +25,8 @@ type Job = {
   events: { seq: number; event: string; message: string; createdAt: string }[];
   mediaUrl: string | null;
   downloadUrl: string | null;
+  /** 138: why a finished render no longer matches the current inputs (empty = current). */
+  outdated: string[];
 };
 
 const STATUS: Record<Job['status'], string> = {
@@ -108,11 +110,13 @@ export function RenderControlPanel({ projectId }: { projectId: string }) {
   }
 
   const latest = jobs?.[0];
+  const outdated = latest?.status === 'succeeded' && latest.outdated.length > 0;
   return (
     <section
       className="panel-card render-control"
       aria-labelledby="render-control-title"
       data-render-status={latest?.status ?? 'none'}
+      data-render-current={latest?.status === 'succeeded' ? String(!outdated) : undefined}
     >
       <h3 id="render-control-title">Render</h3>
       {failed ? (
@@ -134,7 +138,14 @@ export function RenderControlPanel({ projectId }: { projectId: string }) {
         <>
           <div className="render-current" data-render-job={latest.id}>
             <p>
-              <strong data-render-state>{STATUS[latest.status]}</strong>
+              <strong data-render-state>
+                {STATUS[latest.status]}
+                {latest.status === 'succeeded'
+                  ? outdated
+                    ? ' · outdated'
+                    : ' · current version'
+                  : ''}
+              </strong>
               {latest.cancelRequested && latest.status === 'running' ? ' · cancelling…' : ''}
               {' · '}scene plan v{latest.manifest.scenePlanVersion}, script v
               {latest.manifest.scriptVersion}, {Math.round(latest.manifest.filmSeconds)} s film
@@ -176,13 +187,27 @@ export function RenderControlPanel({ projectId }: { projectId: string }) {
                 </button>
               ) : null}
             </div>
+            {outdated ? (
+              <div className="render-outdated" role="alert" data-render-outdated>
+                <p>
+                  <strong>Out of date – not the final version.</strong> The inputs changed after
+                  this render:
+                </p>
+                <ul>
+                  {latest.outdated.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+                <p>Generate the video again once the preflight is green.</p>
+              </div>
+            ) : null}
             {latest.mediaUrl ? (
               <div className="render-result">
                 <video
                   controls
                   preload="metadata"
                   src={latest.mediaUrl}
-                  aria-label="Rendered film"
+                  aria-label={outdated ? 'Outdated render (not final)' : 'Rendered film'}
                   data-render-player
                 />
                 <a
@@ -190,7 +215,7 @@ export function RenderControlPanel({ projectId }: { projectId: string }) {
                   href={latest.downloadUrl ?? '#'}
                   data-render-download
                 >
-                  Download MP4
+                  {outdated ? 'Download outdated MP4' : 'Download MP4'}
                 </a>
                 <p className="muted">Private render; it is not published.</p>
               </div>
@@ -218,6 +243,7 @@ export function RenderControlPanel({ projectId }: { projectId: string }) {
                 {jobs.slice(1).map((j) => (
                   <li key={j.id}>
                     {time(j.createdAt)} · {STATUS[j.status]}
+                    {j.status === 'succeeded' && j.outdated.length ? ' (outdated)' : ''}
                     {j.errorCode ? ` (${j.errorCode})` : ''}
                     {j.downloadUrl ? (
                       <>

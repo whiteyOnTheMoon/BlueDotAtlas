@@ -25,6 +25,7 @@ import { MediaGallery } from './media-gallery';
 import { ProjectBasics } from './project-basics';
 import { ProjectSources } from './project-sources';
 import { ResearchHandoff } from './research-handoff';
+import { DependencyPanel } from './dependency-panel';
 import { MediaWorkflowPanel } from './media-workflow';
 import { RenderControlPanel } from './render-control';
 import { RenderPreflightPanel } from './render-preflight';
@@ -830,6 +831,7 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                         onSnapshotChange={onSnapshotChange}
                       />
                       <ResearchHandoff projectId={projectId} refreshToken={snapshotToken} />
+                      <DependencyPanel key={snapshotToken} projectId={projectId} change="topic" />
                     </>
                   ) : null}
                   {current === 4 ? (
@@ -840,13 +842,24 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                         onRan={onMediaJobs}
                       />
                       <MediaGallery key={mediaToken} projectId={projectId} readonly={!!readonly} />
+                      <DependencyPanel
+                        key={'d' + mediaToken}
+                        projectId={projectId}
+                        change="media"
+                      />
                     </>
                   ) : null}
                   {current === 5 ? (
-                    <ScriptStudio projectId={projectId} readonly={!!readonly} />
+                    <>
+                      <ScriptStudio projectId={projectId} readonly={!!readonly} />
+                      <DependencyPanel projectId={projectId} change="script" />
+                    </>
                   ) : null}
                   {current === 6 ? (
-                    <VoiceStudio projectId={projectId} readonly={!!readonly} />
+                    <>
+                      <VoiceStudio projectId={projectId} readonly={!!readonly} />
+                      <DependencyPanel projectId={projectId} change="voice" />
+                    </>
                   ) : null}
                   <nav className="studio-pager" aria-label="Previous and next step">
                     {current > 1 ? (
@@ -883,6 +896,7 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
                       <ScenePlanPanel projectId={projectId} />
                       <RenderPreflightPanel projectId={projectId} />
                       <RenderControlPanel projectId={projectId} />
+                      <DependencyPanel projectId={projectId} full />
                       <RenderReadiness projectId={projectId} blockers={blockers} guard={guard} />
                     </>
                   ) : null}

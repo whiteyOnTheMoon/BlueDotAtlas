@@ -60,6 +60,7 @@ on:
       - 'scripts/check-scene-director-135.mjs'
       - 'scripts/check-render-preflight-136.mjs'
       - 'scripts/check-studio-render-137.mjs'
+      - 'scripts/check-dependencies-138.mjs'
       - 'scripts/render-scene-v1.mjs'
       - 'scripts/scene-render-v1-plan.mjs'
       - 'apps/worker/src/studio-render-137.ts'
@@ -252,6 +253,8 @@ jobs:
           rsvg-convert --version
       - name: 137 studio render (queue, worker without browser, cancel, retry, play and download the MP4)
         run: node scripts/check-studio-render-137.mjs
+      - name: 138 dependency graph (only dependents go stale; an outdated render is never final)
+        run: node scripts/check-dependencies-138.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -321,6 +324,7 @@ jobs:
             .tmp-scene-director-135-qa/
             .tmp-render-preflight-136-qa/
             .tmp-studio-render-137-qa/
+            .tmp-dependencies-138-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

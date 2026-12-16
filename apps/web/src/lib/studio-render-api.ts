@@ -13,6 +13,7 @@ import {
   StudioRenderNotFound,
   StudioRenderState,
 } from '@bluedotatlas/db/api';
+import { currentRenderInputs, renderMismatch } from './dependencies-api';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
 import type { Connection } from './media-workflow-api';
 import { preflightFacts } from './render-preflight-api';
@@ -97,8 +98,11 @@ async function startRender(connection: Connection, projectId: string, retryOf: s
 
 async function renderList(connection: Connection, projectId: string) {
   const now = Date.now();
+  // 138: a finished render counts as final only while its inputs are the current ones.
+  const inputs = await currentRenderInputs(connection, projectId);
   const items = (await listStudioRenders(connection, projectId)).map((j) => ({
     ...j,
+    outdated: j.status === 'succeeded' ? renderMismatch(j.manifest, inputs) : [],
     etaMinutes: renderEtaMinutes({
       status: j.status,
       filmSeconds: j.manifest.filmSeconds,
