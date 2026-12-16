@@ -423,7 +423,7 @@ export async function readScriptDurationRoute(
 }
 
 /** Roadmap 118: the ScriptFactCheck report of the latest version with stored decisions. */
-async function factCheckFor(connection: Connection, projectId: string) {
+export async function factCheckFor(connection: Connection, projectId: string) {
   const latest = await getScriptVersion(connection, projectId);
   if (!latest) return null;
   const brief = await snapshotBrief(connection, projectId, latest.snapshotVersion);
@@ -662,7 +662,7 @@ export async function regenerateSectionRoute(
 }
 
 /** Roadmap 120: why the latest version cannot be approved (scenes 119, fact check 118). */
-async function approvalBlockersFor(connection: Connection, projectId: string) {
+export async function approvalBlockersFor(connection: Connection, projectId: string) {
   const checked = await factCheckFor(connection, projectId);
   if (!checked) return null;
   return scriptApprovalBlockers(checked.latest.document, checked.report.summary.openIssues);

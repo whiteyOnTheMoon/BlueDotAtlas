@@ -2722,3 +2722,49 @@ a.wizard-step-button:focus-visible {
     font-weight: 700;
   }
 }
+
+/* Roadmap 136: render preflight in step 7 */
+.render-preflight {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.render-preflight p {
+  margin: 0;
+}
+.preflight-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.preflight-items li {
+  border-left: 6px solid #2e7d32;
+  padding: 4px 8px;
+}
+.preflight-items .preflight-warn {
+  border-left-color: #b85c00;
+}
+.preflight-items .preflight-fail {
+  border-left-color: #b3261e;
+  background: #fdecea;
+  color: #3b0d0a;
+}
+.preflight-badge {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+.preflight-items .preflight-fail a {
+  color: #3b0d0a;
+}
+.preflight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.preflight-note {
+  font-weight: 700;
+}
