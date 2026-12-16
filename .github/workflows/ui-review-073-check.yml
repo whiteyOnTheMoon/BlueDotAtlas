@@ -59,6 +59,11 @@ on:
       - 'scripts/check-media-workflow-134.mjs'
       - 'scripts/check-scene-director-135.mjs'
       - 'scripts/check-render-preflight-136.mjs'
+      - 'scripts/check-studio-render-137.mjs'
+      - 'scripts/render-scene-v1.mjs'
+      - 'scripts/scene-render-v1-plan.mjs'
+      - 'apps/worker/src/studio-render-137.ts'
+      - 'apps/worker/src/run-studio-render-137.ts'
       - 'apps/worker/src/media-fetch-105.ts'
       - 'apps/worker/src/media-cache-105.ts'
       - 'apps/worker/src/run-media-fetch-105.ts'
@@ -79,7 +84,7 @@ permissions:
 jobs:
   ui-review-073:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:16-alpine
@@ -238,6 +243,15 @@ jobs:
         run: node scripts/check-scene-director-135.mjs
       - name: 136 render preflight (a red required item locks Generate Video with its reason)
         run: node scripts/check-render-preflight-136.mjs
+      - name: rsvg-convert for the Scene V1 renderer (137)
+        run: |
+          if ! command -v rsvg-convert >/dev/null; then
+            sudo apt-get update -qq
+            timeout 180 sudo apt-get install -y --no-install-recommends librsvg2-bin
+          fi
+          rsvg-convert --version
+      - name: 137 studio render (queue, worker without browser, cancel, retry, play and download the MP4)
+        run: node scripts/check-studio-render-137.mjs
       - name: Keyboard-only flow, 1440/1024/768 layout and axe-core WCAG 2.1 A/AA in Chrome
         run: node scripts/check-ui-review-073.mjs
       - name: Upload screenshots and axe results (required)
@@ -306,6 +320,7 @@ jobs:
             .tmp-media-workflow-134-qa/
             .tmp-scene-director-135-qa/
             .tmp-render-preflight-136-qa/
+            .tmp-studio-render-137-qa/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

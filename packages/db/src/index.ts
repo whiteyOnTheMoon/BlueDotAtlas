@@ -340,3 +340,22 @@ export {
   mediaWorkflowFacts,
   recordMediaWorkflowRun,
 } from './media-workflow-service.js';
+export {
+  cancelRunningStudioRender,
+  cancelStudioRender,
+  claimStudioRender,
+  enqueueStudioRender,
+  failStudioRender,
+  finishStudioRender,
+  listStudioRenders,
+  recoverStudioRenders,
+  retryableStudioRender,
+  STUDIO_KIND,
+  StudioRenderActive,
+  studioRenderEnabled,
+  studioRenderHeartbeat,
+  StudioRenderNotFound,
+  StudioRenderState,
+  type StudioRenderClaim,
+  type StudioRenderManifest,
+} from './studio-render-service.js';

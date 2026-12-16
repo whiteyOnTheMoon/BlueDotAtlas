@@ -2768,3 +2768,45 @@ a.wizard-step-button:focus-visible {
 .preflight-note {
   font-weight: 700;
 }
+
+/* Roadmap 137: render control in step 7 */
+.render-control {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.render-control p {
+  margin: 0;
+}
+.render-current {
+  display: grid;
+  gap: 6px;
+}
+.render-current progress {
+  width: 100%;
+  height: 14px;
+}
+.render-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.render-result {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.render-result video {
+  width: 100%;
+  max-width: 960px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.render-log,
+.render-history {
+  margin: 6px 0 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 2px;
+  font-size: 0.9rem;
+}

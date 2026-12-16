@@ -260,9 +260,31 @@ Der Cache ergänzt dasselbe Overlay `compose.media.yml` um den Dienst `media-fet
 Einrichtung als eigener Betreiberschritt, wenn 103 schon läuft:
 
 1. Images bauen: `docker compose build web media media-fetch`.
-2. Die Migrationen `0027_project_media_104`, `0028_media_cache_105`, `0029_project_media_rights_106` (Rechte pro Projekt, DEC-156) `0030_media_search_107` (erste Mediensuche, DEC-157), `0031_scene_media_108` (Szenensuche, DEC-158) `0032_media_coverage_109` (Fallbacks der Medienabdeckung, DEC-159) `0033_media_selection_110` (Medienauswahl je Szene, DEC-160) `0034_project_lifecycle_130` (Projekt-Lebenszyklus, DEC-161) `0035_project_brief_131` (Projektbasis aus Schritt 1, DEC-162) `0036_source_register_132` (Quellenrevisionen und eingefrorener Quellenstand, DEC-163) `0037_media_workflow_134` (Protokoll der Medien-Orchestrierung, DEC-165) und `0038_scene_plans_135` (Szenenpläne, DEC-166) einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
+2. Die Migrationen `0027_project_media_104`, `0028_media_cache_105`, `0029_project_media_rights_106` (Rechte pro Projekt, DEC-156) `0030_media_search_107` (erste Mediensuche, DEC-157), `0031_scene_media_108` (Szenensuche, DEC-158) `0032_media_coverage_109` (Fallbacks der Medienabdeckung, DEC-159) `0033_media_selection_110` (Medienauswahl je Szene, DEC-160) `0034_project_lifecycle_130` (Projekt-Lebenszyklus, DEC-161) `0035_project_brief_131` (Projektbasis aus Schritt 1, DEC-162) `0036_source_register_132` (Quellenrevisionen und eingefrorener Quellenstand, DEC-163) `0037_media_workflow_134` (Protokoll der Medien-Orchestrierung, DEC-165) `0038_scene_plans_135` (Szenenpläne, DEC-166) und `0039_render_control_137` (Abbruchwunsch und Renderprotokoll, DEC-168) einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
 3. Starten: `docker compose up -d --no-build --no-deps --wait web`, `docker compose up -d --no-build --no-deps media` und `docker compose up -d --no-build --no-deps media-fetch`.
 
 Im Log von `media-fetch` stehen nur Zeilen wie `105 fetch downloaded <asset-id>`, im Log von `media` `105 ready <asset-id>` oder `105 failed <asset-id> <grund>`.
 
 Für einen einzelnen Kontrolldurchlauf: `docker compose run --rm --no-deps -e BDA_MEDIA_ONCE=1 media-fetch`, danach dasselbe mit `media`.
+
+### Studio-Render-Worker (137, DEC-168)
+
+„Generate Video“ in Schritt 7 legt Renderjobs an. Der Opt-in-Dienst `studio-render` (`compose.studio-render.yml`) rendert sie einzeln mit dem Scene-V1-Renderer:
+
+- Image: das des Film-Renderers `bluedotatlas-renderer046film:local` mit FFmpeg, rsvg und Schriften.
+- Grenzen: 0,5 CPU / 768 MB, read-only, ohne Capabilities, ohne Internet.
+- Läuft als `BDA_WEB_UID`.
+- Liest die Medienbibliothek nur lesend und schreibt Filme nach `/bda-media/rendered/jobs/`.
+
+Ohne diesen Dienst bleibt „Generate Video“ gesperrt (`render_not_enabled`), weil `web` den Flag `BDA_STUDIO_RENDER_137` nur mit dieser Datei erhält.
+
+Einrichtung als eigener Betreiberschritt, nur mit Freigabe:
+
+1. Migration `0039` einspielen (siehe oben).
+2. Das Film-Renderer-Image mit dem aktuellen Stand neu bauen; es enthält Worker und Renderer: `BDA_PILOT_046_GIT_SHA=$(git rev-parse HEAD) docker compose --profile vps-pilot-film-render build renderer046film`.
+3. `mkdir -m 700 .private-046/studio-work` anlegen, Eigentümer `BDA_WEB_UID`.
+4. `compose.studio-render.yml` an `COMPOSE_FILE` anhängen, zusammen mit `compose.media.yml` und `compose.render-046.yml`.
+5. `web` neu starten: `docker compose up -d --no-build --no-deps --wait web`.
+6. Den Worker starten: `docker compose --profile studio-render up -d --no-build --no-deps studio-render`.
+
+Im Log stehen nur `137 RENDER CLAIMED|SUCCEEDED|CANCELLED|FAILED <job>`.

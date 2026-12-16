@@ -1,0 +1,58 @@
+# Roadmap 137 (DEC-168): studio render worker. Opt-in overlay on top of compose.media.yml and
+# compose.render-046.yml (which mounts the private media root /bda-media into web read-only).
+# The worker claims `studio_film_137` jobs queued by "Generate Video" in studio step 7, one at a
+# time, and renders them with the Scene V1 renderer (FFmpeg + rsvg, no browser, no internet).
+# A started render runs to its end independently of any browser session. Never publishes.
+#   mkdir -m 700 .private-046/studio-work   # owned by BDA_WEB_UID, like the media roots
+services:
+  web:
+    environment:
+      BDA_STUDIO_RENDER_137: 'TRUE'
+  studio-render:
+    profiles: [studio-render]
+    image: bluedotatlas-renderer046film:local
+    pull_policy: never
+    command: ['node', 'apps/worker/dist/run-studio-render-137.js']
+    user: '${BDA_WEB_UID:-1000}:${BDA_WEB_GID:-1000}'
+    env_file:
+      - ${BDA_WEB_ENV_FILE:?Specify an externally stored private web env file}
+    environment:
+      BDA_STUDIO_RENDER_137: 'TRUE'
+      BDA_MEDIA_LIBRARY: 'TRUE'
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+    cpus: 0.5
+    # Same budget as the measured 046/063 film renderer (≈ 310 MiB peak at 1080p); no swap.
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 200
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m
+    volumes:
+      - type: bind
+        source: ${BDA_046_MEDIA_HOST:?Specify existing private operator-owned media directory}
+        target: /bda-media
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.data/media-library
+        target: /bda-library
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.private-046/studio-work
+        target: /work
+        bind:
+          create_host_path: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - private_db

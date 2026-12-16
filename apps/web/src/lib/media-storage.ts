@@ -7,7 +7,8 @@ import { LocalStorage } from '@bluedotatlas/storage';
 export async function openVideoStorage(): Promise<LocalStorage> {
   if (
     process.env.BDA_RENDER_046_VPS_PILOT_FILM === 'TRUE' ||
-    process.env.BDA_RENDER_046_VPS_SYNTHETIC === 'TRUE'
+    process.env.BDA_RENDER_046_VPS_SYNTHETIC === 'TRUE' ||
+    process.env.BDA_STUDIO_RENDER_137 === 'TRUE'
   ) {
     return LocalStorage.openRender046VpsReadRoot('/bda-media');
   }

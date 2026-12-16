@@ -239,6 +239,8 @@ export const renderJobs = pgTable(
     startedAt: timestamp('started_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     errorCode: text('error_code'),
+    /** Roadmap 137: a cancel request the worker honours at its next heartbeat. */
+    cancelRequestedAt: timestamp('cancel_requested_at', { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
@@ -1829,6 +1831,29 @@ export const scenePlans = pgTable(
     check(
       'scene_plans_bounded',
       sql`${table.version} > 0 AND ${table.scriptVersion} > 0 AND ${table.scriptHash} ~ '^[0-9a-f]{64}$' AND ${table.planHash} ~ '^[0-9a-f]{64}$' AND (${table.timingHash} IS NULL OR ${table.timingHash} ~ '^[0-9a-f]{64}$') AND jsonb_typeof(${table.plan}) = 'object'`,
+    ),
+  ],
+);
+
+/** Roadmap 137 (DEC-168): append-only log of a studio render job. */
+export const renderJobEvents = pgTable(
+  'render_job_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => renderJobs.id, { onDelete: 'restrict' }),
+    seq: integer('seq').notNull(),
+    event: text('event').notNull(),
+    message: text('message').notNull(),
+    progressPct: integer('progress_pct'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('render_job_events_unique').on(table.jobId, table.seq),
+    check(
+      'render_job_events_bounded',
+      sql`${table.seq} > 0 AND ${table.event} IN ('queued', 'started', 'progress', 'cancel_requested', 'cancelled', 'failed', 'succeeded', 'retry') AND length(${table.message}) BETWEEN 1 AND 500 AND (${table.progressPct} IS NULL OR ${table.progressPct} BETWEEN 0 AND 100)`,
     ),
   ],
 );
