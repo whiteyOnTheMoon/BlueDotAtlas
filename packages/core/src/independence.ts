@@ -101,7 +101,7 @@ export function canonicalLink(url: string): string | null {
   return parsed.hostname.replace(/^www\./, '').toLowerCase() + path + query;
 }
 
-function hostInstitution(url: string): string | null {
+export function hostInstitution(url: string): string | null {
   try {
     const host = new WhatwgUrl(url).hostname.toLowerCase();
     // Most specific first (nhc.noaa.gov before noaa.gov).

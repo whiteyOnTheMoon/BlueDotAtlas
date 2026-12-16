@@ -23,3 +23,5 @@ export {
   safeFeedFetch,
 } from './safe-url.js';
 export type { CustomFeedOptions, FeedUrlProblem, HostResolver } from './safe-url.js';
+export { ARTICLE_DEFAULTS, fetchArticle } from './article.js';
+export type { ArticleFetchOptions, ArticleFetchResult } from './article.js';

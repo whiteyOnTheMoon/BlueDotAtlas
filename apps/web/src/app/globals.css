@@ -2884,3 +2884,15 @@ a.wizard-step-button:focus-visible {
 .production-timeline li[data-entry-outcome='failed'] {
   color: #b3261e;
 }
+
+/* Roadmap 139 (DEC-171): automatic fact extraction */
+.fact-extraction {
+  min-width: 0;
+  margin-block: 1rem;
+}
+.fact-extraction-result ul {
+  padding-inline-start: 1.25rem;
+}
+.fact-extraction-result li {
+  overflow-wrap: anywhere;
+}

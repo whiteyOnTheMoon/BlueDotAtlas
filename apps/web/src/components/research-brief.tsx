@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ResearchBrief } from '@bluedotatlas/core/research-brief';
 import { BrandMark } from './brand-mark';
+import { FactExtraction } from './fact-extraction';
 import { UiState } from './ui-state';
 
 /** Roadmap 093: human-readable research brief of a topic (the JSON feeds Script Studio). */
@@ -40,6 +41,7 @@ function Brief({ brief, id }: { brief: ResearchBrief; id: string }) {
           <strong>Not ready:</strong> {brief.readiness.issues.join('; ')}.
         </p>
       )}
+      <FactExtraction topicId={id} refreshPage />
 
       <section aria-labelledby="brief-situation">
         <h2 id="brief-situation">Situation</h2>

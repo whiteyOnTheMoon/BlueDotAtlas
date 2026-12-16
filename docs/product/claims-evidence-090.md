@@ -84,8 +84,8 @@ Fehler nennen nur Feldnamen oder Regelcodes und wiederholen keine eingegebenen W
 
 ## Grenzen
 
-- **Erfassung:** Aussagen und Belege werden noch über die API erfasst. Die Oberfläche folgt mit 093/094.
-- **Belege:** Die Einstufung „primär/sekundär“ trifft der Redakteur; es gibt keinen automatischen Abruf der Belegseiten.
+- **Erfassung:** Aussagen und Belege werden über die API erfasst oder seit DEC-171 automatisch aus den Meldungsseiten eines Topics ([Faktenerfassung](fact-extraction-139.md)).
+- **Belege:** Bei der API trifft der Redakteur die Einstufung „primär/sekundär“; die automatische Erfassung stuft Seiten der Ursprungsinstitution (087) als primär ein.
 - **Widersprüche:** Sie werden in 092 genauer gekennzeichnet.
 - **VPS:** Auf dem VPS erst mit Migration 0010 (freigabepflichtig).
 - **Kosten:** keine.
