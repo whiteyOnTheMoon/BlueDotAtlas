@@ -76,3 +76,23 @@ test('127: edge silence and pace are warnings, not problems', () => {
   const a = analyseSegment(padded, fs);
   assert.ok(Math.abs(a.leadingSilence - 1.5) < 0.05);
 });
+
+test('139 (DEC-175): steep but ordinary speech sounds are no clicks; a real click still is', () => {
+  // Hiss of a fricative between voiced parts: noise with steep sample-to-sample jumps.
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * 2 - 1;
+  const hiss = speech(3);
+  // Spiky (Laplace) noise around -21 dBFS RMS, like real fricatives and plosives.
+  for (let i = Math.round(1.0 * fs); i < Math.round(1.6 * fs); i++) {
+    const u = Math.max(1e-9, (rnd() + 1) / 2);
+    hiss[i] = Math.round(
+      Math.max(-32768, Math.min(32767, 32768 * 0.06 * Math.sign(rnd()) * -Math.log(u))),
+    );
+  }
+  const clicked = speech(3, { gapAt: 1, gapSeconds: 0.4 });
+  clicked[Math.round(1.2 * fs)] = 30000;
+  const r = audioQaReport([seg('hiss', hiss), seg('clicked', clicked)]);
+  const hissA = r.segments.find((x) => x.segmentId === 'hiss').analysis;
+  assert.equal(hissA.clicks, 0, 'hiss is not a click');
+  assert.ok(codes(r, 'clicked').includes('clicks'));
+});
