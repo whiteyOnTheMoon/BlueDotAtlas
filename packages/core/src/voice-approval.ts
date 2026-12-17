@@ -1,8 +1,9 @@
 /**
  * Roadmap 129: VoiceApproval and TimelineUpdate. A narration take becomes the narration of
  * the film only through an explicit, versioned approval. Approval is refused while the take
- * is unfinished, made from another script version, marked for recheck, or has audio or
- * subtitle problems. Each approval stores the scene timeline; compared with the previous
+ * is unfinished, made from another script version, marked for recheck, or has audio
+ * problems. Subtitle problems are notes, not blockers (139, DEC-178): the subtitles are a
+ * separate file for the upload and are not part of the rendered film. Each approval stores the scene timeline; compared with the previous
  * approved timeline, scenes whose duration changed are marked for review (their visuals were
  * cut to the old length). The renderer reads only the approval that is current.
  */
@@ -18,10 +19,21 @@ export type ApprovalBlocker = {
     | 'script_changed'
     | 'voice_recheck'
     | 'audio_qa_missing'
-    | 'audio_qa_issues'
-    | 'subtitle_issues';
+    | 'audio_qa_issues';
   message: string;
 };
+
+/** Points worth a look that do not stop the approval (139, DEC-178). */
+export function voiceApprovalNotes(input: { subtitles: { issues: number } | null }) {
+  return input.subtitles?.issues
+    ? [
+        {
+          code: 'subtitle_issues' as const,
+          message: `The subtitles have ${input.subtitles.issues} ${input.subtitles.issues === 1 ? 'readability problem' : 'readability problems'} (subtitle file only; the film is not affected).`,
+        },
+      ]
+    : [];
+}
 
 export function voiceApprovalBlockers(input: {
   take: { status: string; scriptVersion: number };
@@ -52,11 +64,6 @@ export function voiceApprovalBlockers(input: {
       b.push({
         code: 'audio_qa_issues',
         message: `Audio QA found ${input.audioQa.issues} ${input.audioQa.issues === 1 ? 'problem' : 'problems'}.`,
-      });
-    if (input.subtitles?.issues)
-      b.push({
-        code: 'subtitle_issues',
-        message: `The subtitles have ${input.subtitles.issues} ${input.subtitles.issues === 1 ? 'problem' : 'problems'}.`,
       });
   }
   return b;

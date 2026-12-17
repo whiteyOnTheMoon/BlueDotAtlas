@@ -1,6 +1,6 @@
 # 139 – Full-Wizard-Gate: Produktionslauf von „Create“ bis MP4
 
-**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171, DEC-172, DEC-173, DEC-174, DEC-175, DEC-176 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
+**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171, DEC-172, DEC-173, DEC-174, DEC-175, DEC-176, DEC-178 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
 
 ## Ziel
 
@@ -100,6 +100,8 @@ Vierte Lücke: Im Voice Studio scheiterte ein Segment („failed“) ohne angeze
 Fünfte Lücke: Die Audio-QA blockierte ein sauber klingendes Segment mit „31 clicks or dropouts“. Die Klick-Regel hielt steile Zischlaute echter Sprache für Klicks. Behoben mit DEC-175 (Klick nur, wenn er weit aus seiner Umgebung herausragt).
 
 Sechste Lücke: Danach blieben 3 „Klicks“ in einem sauber klingenden Segment und 3 Untertitel-Probleme (eine Zeile über 42 Zeichen in zwei Untertiteln, ein zu kurz eingeblendeter Satzrest). Behoben mit DEC-176: Bestätigung nach dem Anhören, korrigierter Zeilenumbruch, Zusammenlegen gequetschter Untertitel.
+
+Siebte Lücke: Ein verbliebener Lesbarkeitsbefund der Untertitel blockierte die Stimmfreigabe, obwohl die Untertitel gar nicht in den Film gerendert werden. Behoben mit DEC-178: Untertitel-Befunde sind bei der Freigabe nur noch ein Hinweis.
 
 ### Ergebnis des VPS-Laufs
 

@@ -15,6 +15,7 @@ import { canonicalJson } from '@bluedotatlas/core/topic-snapshot';
 import {
   timelineUpdate,
   voiceApprovalBlockers,
+  voiceApprovalNotes,
   type TimelineSection,
 } from '@bluedotatlas/core/voice-approval';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
@@ -52,7 +53,8 @@ async function blockersFor(connection: Connection, id: string, take: NarrationTa
     audioQa,
     subtitles: timing ? timing.qa.summary : null,
   });
-  return { blockers, timing };
+  const notes = voiceApprovalNotes({ subtitles: timing ? timing.qa.summary : null });
+  return { blockers, notes, timing };
 }
 
 const takeSummary = (t: NarrationTakeDto) => ({
@@ -81,7 +83,10 @@ export async function readVoiceApprovalRoute(
     const latestTake = (await listNarrationTakes(connection, id))[0];
     const take = latestTake ? await getNarrationTake(connection, id, latestTake.id) : null;
     const candidate = take
-      ? { take: takeSummary(take), blockers: (await blockersFor(connection, id, take)).blockers }
+      ? await (async () => {
+          const { blockers, notes } = await blockersFor(connection, id, take);
+          return { take: takeSummary(take), blockers, notes };
+        })()
       : null;
     return result({ ...state, candidate });
   });
