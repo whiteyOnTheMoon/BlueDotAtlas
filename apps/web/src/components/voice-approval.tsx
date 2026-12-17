@@ -34,6 +34,7 @@ type State = {
   candidate: {
     take: { id: string; voiceId: string; scriptVersion: number; status: string };
     blockers: Blocker[];
+    notes?: Blocker[];
   } | null;
 };
 
@@ -154,6 +155,15 @@ export function VoiceApprovalPanel({
               {cand.blockers.map((b) => (
                 <li key={b.code} data-approval-blocker={b.code}>
                   <strong>Blocked:</strong> {b.message}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {cand.notes?.length ? (
+            <ul className="narration-findings" data-approval-notes>
+              {cand.notes.map((n) => (
+                <li key={n.code} data-approval-note={n.code}>
+                  <strong>Note:</strong> {n.message}
                 </li>
               ))}
             </ul>

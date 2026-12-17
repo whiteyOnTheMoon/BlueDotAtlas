@@ -1,7 +1,7 @@
 // Roadmap 129: approval blockers and TimelineUpdate.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { timelineUpdate, voiceApprovalBlockers } from '../dist/voice-approval.js';
+import { timelineUpdate, voiceApprovalBlockers, voiceApprovalNotes } from '../dist/voice-approval.js';
 
 const ok = {
   take: { status: 'succeeded', scriptVersion: 4 },
@@ -19,7 +19,12 @@ test('129: a clean, current take can be approved', () => {
 test('129: QA problems, script drift and unfinished takes block approval', () => {
   assert.deepEqual(codes({ ...ok, audioQa: { issues: 2 } }), ['audio_qa_issues']);
   assert.deepEqual(codes({ ...ok, audioQa: null }), ['audio_qa_missing']);
-  assert.deepEqual(codes({ ...ok, subtitles: { issues: 1 } }), ['subtitle_issues']);
+  // 139 (DEC-178): subtitle problems are a note, not a blocker.
+  assert.deepEqual(codes({ ...ok, subtitles: { issues: 1 } }), []);
+  assert.deepEqual(
+    voiceApprovalNotes({ subtitles: { issues: 1 } }).map((n) => n.code),
+    ['subtitle_issues'],
+  );
   assert.deepEqual(codes({ ...ok, script: { version: 5, approved: true } }), ['script_changed']);
   assert.deepEqual(codes({ ...ok, script: { version: 4, approved: false } }), [
     'script_not_approved',
