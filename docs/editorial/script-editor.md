@@ -24,6 +24,8 @@ Oben stehen Version, Szenenzahl, geschätzte Laufzeit (117), Zahl der Freigaben 
 
 `POST /api/v1/projects/<id>/script/sections/<sectionId>/regenerate` mit `{ parentVersion, approvedMaxEur? }` erzeugt eine Szene neu. Grundlage ist ihr Gliederungskapitel mit dem Prompt `script.draft` (115), Budget- und Kostenregeln wie in 113. Die neue Szene behält Platz und ID und ist immer wieder ein Entwurf. Die Fassung erhält Herkunft `regenerated` und die zugehörige Generierung. Freigegebene Szenen lassen sich nicht neu generieren (409 `section_approved`). Die Komplett-Generierung (115) wird abgelehnt, solange Szenen freigegeben sind (409 `approved_sections_exist`).
 
+Mit `mode: "expand"` (DEC-179) schreibt derselbe Endpunkt eine zu kurze Szene mit dem Prompt `script.expand` ausführlicher neu, aus denselben Fakten. Im Script Studio zeigt jede kurze Szene „short: X of ~Y words“, und **Lengthen N short scenes** erweitert alle kurzen, noch nicht freigegebenen Szenen nacheinander. **Approve all clean scenes (N)** gibt alle Szenen ohne offenen Faktencheck-Befund nacheinander frei.
+
 Jede Aktion nennt die Fassung, auf der sie beruht. Eine neuere Fassung führt zu 409 `version_conflict`, und die Oberfläche lädt neu.
 
 ## Schutz freigegebener Szenen

@@ -13,7 +13,12 @@ import {
   type ScriptDocumentV1,
   type ScriptSectionV1,
 } from './script-model.js';
-import { NARRATION_WORDS_PER_SECOND, SCRIPT_TEMPLATE_VERSION } from './script-template.js';
+import {
+  NARRATION_WORDS_PER_SECOND,
+  planScriptStructure,
+  SCRIPT_TEMPLATE_VERSION,
+  type ScriptSectionKey,
+} from './script-template.js';
 
 export const NARRATION_CHECK_VERSION = 'narration-115-v1';
 
@@ -247,37 +252,126 @@ export function markForRevision(script: ScriptDocumentV1, check: NarrationCheck)
   };
 }
 
+/**
+ * Words each chapter should carry (139, DEC-179): the section budgets of the template (111),
+ * computed from the reviewed points the outline assigns, split among the chapters of a
+ * section by their points. The film gets as long as its material carries, never longer: the
+ * budget asks for explanation of the facts, not for more facts.
+ */
+export function chapterBudgets(
+  outline: Pick<OutlineV1, 'chapters'>,
+  options: { wordsPerSecond?: number } = {},
+): Record<string, { seconds: number; words: number }> {
+  const wps = options.wordsPerSecond ?? NARRATION_WORDS_PER_SECOND;
+  const points = (c: OutlineV1['chapters'][number]) => Math.max(c.claimIds.length, 1);
+  const material: Partial<Record<ScriptSectionKey, number>> = {};
+  for (const c of outline.chapters) material[c.section] = (material[c.section] ?? 0) + points(c);
+  const plan = planScriptStructure(material, { wordsPerSecond: wps });
+  const out: Record<string, { seconds: number; words: number }> = {};
+  for (const c of outline.chapters) {
+    const section = plan.sections.find((x) => x.key === c.section);
+    const share = points(c) / (material[c.section] ?? 1);
+    const seconds = Math.round((section?.seconds ?? 0) * share);
+    out[c.id] = { seconds, words: Math.round(seconds * wps) };
+  }
+  return out;
+}
+
+/** Below this share of its budget a chapter counts as too short and can be expanded. */
+export const CHAPTER_MIN_SHARE = 0.75;
+
+const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+
+/** Chapters (by section id `s-…`) whose narration stays well below their word budget. */
+export function shortSections(
+  script: Pick<ScriptDocumentV1, 'sections'>,
+  outline: Pick<OutlineV1, 'chapters'>,
+) {
+  const budgets = chapterBudgets(outline);
+  return outline.chapters.flatMap((c) => {
+    const id = 's-' + c.id.replace(/^ch-/, '');
+    const section = script.sections.find((s) => s.id === id);
+    const target = budgets[c.id]?.words ?? 0;
+    if (!section || target === 0) return [];
+    const words = section.segments.reduce((n, g) => n + wordCount(g.text), 0);
+    return words < target * CHAPTER_MIN_SHARE ? [{ sectionId: id, words, target }] : [];
+  });
+}
+
+const NARRATION_RULES = [
+  'Write spoken text only: no stage directions, no brackets, no "cut to", no on-screen notes.',
+  'Use ONLY the facts given, each cited by claimId. Never add a number, date, place, name or cause that is not in the cited facts.',
+  'Open questions must sound open ("may", "is not yet known", "scientists are still studying").',
+  'The hook is gripping but never exaggerated: no "unprecedented", "catastrophic" or "worst ever" unless a cited fact says so.',
+  'Calm and clear, for a curious general audience; vary sentence length.',
+  // 139 (DEC-179): length comes from explanation and connections, never from new facts.
+  'Every chapter has targetWords. Write close to it (at least 85%). Reach it by explaining, not by adding facts:',
+  '- what each fact means for the viewer, and why it matters;',
+  '- how the facts connect: cause, effect and consequence, and how this chapter follows from the previous one;',
+  '- general background a viewer needs to understand the facts (how a process works), told without any number, date, name or place that is not in the cited facts.',
+  'Split a chapter into 2–6 segments of 2–4 sentences. Every segment cites the claimIds of the facts it explains, also when it only explains them.',
+  'Begin each chapter after the first with one sentence that links it to the chapter before.',
+  'The conclusion restates the take-away and the main connection without new facts.',
+];
+
 export const SCRIPT_DRAFT_PROMPT = {
   id: 'script.draft',
-  version: '1.0',
+  version: '1.1',
   system: [
     'You write the English narration of a blueDotAtlas documentary from an approved outline.',
-    'Write spoken text only: no stage directions, no brackets, no "cut to", no on-screen notes.',
-    'Use ONLY the facts given, each cited by claimId. Never add a number, date, place, name or cause that is not in the cited facts.',
-    'Open questions must sound open ("may", "is not yet known", "scientists are still studying").',
-    'The hook is gripping but never exaggerated: no "unprecedented", "catastrophic" or "worst ever" unless a cited fact says so.',
-    'Short sentences, calm and clear, for a general audience. One paragraph per segment, 1–3 sentences.',
-    'The conclusion restates the take-away without new facts.',
+    ...NARRATION_RULES,
     'Answer with JSON only: {"chapters": [{"chapterId": string, "segments": [{"text": string, "claimIds": string[]}]}]}.',
   ].join('\n'),
-  user: 'Title: {{title}}\n\nOutline (chapters in order):\n{{chapters}}\n\nFacts you may use:\n{{facts}}\n\nOpen questions:\n{{uncertainties}}',
+  user: 'Title: {{title}}\n\nTarget length of the whole film: about {{targetMinutes}} minutes.\n\nOutline (chapters in order, each with targetWords):\n{{chapters}}\n\nFacts you may use:\n{{facts}}\n\nOpen questions:\n{{uncertainties}}',
   temperature: 0.5,
-  maxOutputTokens: 8192,
+  maxOutputTokens: 16384,
   thinkingBudget: 2048,
   json: true,
 } as const;
 
+/**
+ * Rewrites one chapter that came out too short (139, DEC-179): the same facts, explained
+ * more fully and connected to the chapters around it. Nothing new is added.
+ */
+export const SCRIPT_EXPAND_PROMPT = {
+  id: 'script.expand',
+  version: '1.0',
+  system: [
+    'You revise one chapter of the English narration of a blueDotAtlas documentary. It is too short for its place in the film.',
+    'Rewrite it to about targetWords words. Keep every fact and claimId it uses; you may also use the other facts listed for this chapter.',
+    ...NARRATION_RULES,
+    'Answer with JSON only: {"chapters": [{"chapterId": string, "segments": [{"text": string, "claimIds": string[]}]}]} with exactly this one chapter.',
+  ].join('\n'),
+  user: 'Title: {{title}}\n\nChapter to rewrite (targetWords, purpose, thesis):\n{{chapters}}\n\nCurrent narration of the chapter:\n{{current}}\n\nPrevious chapter ends with:\n{{before}}\n\nNext chapter begins with:\n{{after}}\n\nFacts you may use:\n{{facts}}\n\nOpen questions:\n{{uncertainties}}',
+  temperature: 0.5,
+  maxOutputTokens: 8192,
+  thinkingBudget: 1024,
+  json: true,
+} as const;
+
 /** The data the draft prompt receives: the outline and only the claims it plans. */
-export function draftPromptInput(outline: OutlineV1, brief: Omit<ResearchBrief, 'generatedAt'>) {
+export function draftPromptInput(
+  outline: OutlineV1,
+  brief: Omit<ResearchBrief, 'generatedAt'>,
+  budgetsFrom: Pick<OutlineV1, 'chapters'> = outline,
+) {
   const planned = new Set(outline.chapters.flatMap((c) => c.claimIds));
+  // Budgets come from the whole outline, also when only one chapter is written.
+  const budgets = chapterBudgets(budgetsFrom);
+  const totalSeconds = Object.values(chapterBudgets(budgetsFrom)).reduce(
+    (n, b) => n + b.seconds,
+    0,
+  );
   return {
     title: outline.title,
+    targetMinutes: Math.round(totalSeconds / 6) / 10,
     chapters: outline.chapters.map((c) => ({
       chapterId: c.id,
       section: c.section,
       title: c.title,
       purpose: c.purpose,
       thesis: c.thesis,
+      targetWords: budgets[c.id]?.words ?? 0,
       claimIds: c.claimIds,
       keyPoints: c.keyPoints,
     })),
@@ -362,4 +456,33 @@ export function scriptFromModel(
   return result.ok
     ? { ok: true, script: result.document }
     : { ok: false, errors: result.errors.slice(0, 8) };
+}
+
+/** The data the expand prompt receives: one chapter, its current text and its neighbours. */
+export function expandPromptInput(
+  outline: OutlineV1,
+  chapterId: string,
+  script: Pick<ScriptDocumentV1, 'sections'>,
+  brief: Omit<ResearchBrief, 'generatedAt'>,
+) {
+  const index = outline.chapters.findIndex((c) => c.id === chapterId);
+  const chapter = outline.chapters[index]!;
+  const sectionOf = (c: OutlineV1['chapters'][number] | undefined) =>
+    c ? script.sections.find((s) => s.id === 's-' + c.id.replace(/^ch-/, '')) : undefined;
+  const text = (c: OutlineV1['chapters'][number] | undefined) =>
+    sectionOf(c)
+      ?.segments.map((g) => g.text)
+      .join(' ') ?? '';
+  const base = draftPromptInput({ ...outline, chapters: [chapter] }, brief, outline);
+  const before = text(outline.chapters[index - 1]);
+  const after = text(outline.chapters[index + 1]);
+  return {
+    ...base,
+    current: (sectionOf(chapter)?.segments ?? []).map((g) => ({
+      text: g.text,
+      claimIds: g.sourceRefs.map((r) => r.claimId),
+    })),
+    before: before ? before.slice(-300) : '(this is the first chapter)',
+    after: after ? after.slice(0, 300) : '(this is the last chapter)',
+  };
 }

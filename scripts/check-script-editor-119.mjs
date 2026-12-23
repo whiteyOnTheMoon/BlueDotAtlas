@@ -372,6 +372,65 @@ try {
     'unknown op / empty text / extra field / missing version 400, unknown segment 404, GET 405',
   );
 
+  // 7. 139 (DEC-179): a scene well below its word budget is marked short; "Lengthen" rewrites
+  // it from the same facts (own generation, purpose script_expand), then "Approve all clean
+  // scenes" approves what has no open fact-check issue in one go.
+  await page.goto(browserOrigin + '/admin/projects/' + project.id + '/studio/script-studio');
+  await page.locator(`[data-script-version="${regen.version}"]`).waitFor();
+  assert.equal(
+    await page.locator('[data-scene-short]').count(),
+    6,
+    'one-sentence scenes are short',
+  );
+  await page.locator('[data-lengthen-short="1"]').waitFor();
+  const explain = [
+    'Warm ocean water gives the storm its energy, and that is the key to this story.',
+    'Water that is warm at the surface evaporates quickly, and the moist air rises into the clouds.',
+    'As that vapour condenses high above the sea, it releases heat, and the heat makes the air rise even faster.',
+    'Air near the surface rushes in to replace it, so the winds grow stronger while the storm stays over warm water.',
+    'This is why the warm sea matters so much: it feeds the storm for as long as the storm can reach it.',
+    'Once the storm moves over land or cooler water, it loses this supply and begins to weaken.',
+  ];
+  modelAnswer = JSON.stringify({
+    chapters: [
+      {
+        chapterId: ch4.id,
+        segments: [
+          { text: explain.slice(0, 2).join(' '), claimIds: ch4.claimIds },
+          { text: explain.slice(2, 4).join(' '), claimIds: ch4.claimIds },
+          { text: explain.slice(4).join(' '), claimIds: ch4.claimIds },
+        ],
+      },
+    ],
+  });
+  await page.locator('[data-lengthen-short="1"]').click();
+  await page.locator(`[data-script-version="${regen.version + 1}"]`).waitFor();
+  const longer = await latest();
+  assert.equal(longer.origin, 'regenerated');
+  assert.equal(longer.document.sections[3].segments.length, 3);
+  const purpose = await conn.pool.query('SELECT purpose FROM llm_generations WHERE id = $1', [
+    longer.generationId,
+  ]);
+  assert.equal(purpose.rows[0].purpose, 'script_expand');
+  for (const i of [0, 1, 2, 4, 5])
+    assert.deepEqual(longer.document.sections[i], approved.document.sections[i]);
+  assert.equal(await page.locator(`[data-scene-short="${scene4.id}"]`).count(), 0);
+  await page.locator('[data-approve-clean="1"]').click();
+  await page.locator(`[data-script-version="${longer.version + 1}"]`).waitFor();
+  assert.ok((await latest()).document.sections.every((s) => s.status === 'approved'));
+  assert.equal(
+    (
+      await call('POST', base + '/script/sections/s-1/regenerate', {
+        parentVersion: longer.version + 1,
+        mode: 'longer',
+      })
+    ).status,
+    400,
+  );
+  checks.push(
+    'short scene 4 lengthened in the UI (3 segments, purpose script_expand, other scenes identical); "Approve all clean scenes" approves it; unknown mode 400',
+  );
+
   writeFileSync(
     resolve(out, 'results.json'),
     JSON.stringify({ result: 'PASS', checks }, null, 2) + '\n',

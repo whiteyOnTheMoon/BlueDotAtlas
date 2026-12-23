@@ -99,6 +99,8 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
   const [notice, setNotice] = useState('');
   const [viewing, setViewing] = useState<Version | null>(null);
   const [approval, setApproval] = useState<Approval | null>(null);
+  // 139 (DEC-179): scenes well below their word budget.
+  const [short, setShort] = useState<{ sectionId: string; words: number; target: number }[]>([]);
 
   const load = useCallback(async () => {
     setFailed(null);
@@ -107,9 +109,14 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
       setLoaded(true);
       return setFailed(script.status);
     }
-    const body = script.body as { latest: Version | null; versions: Summary[] };
+    const body = script.body as {
+      latest: Version | null;
+      versions: Summary[];
+      short?: { sectionId: string; words: number; target: number }[];
+    };
     setLatest(body.latest);
     setVersions(body.versions);
+    setShort(body.short ?? []);
     setDrafts({});
     if (body.latest) {
       const [check, time, appr] = await Promise.all([
@@ -127,6 +134,54 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Runs one step per scene (each a short request), passing on the version it produced.
+  async function eachScene(
+    sectionIds: string[],
+    step: (sectionId: string, parentVersion: number) => Promise<{ status: number; body: unknown }>,
+    progress: (n: number, of: number) => string,
+    done: (n: number) => string,
+  ) {
+    if (!latest || !sectionIds.length) return;
+    setBusy(true);
+    let version = latest.version;
+    let n = 0;
+    for (const id of sectionIds) {
+      setNotice(progress(n + 1, sectionIds.length));
+      const res = await step(id, version);
+      if (res.status !== 200 && res.status !== 201) {
+        setNotice(problemText(res.body));
+        break;
+      }
+      version = (res.body as { version?: { version?: number } }).version?.version ?? version;
+      n++;
+    }
+    setBusy(false);
+    if (n === sectionIds.length) setNotice(done(n));
+    await load();
+  }
+
+  /** 139 (DEC-179): rewrites the too-short scenes fuller from the same facts, one by one. */
+  function lengthenShortScenes(sectionIds: string[]) {
+    return eachScene(
+      sectionIds,
+      (id, parentVersion) =>
+        post(base + '/sections/' + id + '/regenerate', { parentVersion, mode: 'expand' }),
+      (n, of) => `Expanding scene ${n} of ${of}…`,
+      (n) => `${n} ${n === 1 ? 'scene' : 'scenes'} expanded; please review.`,
+    );
+  }
+
+  /** 139 (DEC-179): approves every scene without open fact-check issues in one go. */
+  function approveCleanScenes(sectionIds: string[]) {
+    return eachScene(
+      sectionIds,
+      (id, parentVersion) =>
+        post(base + '/edit', { parentVersion, op: { op: 'approve_section', sectionId: id } }),
+      (n, of) => `Approving scene ${n} of ${of}…`,
+      (n) => `${n} ${n === 1 ? 'scene' : 'scenes'} approved.`,
+    );
+  }
 
   async function act(label: string, path: string, body: unknown) {
     if (!latest) return;
@@ -177,6 +232,12 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
 
   const sections = latest.document.sections;
   const openIssues = findings.filter((f) => f.open && f.severity === 'issue');
+  const shortOpen = short.filter(
+    (x) => sections.find((sec) => sec.id === x.sectionId)?.status !== 'approved',
+  );
+  const cleanToApprove = sections
+    .filter((sec) => sec.status !== 'approved' && !openIssues.some((f) => f.sectionId === sec.id))
+    .map((sec) => sec.id);
   // Findings about the whole script (e.g. one figure given differently in two places) belong to
   // no single segment; they are listed above the scenes so they can be resolved too.
   const scriptWide = findings.filter((f) => f.open && f.segmentId === null);
@@ -240,6 +301,40 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
           ))}
         </div>
       </div>
+      {!readonly && (shortOpen.length || cleanToApprove.length) ? (
+        <div className="script-actions" data-script-bulk>
+          {shortOpen.length ? (
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy}
+              data-lengthen-short={shortOpen.length}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    `Expand ${shortOpen.length} short ${shortOpen.length === 1 ? 'scene' : 'scenes'} with the language model? The same facts are explained more fully; this is a paid call per scene within the monthly budget.`,
+                  )
+                )
+                  return;
+                void lengthenShortScenes(shortOpen.map((x) => x.sectionId));
+              }}
+            >
+              Lengthen {shortOpen.length} short {shortOpen.length === 1 ? 'scene' : 'scenes'}
+            </button>
+          ) : null}
+          {cleanToApprove.length ? (
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={busy}
+              data-approve-clean={cleanToApprove.length}
+              onClick={() => void approveCleanScenes(cleanToApprove)}
+            >
+              Approve all clean scenes ({cleanToApprove.length})
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <p className="muted" role="status" aria-live="polite" data-script-notice>
         {notice}
       </p>
@@ -281,6 +376,12 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
                     .toFixed(1)}{' '}
                   s
                 </span>
+                {short.find((x) => x.sectionId === section.id) ? (
+                  <span className="muted" data-scene-short={section.id}>
+                    short: {short.find((x) => x.sectionId === section.id)!.words} of ~
+                    {short.find((x) => x.sectionId === section.id)!.target} words
+                  </span>
+                ) : null}
               </div>
               {section.thesis ? <p className="muted">{section.thesis}</p> : null}
               {section.segments.map((segment) => {
