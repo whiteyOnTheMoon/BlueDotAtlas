@@ -22,7 +22,14 @@ export async function saveExtractedFacts(
   conn: ReturnTypeOfOpenDatabase,
   topicKey: string,
   items: ExtractedClaim[],
-  audit: { projectId: string | null; generationId: string; rejected: number; pages: number },
+  audit: {
+    projectId: string | null;
+    generationId: string;
+    rejected: number;
+    pages: number;
+    /** 139 (DEC-180): background pages instead of the topic's reports. */
+    background?: boolean;
+  },
 ): Promise<SavedFacts> {
   const existing = await conn.pool.query<{ statement: string }>(
     'SELECT statement FROM claims WHERE topic_key = $1',
@@ -64,6 +71,7 @@ export async function saveExtractedFacts(
           duplicates,
           rejected: audit.rejected,
           pages: audit.pages,
+          ...(audit.background ? { background: true } : {}),
         }),
       ],
     );

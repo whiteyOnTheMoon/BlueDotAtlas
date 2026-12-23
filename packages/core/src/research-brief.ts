@@ -15,7 +15,8 @@ import { TOPIC_CATEGORIES, type TopicCategory } from './taxonomy.js';
 export const RESEARCH_BRIEF_SCHEMA = 'research-brief.v1';
 export const RESEARCH_BRIEF_VERSION = 'brief-093-v1';
 export const BRIEF_MIN_FACTS = 5;
-export const BRIEF_MAX_FACTS = 10;
+/** 139 (DEC-180): room for background facts next to the news facts (was 10). */
+export const BRIEF_MAX_FACTS = 30;
 const CHRONOLOGY_MAX = 12;
 
 export type BriefTopicInput = {
@@ -73,6 +74,8 @@ export type BriefFact = {
   when: string;
   caveats: string[];
   sources: BriefSourceRef[];
+  /** Claim kind (090); `context` marks background facts (139, DEC-180). Older briefs lack it. */
+  kind?: string;
 };
 
 export type ResearchBrief = {
@@ -204,6 +207,7 @@ export function buildResearchBrief(input: {
     sources: activeEvidence(c)
       .filter((e) => e.stance === 'supports')
       .map((e) => ({ publisher: e.publisher, url: e.url, locator: e.locator, kind: e.kind })),
+    kind: c.kind,
   }));
   const factIds = new Set(facts.map((f) => f.claimId));
 
@@ -346,7 +350,10 @@ export function buildResearchBrief(input: {
   const forecasts = facts.filter(
     (f) => claims.find((c) => c.id === f.claimId)?.kind === 'forecast',
   );
-  const evidenceFacts = facts.filter((f) => f !== lead && !forecasts.includes(f)).slice(0, 4);
+  // Background (context) facts explain; the evidence beat is the news (139, DEC-180).
+  const evidenceFacts = facts
+    .filter((f) => f !== lead && !forecasts.includes(f) && f.kind !== 'context')
+    .slice(0, 8);
   const dramaturgy: ResearchBrief['dramaturgy'] = [];
   if (lead)
     dramaturgy.push({

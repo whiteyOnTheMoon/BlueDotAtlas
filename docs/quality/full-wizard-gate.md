@@ -1,6 +1,6 @@
 # 139 – Full-Wizard-Gate: Produktionslauf von „Create“ bis MP4
 
-**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171, DEC-172, DEC-173, DEC-174, DEC-175, DEC-176, DEC-178, DEC-179 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
+**Issue:** #163 · **Entscheidungen:** DEC-170, DEC-171, DEC-172, DEC-173, DEC-174, DEC-175, DEC-176, DEC-178, DEC-179, DEC-180 · **Status:** CI-Probelauf bestanden; echter Lauf auf dem VPS folgt nach dem Deployment
 
 ## Ziel
 
@@ -104,6 +104,8 @@ Sechste Lücke: Danach blieben 3 „Klicks“ in einem sauber klingenden Segment
 Siebte Lücke: Ein verbliebener Lesbarkeitsbefund der Untertitel blockierte die Stimmfreigabe, obwohl die Untertitel gar nicht in den Film gerendert werden. Behoben mit DEC-178: Untertitel-Befunde sind bei der Freigabe nur noch ein Hinweis.
 
 Achte Lücke: Das Skript war viel kürzer, als die Gliederung plante (geplant ~4,2 min, gesprochen ~1:40), weil die KI pro Fakt nur einen Satz schrieb; außerdem kostete die Freigabe jeder Szene einzeln viel Zeit. Behoben mit DEC-179: Zielwortzahl pro Kapitel, ein Prompt, der Fakten erklärt und verbindet statt neue zu erfinden, automatisches Erweitern zu kurzer Szenen und „Approve all clean scenes“.
+
+Neunte Lücke: Auch ein voll ausgeschriebenes Skript bleibt kurz, wenn nur Meldungsfakten da sind. Der Brief ließ höchstens 10 Fakten durch, und die Gliederung verteilte höchstens 3 auf „Context“ und 4 auf „Why it happened“. Behoben mit DEC-180: belegte Hintergrund-Fakten aus Erklärseiten von Instituten, Brief bis 30 Fakten, mehr Platz für Kontext und Mechanismen.
 
 ### Ergebnis des VPS-Laufs
 

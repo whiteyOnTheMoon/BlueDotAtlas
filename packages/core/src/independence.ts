@@ -62,6 +62,9 @@ const DOMAIN_INSTITUTIONS: [RegExp, string][] = [
   [/(^|\.)noaa\.gov$/, 'noaa'],
   [/(^|\.)nhc\.noaa\.gov$/, 'nhc'],
   [/(^|\.)weather\.gov$/, 'noaa'],
+  // NOAA's drought (NIDIS) and climate portals (139, DEC-180).
+  [/(^|\.)drought\.gov$/, 'noaa'],
+  [/(^|\.)climate\.gov$/, 'noaa'],
   [/(^|\.)usgs\.gov$/, 'usgs'],
   [/(^|\.)esa\.int$/, 'esa'],
   [/(^|\.)copernicus\.eu$/, 'copernicus'],

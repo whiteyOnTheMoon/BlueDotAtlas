@@ -2890,6 +2890,25 @@ a.wizard-step-button:focus-visible {
   min-width: 0;
   margin-block: 1rem;
 }
+.fact-extraction label.field span {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.fact-extraction textarea {
+  width: 100%;
+  border: 1px solid var(--border-control);
+  color: var(--text);
+  background: var(--page);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+  font: inherit;
+}
+.fact-extraction label.checkbox {
+  display: block;
+  margin: 0 0 16px;
+}
 .fact-extraction-result ul {
   padding-inline-start: 1.25rem;
 }

@@ -177,7 +177,7 @@ export function checkOutline(outline: OutlineV1, brief: BriefLike): OutlineCheck
 }
 
 const MECHANISM =
-  /\b(because|caus(?:e|ed|es)|driv(?:e|en|es)|fuel(?:led|s)?|warm(?:er)? (?:water|ocean)|heat|evaporat|mechanism|due to|forms? when|feeds?)\b/i;
+  /\b(because|caus(?:e|ed|es)|driv(?:e|en|es)|fuel(?:led|s)?|warm(?:er)? (?:water|ocean)|heat|evaporat\w*|mechanism|due to|forms? when|feeds?|leads? to|results? in)\b/i;
 
 /**
  * Deterministic draft without any model: assigns brief facts to sections by the brief's
@@ -196,11 +196,16 @@ export function draftOutlineFromBrief(input: {
   const taken = new Set(hook);
   const take = (ids: string[]) => ids.filter((c) => !taken.has(c) && (taken.add(c), true));
   const factIds = brief.facts.map((f) => f.claimId);
+  // 139 (DEC-180): background facts (kind context) explain — mechanisms go to the science
+  // chapter, the rest to the context chapter; news facts carry the event.
+  const background = brief.facts.filter((f) => f.kind === 'context').map((f) => f.claimId);
   const science = take(
     brief.facts.filter((f) => MECHANISM.test(f.statement)).map((f) => f.claimId),
-  ).slice(0, 4);
-  const event = take(beat('evidence').length ? beat('evidence') : factIds).slice(0, 6);
-  const context = take(factIds).slice(0, 3);
+  ).slice(0, 8);
+  const event = take(
+    beat('evidence').length ? beat('evidence') : factIds.filter((c) => !background.includes(c)),
+  ).slice(0, 8);
+  const context = [...take(background).slice(0, 8), ...take(factIds).slice(0, 3)].slice(0, 8);
   const consequences = take([...beat('uncertainty'), ...beat('outlook')]).slice(0, 4);
   const statement = (c: string) =>
     brief.facts.find((f) => f.claimId === c)?.statement ??
@@ -245,13 +250,14 @@ export function draftOutlineFromBrief(input: {
 /** Prompt text for an LLM outline (113 stores it with its version and hash). */
 export const OUTLINE_PROMPT = {
   id: 'script.outline',
-  version: '1.0',
+  version: '1.1',
   system: [
     'You plan English documentary films for blueDotAtlas about Earth science events.',
     'Write an outline, not a script. Use ONLY the facts and open questions given as input, each by its claimId.',
     'Never add numbers, dates, places or causes that are not in the input. Open questions stay open.',
     'Sections, in this order: hook, context, event, science (optional), consequences (optional), conclusion.',
     'Every chapter has a purpose for the viewer and one thesis. Every chapter except the conclusion lists the claimIds it rests on.',
+    'Facts with "background": true are general knowledge from explainer pages: use them in the context and science chapters to explain what the phenomenon is, how it works and why the event matters. A section may have more than one chapter.',
     'If the material is thin, plan fewer chapters; never pad towards a target length.',
     'Answer with JSON only: {"title": string, "chapters": [{"id", "section", "title", "purpose", "thesis", "claimIds", "keyPoints", "visualOptions": [{"type": "map|chart|timeline|dataset|footage|diagram", "idea", "claimId"}]}]}.',
   ].join('\n'),
@@ -274,6 +280,7 @@ export function outlinePromptInput(brief: Omit<ResearchBrief, 'generatedAt'>) {
       when: f.when,
       verdict: f.verdict,
       caveats: f.caveats,
+      background: f.kind === 'context',
     })),
     uncertainties: brief.uncertainties,
     visualIdeas: brief.visualIdeas,
