@@ -494,8 +494,13 @@ try {
     });
     await draft.locator('[data-script-generate]').click();
     await page.locator('.script-studio [data-script-version]').waitFor({ timeout: 60_000 });
+    // 139 (DEC-179): one-sentence chapters are below their word budget and are expanded
+    // scene by scene before the visual intents are filled in.
+    await draft
+      .locator('[data-script-draft-notice]', { hasText: /Check and approve|marked for revision/ })
+      .waitFor({ timeout: 60_000 });
     const notice = await draft.locator('[data-script-draft-notice]').innerText();
-    assert.match(notice, /Script draft written/);
+    assert.match(notice, /Script draft written; \d+ short scene\(s\) expanded/);
     const latest = async () => (await call('GET', base + '/script')).body.latest;
     const intents = (await call('GET', base + '/script/visual-intents')).body;
     assert.equal(
@@ -504,7 +509,7 @@ try {
       'visual intents on the latest version',
     );
     checks.push(
-      `step 5: outline drafted and checked in the UI (${chapters.length} chapters), script written with the AI button, visual intents filled in (v${(await latest()).version})`,
+      `step 5: outline drafted and checked in the UI (${chapters.length} chapters), script written with the AI button, short scenes expanded (${notice.match(/(\d+) short/)[1]}), visual intents filled in (v${(await latest()).version})`,
     );
     for (const s of (await latest()).document.sections) {
       const e = await call('POST', base + '/script/edit', {

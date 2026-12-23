@@ -101,15 +101,34 @@ export function ScriptDraftPanel({
     run('script', async () => {
       const r = await call(base + '/script/generate', 'POST', { parentVersion: scriptVersion });
       if (r.status !== 201) return message(r.body);
+      // 139 (DEC-179): scenes well below their word budget are written again, fuller, from the
+      // same facts — one short request per scene, so no request runs into a proxy time limit.
+      let s = await call(base + '/script');
+      let latest = (s.body?.latest as { version: number } | null)?.version;
+      const short = (s.body?.short as { sectionId: string }[] | undefined) ?? [];
+      let expanded = 0;
+      for (const [i, x] of short.entries()) {
+        if (!latest) break;
+        setNotice(`Script draft written; expanding short scene ${i + 1} of ${short.length}…`);
+        const e = await call(base + '/script/sections/' + x.sectionId + '/regenerate', 'POST', {
+          parentVersion: latest,
+          mode: 'expand',
+        });
+        if (e.status !== 201) break;
+        latest = (e.body?.version as { version: number } | undefined)?.version ?? latest;
+        expanded++;
+      }
+      if (expanded) {
+        s = await call(base + '/script');
+        latest = (s.body?.latest as { version: number } | null)?.version;
+      }
       // Visual intents (116) are filled in without a model and without cost.
-      const s = await call(base + '/script');
-      const latest = (s.body?.latest as { version: number } | null)?.version;
       if (latest) await call(base + '/script/visual-intents', 'POST', { parentVersion: latest });
       const check = r.body?.check as { ok?: boolean; sectionsToRevise?: string[] } | undefined;
       setNotice(
         check?.ok === false
           ? `Script draft written; ${check.sectionsToRevise?.length ?? 0} scene(s) are marked for revision below.`
-          : 'Script draft written. Check and approve the scenes below.',
+          : `Script draft written${expanded ? `; ${expanded} short scene(s) expanded` : ''}. Check and approve the scenes below.`,
       );
       onChanged();
       return null;

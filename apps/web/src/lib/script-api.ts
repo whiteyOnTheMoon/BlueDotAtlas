@@ -26,6 +26,9 @@ import {
 import {
   checkNarration,
   draftPromptInput,
+  expandPromptInput,
+  shortSections,
+  SCRIPT_EXPAND_PROMPT,
   markForRevision,
   SCRIPT_DRAFT_PROMPT,
   scriptFromModel,
@@ -57,6 +60,7 @@ import { jsonBody } from './sources-api';
  */
 const ORIGINS = ['manual', 'generated', 'edited', 'regenerated'] as const;
 const draftPrompt = definePrompt(SCRIPT_DRAFT_PROMPT);
+const expandPrompt = definePrompt(SCRIPT_EXPAND_PROMPT);
 
 type Connection = Parameters<Parameters<typeof databaseAction>[0]>[0];
 
@@ -149,10 +153,13 @@ export async function readScriptRoute(request: NextRequest, params: Promise<{ id
   return databaseAction((connection) =>
     guarded(async () => {
       const latest = await getScriptVersion(connection, parsed.id);
+      const outline = latest ? await getOutline(connection, parsed.id) : null;
       return result({
         latest,
         check: await narrationCheckFor(connection, parsed.id, latest),
         versions: await listScriptVersions(connection, parsed.id),
+        // 139 (DEC-179): scenes well below their word budget; they can be expanded.
+        short: latest && outline ? shortSections(latest.document, outline.outline) : [],
       });
     }),
   );
@@ -584,8 +591,14 @@ export async function regenerateSectionRoute(
   const json = body.json as Record<string, unknown> | null;
   if (!json || typeof json !== 'object' || Array.isArray(json))
     return problem(400, 'invalid_input', 'Expected a JSON object', 'body');
-  const extra = Object.keys(json).filter((k) => !['parentVersion', 'approvedMaxEur'].includes(k));
+  const extra = Object.keys(json).filter(
+    (k) => !['parentVersion', 'approvedMaxEur', 'mode'].includes(k),
+  );
   if (extra.length) return problem(400, 'invalid_input', 'Unknown field', extra[0]);
+  // "expand" (139, DEC-179) rewrites a too-short scene fuller from the same facts.
+  if (json.mode !== undefined && json.mode !== 'regenerate' && json.mode !== 'expand')
+    return problem(400, 'invalid_input', 'mode must be "regenerate" or "expand"', 'mode');
+  const expand = json.mode === 'expand';
   if (!(Number.isInteger(json.parentVersion) && (json.parentVersion as number) > 0))
     return problem(400, 'invalid_input', 'parentVersion must be a version', 'parentVersion');
   const approved = json.approvedMaxEur;
@@ -620,10 +633,12 @@ export async function regenerateSectionRoute(
       const single = { ...outline.outline, chapters: [chapter] };
       const { id: generationId, record } = await runGeneration({
         adapter: llmAdapterFromEnv(process.env),
-        prompt: draftPrompt,
-        input: draftPromptInput(single, brief),
+        prompt: expand ? expandPrompt : draftPrompt,
+        input: expand
+          ? expandPromptInput(outline.outline, chapter.id, latest.document, brief)
+          : draftPromptInput(single, brief, outline.outline),
         store: llmGenerationStore(connection),
-        purpose: 'script_section',
+        purpose: expand ? 'script_expand' : 'script_section',
         projectId: parsed.id,
         monthlyCapEur: monthlyCapFromEnv(process.env),
         ...(typeof approved === 'number' ? { approvedMaxEur: approved } : {}),
@@ -654,7 +669,8 @@ export async function regenerateSectionRoute(
         parentVersion: latest.version,
         origin: 'regenerated',
         generationId,
-        note: `regenerate ${sectionId}` + (flagged ? ' (needs review)' : ''),
+        note:
+          `${expand ? 'expand' : 'regenerate'} ${sectionId}` + (flagged ? ' (needs review)' : ''),
       });
       return result({ ...saved, generationId, check }, 201);
     }),

@@ -6,14 +6,17 @@ Der Skriptentwurf (die Roadmap nennt ihn „script-draft.v1“) ist eine `script
 
 ## Generierung
 
-- **Prompt `script.draft` 1.0 (113):**
+- **Prompt `script.draft` 1.1 (113, Länge seit DEC-179):**
   - Nur gesprochener Text.
   - Nur die gegebenen Fakten, jeweils mit claimId.
   - Keine neuen Zahlen, Daten, Orte, Namen oder Ursachen.
   - Offene Fragen klingen offen.
   - Ein packender Hook ohne Übertreibung.
   - Das Fazit bringt keine neuen Fakten.
-- **Eingabe:** die Gliederung und **nur die darin geplanten Claims**.
+  - Jedes Kapitel hat eine Zielwortzahl (`targetWords`, mindestens 85 % davon). Die Länge entsteht durch Erklären, nicht durch neue Fakten: was ein Fakt bedeutet, wie die Fakten zusammenhängen (Ursache, Wirkung, Folge), eine Überleitung zum vorigen Kapitel und allgemeines Hintergrundwissen ohne neue Zahlen, Daten, Namen oder Orte. 2–6 Segmente mit je 2–4 Sätzen pro Kapitel.
+- **Eingabe:** die Gliederung und **nur die darin geplanten Claims**, dazu je Kapitel `targetWords` und die Ziellänge des Films.
+- **Zielwortzahl (DEC-179):** `chapterBudgets` nimmt die Abschnittsbudgets der Vorlage (111) aus den Punkten der Gliederung und verteilt sie auf die Kapitel eines Abschnitts nach ihren Punkten. Der Film wird so lang, wie sein Material trägt, nie länger.
+- **Erweitern (DEC-179):** Kapitel unter 75 % ihres Budgets gelten als kurz (`shortSections`, im Lese-Endpunkt als `short`). „Write script with AI“ schreibt sie nach dem Entwurf einzeln mit dem Prompt `script.expand` 1.0 neu: dieselben Fakten, ausführlicher erklärt, angeschlossen an das vorige und das nächste Kapitel. Eine Anfrage pro Szene (Zweck `script_expand`).
 - **Antwort:** Sie wird kapitelweise streng in `script.v1` übersetzt. Regie im Text oder fehlende Kapitel ergeben `422`; nichts wird „repariert“. Belegreferenzen auf offene Fragen werden als `uncertainty` markiert.
 - **Rückverfolgbarkeit:** Die Version verweist auf ihre Generierung (Prompt, Modellversion, Eingabe, Kosten).
 
