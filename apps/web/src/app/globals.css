@@ -2904,3 +2904,26 @@ a.wizard-step-button:focus-visible {
   border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
 }
+.guided-script-text {
+  max-height: 32rem;
+  overflow-y: auto;
+  margin-top: 12px;
+  padding-right: 8px;
+}
+.guided-script-text h3 {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+}
+.guided-script-text p {
+  margin: 0 0 8px;
+  line-height: 1.6;
+}
+.guided-details {
+  margin-top: 20px;
+}
+.guided-details > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}

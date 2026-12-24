@@ -38,12 +38,11 @@ Der Lauf geht gegen den Produktionsbuild mit getrenntem Render-Worker. Feeds, LL
 - Quellenregister in Schritt 2
 - „Extract facts“ und „Collect background knowledge“ in Schritt 3 der Expertenansicht (seit DEC-171/180: Fakten aus lokalen Meldungs- und Erklärseiten, Zitate gegen den Seitentext geprüft)
 - „Start research“ im Wizard: vorhandene Meldungsfakten werden übersprungen, keine Seite wird doppelt gelesen, Snapshot v2 entsteht automatisch (seit DEC-181)
-- „Draft outline from the facts“ und „Write script with AI“ in Schritt 5 (seit DEC-172)
+- „Write script“ und „Approve script“ im Wizard (seit DEC-182; vorher „Draft outline from the facts“ und „Write script with AI“ in Schritt 5, DEC-172)
 - „Save scene plan“, „Generate Video“, Player und Produktionsprotokoll in Schritt 7
 
 **Admin-API mit der Sitzung des Redakteurs:** Das sind dieselben Endpunkte, die die Oberfläche nutzt:
 
-- Abschnitts- und Skriptfreigabe
 - Take und Stimmfreigabe
 - Medien-Fallbacks
 
