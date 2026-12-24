@@ -18,6 +18,7 @@ export const coverageFallbackKinds = [
   'generated_graphic',
   'repeat_clip',
   'longer_shots',
+  'continue_clip',
 ] as const;
 export type CoverageFallbackKind = (typeof coverageFallbackKinds)[number];
 export const FALLBACK_LABELS: Record<CoverageFallbackKind, string> = {
@@ -25,6 +26,7 @@ export const FALLBACK_LABELS: Record<CoverageFallbackKind, string> = {
   generated_graphic: 'Renderer-built still or graphic',
   repeat_clip: 'Repeat a clip of this scene on purpose',
   longer_shots: 'Fewer, longer shots',
+  continue_clip: 'Let the clip of the neighbouring scene run on (footage is scarce)',
 };
 
 export type CoverageAssetInput = {
@@ -260,7 +262,8 @@ export function parseCoverageFallback(
     return {
       ok: false,
       field: 'kind',
-      message: 'Kind must be variant, generated_graphic, repeat_clip, longer_shots or withdrawn',
+      message:
+        'Kind must be variant, generated_graphic, repeat_clip, longer_shots, continue_clip or withdrawn',
     };
   const reason = typeof o.reason === 'string' ? o.reason.trim() : '';
   if (reason.length < 10 || reason.length > 500)

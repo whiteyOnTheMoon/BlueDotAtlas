@@ -91,6 +91,53 @@ export type ScenePlan = {
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
+/** At most this many consecutive scenes show one clip (159: footage is scarce). */
+export const MAX_CLIP_RUN = 3;
+
+const clipOf = (s: ScenePlanEntry | undefined, assets: Map<string, { kind: string }>) =>
+  s?.medium?.type === 'media' && assets.get(s.medium.assetIds[0]!)?.kind === 'video'
+    ? s.medium.assetIds[0]!
+    : null;
+
+/**
+ * Roadmap 159 (DEC-183): a scene without a medium and with the documented fallback
+ * "continue_clip" shows the clip of its neighbour scene running on (the previous scene first,
+ * then the next one), as long as no more than MAX_CLIP_RUN consecutive scenes share the clip.
+ * The render compiler continues the clip where the previous scene stopped. Without such a
+ * clip the scene gets a generated graphic, with a warning.
+ */
+function continueClips(
+  scenes: ScenePlanEntry[],
+  input: DirectorInput,
+  assets: Map<string, { kind: string }>,
+) {
+  const runOf = (i: number, id: string) => {
+    let n = 1;
+    for (let k = i - 1; k >= 0 && clipOf(scenes[k], assets) === id; k--) n++;
+    for (let k = i + 1; k < scenes.length && clipOf(scenes[k], assets) === id; k++) n++;
+    return n;
+  };
+  scenes.forEach((scene, i) => {
+    if (input.fallbacks[scene.segmentId] !== 'continue_clip' || scene.medium) return;
+    if (!scene.gaps.includes('no_medium') && !scene.gaps.includes('rights_not_cleared')) return;
+    for (const [k, label] of [
+      [i - 1, 'previous'],
+      [i + 1, 'next'],
+    ] as const) {
+      const id = clipOf(scenes[k], assets);
+      if (!id || runOf(k, id) >= MAX_CLIP_RUN) continue;
+      scene.medium = { type: 'media', assetIds: [id] };
+      scene.gaps = scene.gaps.filter((g) => g !== 'no_medium' && g !== 'rights_not_cleared');
+      scene.warnings.push(`The clip of the ${label} scene runs on here (documented fallback).`);
+      return;
+    }
+    // No neighbour clip to continue (or the run is full): a generated graphic, said openly.
+    scene.medium = { type: 'animation', animation: 'ken_burns', reason: 'fallback' };
+    scene.gaps = scene.gaps.filter((g) => g !== 'no_medium' && g !== 'rights_not_cleared');
+    scene.warnings.push('No neighbour clip can run on here; a generated graphic is shown instead.');
+  });
+}
+
 export function directScenes(input: DirectorInput): ScenePlan {
   const times = new Map((input.narration?.segments ?? []).map((s) => [s.segmentId, s]));
   const assets = new Map(input.assets.map((a) => [a.id, a]));
@@ -147,6 +194,7 @@ export function directScenes(input: DirectorInput): ScenePlan {
       warnings,
     };
   });
+  continueClips(scenes, input, assets);
   const complete = scenes.filter((s) => !s.gaps.length).length;
   return {
     version: SCENE_DIRECTOR_VERSION,

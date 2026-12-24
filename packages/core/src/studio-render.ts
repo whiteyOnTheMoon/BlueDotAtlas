@@ -5,7 +5,7 @@
  *
  * Mapping per plan scene (one shot each, cut into the first, short crossfades after):
  * - project media: the first cleared asset fills the frame (video: slow push-in, still: Ken
- *   Burns) with its credit as a source line;
+ *   Burns) with its credit as a source line; a video in consecutive scenes runs on (159);
  * - renderer animations (generated visuals or a documented fallback): a title card with the
  *   visual's subject. Data-driven charts and maps (055/056) are not drawn from a plan yet.
  */
@@ -31,6 +31,8 @@ export type StudioRenderMedia = {
   id: string;
   kind: string;
   credit: string | null;
+  /** Clip length (video); lets a clip run on over the next scenes (159). */
+  durationSeconds?: number | null;
 };
 
 export type CompileInput = {
@@ -55,19 +57,30 @@ export function compileSceneDocument(input: CompileInput) {
   const starts = plan.scenes.map((s, i) => (i === 0 ? 0 : Math.round(s.start! * FPS)));
   const media = new Map(input.media.map((m) => [m.id, m]));
   const used = new Map<string, StudioRenderMedia>();
+  // 159 (DEC-183): a video shown in consecutive scenes runs on: the next scene starts where
+  // the previous one stopped (hard cut), as far as the clip is long enough.
+  let previous: { assetId: string; inFrame: number; frames: number } | null = null;
   const scenes = plan.scenes.map((s, i) => {
     const from = starts[i]!;
     const to = i + 1 < starts.length ? starts[i + 1]! : total;
     const frames = to - from;
     if (frames < 2) throw new Error(`Scene ${s.segmentId} is too short to render`);
-    const transitionIn =
-      i === 0 || frames <= CROSSFADE * 2
-        ? { type: 'cut' as const, frames: 0 }
-        : { type: 'crossfade' as const, frames: CROSSFADE };
     const asset =
       s.medium?.type === 'media'
         ? s.medium.assetIds.map((id) => media.get(id)).find((m) => m !== undefined)
         : undefined;
+    let inFrame = 0;
+    const runsOn = !!asset && asset.kind === 'video' && previous?.assetId === asset.id;
+    if (runsOn) {
+      const next = previous!.inFrame + previous!.frames;
+      const length = asset.durationSeconds ? Math.floor(asset.durationSeconds * FPS) : null;
+      inFrame = length === null || next + frames <= length ? next : Math.max(0, length - frames);
+    }
+    previous = asset ? { assetId: asset.id, inFrame, frames } : null;
+    const transitionIn =
+      i === 0 || frames <= CROSSFADE * 2 || runsOn
+        ? { type: 'cut' as const, frames: 0 }
+        : { type: 'crossfade' as const, frames: CROSSFADE };
     let shot: SceneDocumentV1['scenes'][number]['shots'][number];
     if (asset) {
       used.set(asset.id, asset);
@@ -77,7 +90,7 @@ export function compileSceneDocument(input: CompileInput) {
         kind: 'footage_fullscreen',
         duration: { frames },
         assetIds: [assetRefId(asset.id)],
-        assetInFrame: 0,
+        assetInFrame: inFrame,
         overlays: asset.credit
           ? [
               {

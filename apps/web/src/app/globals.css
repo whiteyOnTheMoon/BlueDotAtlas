@@ -2927,3 +2927,15 @@ a.wizard-step-button:focus-visible {
   display: flex;
   align-items: center;
 }
+.guided-media-list {
+  margin: 12px 0 0;
+  padding-left: 1.5rem;
+}
+.guided-media-list li {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.guided-license a {
+  color: inherit;
+  text-decoration: underline;
+}

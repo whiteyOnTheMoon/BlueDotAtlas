@@ -14,12 +14,11 @@ import { trafficLight } from '@bluedotatlas/core/discover';
 import type { Scorecard } from '@bluedotatlas/core/scorecard';
 import { TOPIC_CATEGORIES, type TopicCategory } from '@bluedotatlas/core/taxonomy';
 import { BrandMark } from './brand-mark';
-import { MediaGallery } from './media-gallery';
-import { MediaWorkflowPanel } from './media-workflow';
 import { ProductionLogPanel } from './production-log';
 import { RenderControlPanel } from './render-control';
 import { RenderPreflightPanel } from './render-preflight';
 import { ScenePlanPanel } from './scene-plan';
+import { GuidedMedia } from './guided-media';
 import { GuidedScript } from './guided-script';
 import { VoiceStudio } from './voice-studio';
 
@@ -27,8 +26,9 @@ import { VoiceStudio } from './voice-studio';
  * Roadmap 159 (DEC-181): the guided production wizard. Eight steps with one main action
  * each: topic → title → research → script → media → voice → video → publish. Research runs
  * as one action (news facts, background until the film is long enough, frozen snapshot).
- * Script (DEC-182) runs in one pass with one approval; media to video still show the studio
- * panels; later PRs of 159 shorten them.
+ * Script (DEC-182) runs in one pass with one approval; media (DEC-183) in two actions (find,
+ * then confirm the rights). Voice and video still show the studio panels; PR 4 of 159
+ * combines them.
  */
 
 type Project = {
@@ -100,6 +100,7 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
   const [project, setProject] = useState<Project | null>(null);
   const [research, setResearch] = useState<Research | null>(null);
   const [scriptApproved, setScriptApproved] = useState(false);
+  const [mediaReady, setMediaReady] = useState(false);
   const [failed, setFailed] = useState('');
   const base = '/api/v1/projects/' + projectId;
 
@@ -140,7 +141,7 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     title: !!project && project.title !== PLACEHOLDER_TITLE,
     research: !!research?.snapshot?.ready,
     script: scriptApproved,
-    media: false,
+    media: mediaReady,
     voice: false,
     video: false,
     publish: false,
@@ -235,10 +236,12 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
               />
             ) : null}
             {step === 'media' ? (
-              <>
-                <MediaWorkflowPanel projectId={projectId} readonly={readonly} onRan={() => {}} />
-                <MediaGallery projectId={projectId} readonly={readonly} />
-              </>
+              <GuidedMedia
+                projectId={projectId}
+                readonly={readonly}
+                onReady={setMediaReady}
+                onNext={() => go('voice')}
+              />
             ) : null}
             {step === 'voice' ? <VoiceStudio projectId={projectId} readonly={readonly} /> : null}
             {step === 'video' ? (
@@ -255,7 +258,7 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
                 (M12/M13). Until then, download the finished film in the video step.
               </p>
             ) : null}
-            {next && ['media', 'voice', 'video'].includes(step) ? (
+            {next && ['voice', 'video'].includes(step) ? (
               <div className="guided-actions">
                 <Link className="button button-primary" href={guidedHref(projectId, next.slug)}>
                   Continue to {next.label.toLowerCase()} →

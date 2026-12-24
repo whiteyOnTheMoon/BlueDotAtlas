@@ -1647,7 +1647,7 @@ export const mediaCoverageFallbacks = pgTable(
     ),
     check(
       'media_coverage_fallbacks_bounded',
-      sql`length(${table.segmentId}) BETWEEN 1 AND 64 AND ${table.revision} > 0 AND length(${table.subject}) BETWEEN 1 AND 500 AND ${table.kind} IN ('variant', 'generated_graphic', 'repeat_clip', 'longer_shots', 'withdrawn') AND length(${table.reason}) BETWEEN 10 AND 500 AND ${table.scriptVersion} > 0`,
+      sql`length(${table.segmentId}) BETWEEN 1 AND 64 AND ${table.revision} > 0 AND length(${table.subject}) BETWEEN 1 AND 500 AND ${table.kind} IN ('variant', 'generated_graphic', 'repeat_clip', 'longer_shots', 'continue_clip', 'withdrawn') AND length(${table.reason}) BETWEEN 10 AND 500 AND ${table.scriptVersion} > 0`,
     ),
   ],
 );
