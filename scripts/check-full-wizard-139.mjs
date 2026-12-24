@@ -596,18 +596,15 @@ try {
     return found;
   });
 
-  // 5. Script (UI, DEC-172): "Draft outline from the facts", then "Write script with AI"
-  // (local LLM stand-in; visual intents are filled in automatically); approvals via the API.
+  // 5. Script (wizard, DEC-182): one action writes it (outline, narration, expansion of short
+  // scenes, visual intents), one action approves it (all scenes, then the version).
   const script = await measure('5 Script', async () => {
-    await page.goto(step('script-studio'));
-    const draft = page.locator('[data-script-draft]');
-    await draft.locator('[data-outline-empty]').waitFor();
-    assert.ok(
-      await draft.locator('[data-script-generate]').isDisabled(),
-      'no script before an outline',
-    );
-    await draft.locator('[data-outline-draft]').click();
-    await page.locator('[data-script-draft][data-outline-ok="true"]').waitFor();
+    await page.goto(`${browserOrigin}/admin/projects/${projectId}/produce/script`);
+    await page.locator('[data-write-script]').waitFor();
+    // The stand-in LLM needs the chapters to answer, so the free outline is drafted first
+    // (the wizard keeps an outline that matches the latest research).
+    const drafted = await call('POST', base + '/outline/draft', { parentVersion: null });
+    assert.ok([200, 201].includes(drafted.status), drafted.text);
     const chapters = (await call('GET', base + '/outline')).body.latest.outline.chapters;
     // The stand-in LLM speaks exactly the reviewed key points of each chapter.
     const say = (c) =>
@@ -619,15 +616,14 @@ try {
         segments: [{ text: say(c), claimIds: c.claimIds }],
       })),
     });
-    await draft.locator('[data-script-generate]').click();
-    await page.locator('.script-studio [data-script-version]').waitFor({ timeout: 60_000 });
-    // 139 (DEC-179): one-sentence chapters are below their word budget and are expanded
-    // scene by scene before the visual intents are filled in.
-    await draft
-      .locator('[data-script-draft-notice]', { hasText: /Check and approve|marked for revision/ })
-      .waitFor({ timeout: 60_000 });
-    const notice = await draft.locator('[data-script-draft-notice]').innerText();
-    assert.match(notice, /Script draft written; \d+ short scene\(s\) expanded/);
+    await page.locator('[data-write-script]').click();
+    const result = page.locator('.guided-result[data-guided-script]');
+    await result.waitFor({ timeout: 120_000 });
+    const progress = await page.locator('.guided-progress').innerText();
+    assert.match(progress, /Chapters planned/);
+    assert.match(progress, /Narration written/);
+    assert.match(progress, /\d+ short scene\(s\) expanded/);
+    assert.match(progress, /Script ready to read/);
     const latest = async () => (await call('GET', base + '/script')).body.latest;
     const intents = (await call('GET', base + '/script/visual-intents')).body;
     assert.equal(
@@ -635,21 +631,21 @@ try {
       (await latest()).version,
       'visual intents on the latest version',
     );
-    checks.push(
-      `step 5: outline drafted and checked in the UI (${chapters.length} chapters), script written with the AI button, short scenes expanded (${notice.match(/(\d+) short/)[1]}), visual intents filled in (v${(await latest()).version})`,
+    assert.equal(
+      await page.locator('[data-guided-scene]').count(),
+      (await latest()).document.sections.length,
+      'the whole script is shown to read',
     );
-    for (const s of (await latest()).document.sections) {
-      const e = await call('POST', base + '/script/edit', {
-        parentVersion: (await latest()).version,
-        op: { op: 'approve_section', sectionId: s.id },
-      });
-      assert.ok(e.status === 201 || e.status === 200, e.text);
-    }
-    const approved = await call('POST', base + '/script/approval', {
-      scriptVersion: (await latest()).version,
-      decision: 'approved',
-    });
-    assert.equal(approved.status, 201, approved.text);
+    assert.equal(await result.getAttribute('data-open-issues'), '0');
+    await page.locator('[data-approve-script]').click();
+    await page.locator('.guided-result[data-script-approved="true"]').waitFor({ timeout: 60_000 });
+    await page.locator('[data-script-next]').waitFor();
+    const approval = (await call('GET', base + '/script/approval')).body;
+    assert.equal(approval.approval.approved, true);
+    assert.equal(approval.approval.record.scriptVersion, (await latest()).version);
+    checks.push(
+      `step 5 (wizard): "Write script" plans ${chapters.length} chapters, writes the narration, expands short scenes and fills visual intents (v${(await latest()).version}); the whole text is shown; one "Approve script" approves all scenes and the version`,
+    );
     return latest();
   });
 

@@ -1,6 +1,6 @@
 # 159 – Geführter Produktions-Wizard
 
-Stand: 24.12.2026 · DEC-181 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
+Stand: 24.12.2026 · DEC-181, DEC-182 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
 
 ## Ziel
 
@@ -14,13 +14,13 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
 
 | PR | Inhalt | Stand |
 | --- | --- | --- |
-| 1 | Neuer Wizard mit 8 Schritten; Thema, Titel und automatische Recherche; alte Hinweise und Notiz-Gates entfernt | dieser Stand |
-| 2 | Skript in einem Durchgang (Gliederung, Text, Verlängerung, Bildideen) mit einer Freigabe | geplant |
+| 1 | Neuer Wizard mit 8 Schritten; Thema, Titel und automatische Recherche; alte Hinweise und Notiz-Gates entfernt | gemergt (#369) |
+| 2 | Skript in einem Durchgang (Gliederung, Text, Verlängerung, Bildideen) mit einer Freigabe | dieser Stand (DEC-182) |
 | 3 | Medien automatisch zuordnen; ein Clip darf über 2–3 Szenen laufen, wenn er zum Thema passt und Material knapp ist | geplant |
 | 4 | Stimme und Video zusammengefasst | geplant |
 | M13 | Veröffentlichen | später |
 
-## Bedienung (Stand PR 1)
+## Bedienung (Stand PR 2)
 
 - **Dashboard:** „+ Create New Video“ legt mit einem Klick einen privaten Entwurf an („New video“) und öffnet den Wizard bei Schritt 1. Sprache, Ziellänge und Notiz bleiben in der Expertenansicht (Schritt „New Video“) änderbar.
 - **1 Thema** (`/admin/projects/<id>/produce/topic`): Themen aus den Nachrichtenquellen, die geeignetsten zuerst, mit Ampel. „Choose“ wählt das Thema und geht weiter.
@@ -31,7 +31,15 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
   3. Das Ergebnis wird als Themen-Snapshot gespeichert, also als die Grundlage, aus der das Skript entsteht. „Accept updates“ ist dafür nicht mehr nötig.
 
   Danach zeigt der Wizard die Zahl der Fakten (davon Hintergrund) und die geschätzte Filmlänge. Wenn es weniger als 8 Minuten sind, sagt er das offen. Man kann eigene Erklärseiten (bis 5 Adressen) eintragen und „Research more“ klicken oder mit einem kürzeren Film weitermachen. Wenn noch zu wenige bestätigte Fakten für ein Skript vorliegen, gibt es kein „Weiter“.
-- **4–7 Skript, Medien, Stimme, Video:** Vorerst die bekannten Panels aus dem Studio. Die PRs 2–4 kürzen sie.
+- **4 Skript (DEC-182):** Ein Knopf, „Write script“. Auch er läuft in kurzen Einzelschritten:
+  1. Er plant die Kapitel aus der gespeicherten Recherche (Gliederung 114, kostenlos). Ist die Recherche neuer als die Gliederung, plant er neu.
+  2. Die KI schreibt den Text nur aus den bestätigten Fakten (115).
+  3. Zu kurze Szenen schreibt er voller (DEC-179).
+  4. Szenen mit offenem Faktencheck-Befund (118) schreibt er einmal neu.
+  5. Er füllt die Bildideen (116, kostenlos).
+
+  Danach steht der ganze Text zum Lesen da, mit Länge und Version. **„Approve script“** gibt mit einem Klick alle Szenen und die Version frei. Sind noch Faktencheck-Befunde offen, ist der Knopf gesperrt. Unter „Edit scenes in detail“ (Szeneneditor 119) korrigierst du den Text oder markierst einen Fehlalarm, danach geht die Freigabe. Trägt das Material keine Gliederung, nennt der Wizard die Probleme und schickt dich zurück zur Recherche.
+- **5–7 Medien, Stimme, Video:** Vorerst die bekannten Panels aus dem Studio. Die PRs 3 und 4 kürzen sie.
 - **8 Veröffentlichen:** Platzhalter bis M12/M13.
 
 Die Schritte stehen oben als Leiste. Erledigte Schritte haben einen Haken, jeder Schritt ist jederzeit anklickbar.
@@ -64,7 +72,8 @@ Die reinen Regeln dazu (`packages/core/src/gating.ts`) sind gelöscht. Die echte
 - `scripts/check-full-wizard-139.mjs`:
   - Anlegen, Thema und Titel laufen über den Wizard;
   - „Start research“ überspringt vorhandene Meldungsfakten und liest keine Seite doppelt;
-  - danach entsteht Snapshot v2 mit 7 Fakten, offen als „kürzer als 8 Minuten“ markiert.
+  - danach entsteht Snapshot v2 mit 7 Fakten, offen als „kürzer als 8 Minuten“ markiert;
+  - „Write script“ plant, schreibt, erweitert kurze Szenen und füllt Bildideen; der ganze Text steht da; „Approve script“ gibt alle Szenen und die Version frei.
 - Angepasst:
   - `check-projects-031`, `check-project-brief-131`, `check-ui-gate-074` und `check-ui-review-073` (Tastaturweg durch den Wizard; Barrierefreiheit von Themen- und Rechercheschritt);
   - `check-wizard-032`: Expertenansicht, 404 für unbekannte Schritte, alte Links führen zum Wizard.

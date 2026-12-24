@@ -20,15 +20,15 @@ import { ProductionLogPanel } from './production-log';
 import { RenderControlPanel } from './render-control';
 import { RenderPreflightPanel } from './render-preflight';
 import { ScenePlanPanel } from './scene-plan';
-import { ScriptDraftPanel } from './script-draft';
-import { ScriptStudio } from './script-studio';
+import { GuidedScript } from './guided-script';
 import { VoiceStudio } from './voice-studio';
 
 /**
  * Roadmap 159 (DEC-181): the guided production wizard. Eight steps with one main action
  * each: topic → title → research → script → media → voice → video → publish. Research runs
  * as one action (news facts, background until the film is long enough, frozen snapshot).
- * Script to video still show the studio panels; later PRs of 159 shorten them.
+ * Script (DEC-182) runs in one pass with one approval; media to video still show the studio
+ * panels; later PRs of 159 shorten them.
  */
 
 type Project = {
@@ -99,11 +99,16 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [research, setResearch] = useState<Research | null>(null);
+  const [scriptApproved, setScriptApproved] = useState(false);
   const [failed, setFailed] = useState('');
   const base = '/api/v1/projects/' + projectId;
 
   const load = useCallback(async () => {
-    const [p, r] = await Promise.all([api(base + '/brief'), api(base + '/research')]);
+    const [p, r, a] = await Promise.all([
+      api(base + '/brief'),
+      api(base + '/research'),
+      api(base + '/script/approval'),
+    ]);
     if (p.status !== 200) {
       setFailed(
         p.status === 404
@@ -117,6 +122,9 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     setFailed('');
     setProject(p.body as Project);
     setResearch(r.status === 200 ? (r.body as Research) : null);
+    setScriptApproved(
+      a.status === 200 && !!(a.body as { approval?: { approved?: boolean } }).approval?.approved,
+    );
   }, [base]);
 
   useEffect(() => {
@@ -131,7 +139,7 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     topic: !!research?.topic,
     title: !!project && project.title !== PLACEHOLDER_TITLE,
     research: !!research?.snapshot?.ready,
-    script: false,
+    script: scriptApproved,
     media: false,
     voice: false,
     video: false,
@@ -218,10 +226,13 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
               />
             ) : null}
             {step === 'script' ? (
-              <>
-                <ScriptDraftPanel projectId={projectId} readonly={readonly} onChanged={() => {}} />
-                <ScriptStudio projectId={projectId} readonly={readonly} />
-              </>
+              <GuidedScript
+                projectId={projectId}
+                snapshotVersion={research?.snapshot?.facts ? research.snapshot.version : null}
+                readonly={readonly}
+                onApproved={load}
+                onNext={() => go('media')}
+              />
             ) : null}
             {step === 'media' ? (
               <>
@@ -244,7 +255,7 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
                 (M12/M13). Until then, download the finished film in the video step.
               </p>
             ) : null}
-            {next && ['script', 'media', 'voice', 'video'].includes(step) ? (
+            {next && ['media', 'voice', 'video'].includes(step) ? (
               <div className="guided-actions">
                 <Link className="button button-primary" href={guidedHref(projectId, next.slug)}>
                   Continue to {next.label.toLowerCase()} →

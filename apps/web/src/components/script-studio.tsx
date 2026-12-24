@@ -84,7 +84,16 @@ const post = (path: string, body: unknown) =>
 const problemText = (body: unknown) =>
   (body as { error?: { message?: string } } | null)?.error?.message ?? 'The request failed.';
 
-export function ScriptStudio({ projectId, readonly }: { projectId: string; readonly: boolean }) {
+export function ScriptStudio({
+  projectId,
+  readonly,
+  onChanged,
+}: {
+  projectId: string;
+  readonly: boolean;
+  /** 159: called after a change in the editor (edit, review, approval), e.g. by the wizard. */
+  onChanged?: () => void;
+}) {
   const base = '/api/v1/projects/' + projectId + '/script';
   const [latest, setLatest] = useState<Version | null>(null);
   const [versions, setVersions] = useState<Summary[]>([]);
@@ -159,6 +168,7 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
     setBusy(false);
     if (n === sectionIds.length) setNotice(done(n));
     await load();
+    onChanged?.();
   }
 
   /** 139 (DEC-179): rewrites the too-short scenes fuller from the same facts, one by one. */
@@ -197,6 +207,7 @@ export function ScriptStudio({ projectId, readonly }: { projectId: string; reado
     if (res.status === 200 || res.status === 201) {
       setNotice(label);
       await load();
+      onChanged?.();
     } else {
       setNotice(problemText(res.body));
       if (res.status === 409) await load();
