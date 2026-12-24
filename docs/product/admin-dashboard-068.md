@@ -1,5 +1,8 @@
 # Admin-Dashboard mit Projektkarten (Roadmap 068)
 
+> **Geändert (24.12.2026, DEC-181, Roadmap 159):** „+ Create New Video“ ist jetzt ein einzelner Knopf. Er legt einen Entwurf an und öffnet den [geführten Wizard](../product/guided-wizard-159.md) bei der Themenwahl. Titel und Thema folgen dort; Sprache, Ziellänge und Notiz bleiben in der Expertenansicht (Schritt „New Video“) änderbar.
+
+
 Stand: 13.12.2026 · Entscheidung: DEC-099 · Seite: `/admin` (nur angemeldete Administratoren)
 
 ## Was die Seite zeigt

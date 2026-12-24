@@ -325,17 +325,38 @@ try {
   ]);
   await rebuildTopicClusters(conn);
 
-  // 1. Create (UI): "+ Create New Video".
+  // 1. Create (UI, 159): "+ Create New Video" opens the production wizard; step 1 chooses
+  // the topic, step 2 names the film (suggested from the topic).
   const title = 'QA 139 Cyclone Marlin ' + tag;
+  const topics = (await call('GET', '/api/v1/topic-clusters?limit=200')).body.clusters;
+  const found = topics.find((c) => c.members.some((m) => m.title.endsWith('[' + tag + ']')));
+  assert.ok(found, 'cyclone topic built from both feeds');
   const projectId = await measure('1 Create', async () => {
-    await page.locator('#dashboard-new-title').fill(title);
-    await page.locator('#dashboard-new-language').selectOption('en');
-    await page.locator('#dashboard-new-minutes').fill('1');
     await page.getByRole('button', { name: '+ Create New Video', exact: true }).click();
-    await page.waitForURL(/\/admin\/projects\/[a-f0-9-]{36}$/);
-    return page.url().split('/').at(-1);
+    await page.waitForURL(/\/admin\/projects\/[a-f0-9-]{36}\/produce\/topic$/);
+    const id = page.url().split('/').at(-3);
+    const card = page.locator(`.guided-topic[data-topic-key="${found.key}"]`);
+    await page.locator('.guided-topic').first().waitFor();
+    await card.locator('[data-choose-topic]').click();
+    await page.waitForURL('**/produce/title');
+    assert.equal(await page.locator('#guided-title').inputValue(), found.label, 'title from topic');
+    await page.locator('#guided-title').fill(title);
+    await page.locator('[data-save-title]').click();
+    await page.waitForURL('**/produce/research');
+    await page.getByRole('heading', { name: title, level: 1 }).waitFor();
+    return id;
   });
   const base = '/api/v1/projects/' + projectId;
+  // A one-minute film keeps the synthetic render short.
+  const brief = (await call('GET', base + '/brief')).body;
+  const briefSet = await call('POST', base + '/brief', {
+    title,
+    language: 'en',
+    targetMinutes: 1,
+    note: null,
+    expectedRevision: brief.revision,
+  });
+  assert.ok([200, 201].includes(briefSet.status), briefSet.text);
   const step = (slug) => `${browserOrigin}/admin/projects/${projectId}/studio/${slug}`;
 
   // 2. Sources (UI): the shared register shows the active feeds; nothing to set up per video.
@@ -354,18 +375,8 @@ try {
   // 3. Topic (UI): "Select Topic", then "Extract facts" reads the report pages and the
   // stand-in LLM proposes facts with quotes; "Accept updates" freezes them as snapshot v2.
   const topic = await measure('3 Topic', async () => {
-    const topics = (await call('GET', '/api/v1/topic-clusters?limit=200')).body.clusters;
-    const found = topics.find((c) => c.members.some((m) => m.title.endsWith('[' + tag + ']')));
-    assert.ok(found, 'cyclone topic built from both feeds');
+    // The topic was chosen in wizard step 1: snapshot v1 exists already.
     await page.goto(step('discover-topics'));
-    const card = page.locator(`[data-topic-key="${found.key}"]`);
-    await page.locator('[data-topic-key]').first().waitFor();
-    for (let i = 0; i < 10 && (await card.count()) === 0; i++) {
-      await page.getByRole('heading', { name: 'Topic suggestions', level: 3 }).waitFor();
-      if ((await card.count()) === 0)
-        await page.getByRole('button', { name: /^Show more topics/ }).click();
-    }
-    await card.getByRole('button', { name: /^Select Topic/ }).click();
     await page.locator('.research-handoff[data-handoff-snapshot="1"]').waitFor();
     // The LLM sees the pages as "A<n> ¶<k>"; NHC (institution, primary) is read first.
     const fact = (article, paragraph, quote, statement, kind, extra = {}) => ({
@@ -556,11 +567,31 @@ try {
       bgClaims.find((c) => c.statement.includes('can show the eye')).status,
       'unverified',
     );
-    await page.getByRole('button', { name: /^Accept updates as snapshot v2/ }).click();
+    checks.push(
+      'step 3: Collect background knowledge → own page + 1 of 2 institution suggestions read (blog suggestion dropped, NASA 404) + 2 curated NOAA pages; 3 context facts (2 primary, confirmed), 1 invented rejected',
+    );
+
+    // Wizard research step (159): one click. News facts exist, so only background rounds
+    // run: pages already read are skipped, the round finds nothing new and stops; the
+    // material is frozen as snapshot v2 for the script.
+    const known = pageReads.length;
+    await page.goto(`${browserOrigin}/admin/projects/${projectId}/produce/research`);
+    await page.locator('[data-start-research]').click();
+    const result = page.locator('.guided-result[data-research-facts]');
+    await result.waitFor({ timeout: 90_000 });
+    assert.equal(await result.getAttribute('data-research-facts'), '7');
+    assert.equal(await result.getAttribute('data-research-long-enough'), 'false');
+    assert.ok(
+      !pageReads.slice(known).includes('www.usgs.gov'),
+      'a page that gave facts is not read again',
+    );
+    await page.locator('.guided-progress li[data-progress="skipped"]').first().waitFor();
+    await page.locator('[data-research-next]').waitFor();
+    await page.goto(step('discover-topics'));
     await page.locator('.research-handoff[data-handoff-snapshot="2"]').waitFor();
     await page.locator('.research-handoff[data-handoff-facts="7"]').waitFor();
     checks.push(
-      'step 3: Collect background knowledge → own page + 1 of 2 institution suggestions read (blog suggestion dropped, NASA 404) + 2 curated NOAA pages; 3 context facts (2 primary, confirmed), 1 invented rejected; accepted as snapshot v2 with 7 facts for the script',
+      'wizard research (159): one click skips the existing report facts, a background round reads no page twice and stops without new facts; snapshot v2 with 7 facts, honestly marked as shorter than 8 minutes',
     );
     return found;
   });

@@ -266,6 +266,14 @@
 | **157** | Bekannte Grenzen und Roadmap V0.2 dokumentieren | [#181](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/181) | Backlog |
 | **158** | Version V0.1 taggen und Abschlussgate abnehmen | [#182](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/182) | Backlog |
 
+## Nachträge außerhalb der 158 Masteraufgaben
+
+Diese Aufgaben kamen nach dem Masterplan hinzu. Sie haben eigene Issues und zählen nicht zu den 158 Aufgaben der Meilenstein-Synchronisation.
+
+| Nr. | Aufgabe | Issue | Stand |
+| --- | --- | --- | --- |
+| 159 | Geführter Produktions-Wizard mit weniger Freigaben (Nachtrag M11) | [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368) | **Teilweise (24.12.2026, DEC-181):** PR 1: Wizard mit 8 Schritten (Thema → Titel → Recherche → Skript → Medien → Stimme → Video → Veröffentlichen); „+ Create New Video“ mit einem Klick; Recherche als ein Knopf (Meldungsfakten, Hintergrund bis 8 min, Snapshot automatisch); Expertenansicht ohne Notiz-Altlasten. Es folgen PR 2 (Skript in einem Durchgang), PR 3 (Medien automatisch, Clips über 2–3 Szenen) und PR 4 (Stimme und Video) ([Doku](../product/guided-wizard-159.md)) |
+
 ## Prüfung und Betrieb
 
 - [x] 158 Roadmap-Titel aus der 28-seitigen PDF-Textfassung extrahiert und den 14 Original-Meilensteinen zugeordnet.

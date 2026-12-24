@@ -136,41 +136,43 @@ try {
   await page.waitForLoadState('networkidle');
   report.keyboard.push('sign in with Tab/typing/Enter');
 
-  // Create a project with the keyboard from the dashboard form.
-  recordStops(await tabTo(page, 'create video title', (s) => s.tag === 'input'));
+  // 159: create a project with the keyboard; it opens the production wizard.
+  recordStops(await tabTo(page, 'create video button', (s) => s.tag === 'button' && /Create New Video/.test(s.text)));
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/\/admin\/projects\/[0-9a-f-]{36}\/produce\/topic$/);
+  const projectId = page.url().split('/').at(-3);
+  await page.getByText('Admin · Production wizard').waitFor();
+  await page.waitForLoadState('networkidle');
+  report.keyboard.push('create a draft from the dashboard with Enter; the wizard opens');
+
+  recordStops(await tabTo(page, 'wizard step Title', (s) => s.tag === 'a' && /^2\s*Title$/.test(s.text)));
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/produce/title');
+  recordStops(await tabTo(page, 'title field', (s) => s.tag === 'input' && s.id === 'guided-title'));
+  await page.keyboard.press('Control+A');
   await page.keyboard.type('Keyboard review project 073');
   await page.keyboard.press('Enter');
-  await page.waitForURL(/\/admin\/projects\/[0-9a-f-]{36}$/);
-  const projectId = page.url().split('/').at(-1);
-  report.keyboard.push('create a draft from the dashboard with Enter');
-  await page.getByRole('heading', { level: 1 }).waitFor();
+  await page.waitForURL('**/produce/research');
+  await page.getByRole('heading', { name: 'Keyboard review project 073', level: 1 }).waitFor();
+  report.keyboard.push('wizard step 2: type the title, Enter saves and moves on');
 
-  recordStops(await tabTo(page, 'studio link', (s) => s.tag === 'a' && /seven-step studio/i.test(s.text)));
+  recordStops(await tabTo(page, 'expert view link', (s) => s.tag === 'a' && s.text === 'Expert view'));
   await page.keyboard.press('Enter');
   await page.waitForURL('**/studio/new-video');
-  await page.getByRole('heading', { name: 'New Video' }).waitFor();
-  report.keyboard.push('open the studio from the project page');
+  await page.getByRole('heading', { name: 'New Video' }).first().waitFor();
+  await page.waitForLoadState('networkidle');
+  report.keyboard.push('open the expert view from the wizard');
 
-  recordStops(await tabTo(page, 'notes textarea', (s) => s.tag === 'textarea'));
-  await page.keyboard.type('Ocean heat and hurricanes');
-  await page.getByText('Saved to database', { exact: false }).waitFor({ timeout: 15000 });
-  report.keyboard.push('type step notes; autosave confirms');
-
-  recordStops(await tabTo(page, 'next step link', (s) => s.tag === 'a' && s.rel === 'next'));
+  recordStops(await tabTo(page, 'next step link', (s) => s.tag === 'a' && s.rel === 'next', 120));
   await page.keyboard.press('Enter');
   await page.waitForURL('**/studio/news-sources');
   report.keyboard.push('next step with Enter');
 
   await page.keyboard.press('Shift+Tab');
-  recordStops(await tabTo(page, 'sidebar Video Production', (s) => s.tag === 'a' && /^07\s*Video Production/.test(s.text)));
+  recordStops(await tabTo(page, 'sidebar Video Production', (s) => s.tag === 'a' && /^07\s*Video Production/.test(s.text), 120));
   await page.keyboard.press('Enter');
   await page.waitForURL('**/studio/video-production');
   report.keyboard.push('jump to step 7 from the sidebar');
-
-  recordStops(await tabTo(page, 'checklist link', (s) => s.tag === 'a' && s.text === 'Go to step 1', 120));
-  await page.keyboard.press('Enter');
-  await page.waitForURL('**/studio/new-video');
-  report.keyboard.push('render checklist link back to step 1');
 
   // Disabled controls are skipped by Tab but stay readable (contrast audited below).
   assert.deepEqual(report.invisibleFocus, [], 'every focus stop must show a visible focus indicator');
@@ -186,7 +188,9 @@ try {
     { name: 'project-detail', path: '/admin/projects/' + projectId, signedIn: true },
     { name: 'studio-step-1', path: '/admin/projects/' + projectId + '/studio/new-video', signedIn: true, wait: 'New Video' },
     { name: 'studio-sources', path: '/admin/projects/' + projectId + '/studio/news-sources', signedIn: true, wait: 'Source register' },
-    { name: 'studio-checklist', path: '/admin/projects/' + projectId + '/studio/video-production', signedIn: true, wait: 'Render checklist' },
+    { name: 'studio-video', path: '/admin/projects/' + projectId + '/studio/video-production', signedIn: true, wait: 'Video Production' },
+    { name: 'wizard-topic', path: '/admin/projects/' + projectId + '/produce/topic', signedIn: true, wait: '1. Topic' },
+    { name: 'wizard-research', path: '/admin/projects/' + projectId + '/produce/research', signedIn: true, wait: '3. Research' },
     { name: 'source-health', path: '/admin/sources', signedIn: true, wait: 'Source health' },
     { name: 'ui-states', path: '/admin/ui-states', signedIn: true },
   ];
@@ -204,7 +208,7 @@ try {
       const p = await (view.signedIn ? admin : anon).newPage();
       await p.goto(browserOrigin + view.path);
       await p.getByRole('heading', { level: 1 }).first().waitFor();
-      if (view.wait) await p.getByRole('heading', { name: view.wait }).waitFor();
+      if (view.wait) await p.getByRole('heading', { name: view.wait }).first().waitFor();
       await p.waitForLoadState('networkidle');
       const result = await audit(p, view.name + '@' + vp.name);
       report.pages.push(result);

@@ -46,6 +46,7 @@ export async function listDashboard(
     .select({
       id: videoProjects.id,
       title: videoProjects.title,
+      topicLabel: videoProjects.topicLabel,
       status: videoProjects.status,
       currentVersion: videoProjects.currentVersion,
       updatedAt: videoProjects.updatedAt,
@@ -137,7 +138,8 @@ export async function listDashboard(
     return {
       id: p.id,
       title: p.title,
-      topic: topicFromBrief(brief),
+      // 159: the chosen topic; projects from before the wizard fall back to their brief notes.
+      topic: p.topicLabel ?? topicFromBrief(brief),
       status,
       statusLabel: projectStatusLabels[status],
       lastChangedAt: lastChanged(
@@ -151,7 +153,7 @@ export async function listDashboard(
       approvalLabel: approvalLevelLabels[level],
       links: {
         open: `/admin/projects/${id}`,
-        studio: `/admin/projects/${id}/studio/new-video`,
+        studio: `/admin/projects/${id}/produce`,
         video: myVideos.some((v) => v.finalArtifactId) ? `/admin/projects/${id}/video` : null,
       },
     };

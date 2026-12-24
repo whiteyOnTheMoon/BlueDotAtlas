@@ -370,6 +370,14 @@ export async function backgroundFactsRoute(request: NextRequest, params: Promise
       ...(typeof approved === 'number' ? { approvedMaxEur: approved } : {}),
     };
     let costEur = 0;
+    // 159: background pages already read for this topic are not read again; a new round
+    // asks the LLM for other pages.
+    const knownRows = await connection.pool.query<{ url: string }>(
+      `SELECT DISTINCT e.url FROM claim_evidence e JOIN claims c ON c.id = e.claim_id
+        WHERE c.topic_key = $1 AND e.news_item_id IS NULL LIMIT 200`,
+      [topic.key],
+    );
+    const known = knownRows.rows.map((r) => r.url);
     // 1. Pages the LLM suggests for this topic. A failed suggestion is no reason to stop:
     //    own and curated pages still work.
     let suggested: string[] = [];
@@ -379,7 +387,7 @@ export async function backgroundFactsRoute(request: NextRequest, params: Promise
         const run = await runGeneration({
           adapter,
           prompt: pagesPrompt,
-          input: backgroundPagesPromptInput(topic),
+          input: backgroundPagesPromptInput(topic, known),
           purpose: 'background_pages',
           timeoutMs: 60_000,
           ...budget,
@@ -396,6 +404,7 @@ export async function backgroundFactsRoute(request: NextRequest, params: Promise
       own: (urls as string[]).map((u) => u.trim()),
       suggested,
       eventType: topic.eventType,
+      known,
     });
     const { articles, pages } = await readBackgroundPages(candidates);
     if (!articles.length)

@@ -87,17 +87,19 @@ try {
     });
   };
 
-  // 1. "+ Create New Video" with language, target length and note.
+  // 1. A project with language, target length and note (159: the dashboard button only
+  // creates a draft for the guided wizard; the API still takes the full brief).
   const title = 'QA 131 Arctic sea ice ' + tag;
-  await page.locator('#dashboard-new-title').fill(title);
-  await page.locator('#dashboard-new-language').selectOption('de');
-  await page.locator('#dashboard-new-minutes').fill('12');
-  await page.locator('#dashboard-new-note').fill('Long form with sea-ice maps');
   assert.deepEqual(await axeCheck(), []);
-  await page.getByRole('button', { name: '+ Create New Video', exact: true }).click();
-  await page.waitForURL(/\/admin\/projects\/[a-f0-9-]{36}$/);
-  await page.getByRole('heading', { name: title }).waitFor();
-  const id = page.url().split('/').at(-1);
+  const id = await page.evaluate(async (body) => {
+    const r = await fetch('/api/v1/projects', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return (await r.json()).id;
+  }, { title, language: 'de', targetMinutes: 12, note: 'Long form with sea-ice maps' });
+  assert.match(id, /^[a-f0-9-]{36}$/);
   const counts = async () => (await conn.pool.query(
     `SELECT (SELECT count(*)::int FROM render_jobs j JOIN project_versions v ON v.id = j.project_version_id WHERE v.project_id = $1) AS jobs,
             (SELECT count(*)::int FROM project_lifecycle_events WHERE project_id = $1) AS moves,
@@ -105,7 +107,7 @@ try {
   assert.deepEqual(await counts(), { jobs: 0, moves: 0, briefs: 1 });
   await page.goto(browserOrigin + '/admin');
   await page.locator(`[data-project-id="${id}"]`).getByText(title, { exact: true }).waitFor();
-  checks.push('"+ Create New Video" with title, language German, 12 minutes and a note: the project page and its dashboard card appear at once; brief revision 1, 0 render jobs, 0 lifecycle moves; 0 serious or critical axe violations on the dashboard');
+  checks.push('a project with title, language German, 12 minutes and a note: its dashboard card appears at once; brief revision 1, 0 render jobs, 0 lifecycle moves; 0 serious or critical axe violations on the dashboard');
 
   // 2. Step 1 shows the basics; they are still there after a reload.
   const step1 = browserOrigin + '/admin/projects/' + id + '/studio/new-video';
@@ -130,7 +132,7 @@ try {
   await page.locator('#basics-minutes').fill('');
   await page.getByRole('button', { name: 'Save project basics' }).click();
   await basics.getByText('Project basics saved (revision 2).').waitFor();
-  await page.getByRole('heading', { level: 2, name: title + ' (FR)' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: title + ' (FR)' }).waitFor();
   await page.reload();
   await basics.locator('form[data-brief-revision="2"]').waitFor();
   assert.deepEqual(await values(), { title: title + ' (FR)', language: 'fr', minutes: '', note: 'Long form with sea-ice maps' });
