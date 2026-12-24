@@ -210,15 +210,13 @@ try {
     'three assets approved for the project (two own uploads via the 103 worker, one provider image): all three are "pending" for project rights',
   );
 
-  // 2. The render checklist (step 7) lists them as open.
-  await page.goto(browserOrigin + '/admin/projects/' + project.id + '/studio/video-production');
-  await page
-    .locator('[data-code="project_media_pending"]')
-    .filter({ hasText: '3 selected clips wait for a rights confirmation' })
-    .waitFor();
-  checks.push(
-    'step 7 render checklist: "3 selected clips wait for a rights confirmation for this project" with a link to step 4',
-  );
+  // 2. The project readiness counts them as open (159: the old step-7 checklist is gone;
+  // the render preflight of 136 checks the rights of the scene plan's media).
+  const readiness = async () =>
+    (await call('GET', '/api/v1/projects/' + project.id + '/wizard')).body.readiness
+      .projectMedia;
+  assert.deepEqual(await readiness(), { pending: 3, blocked: 0 });
+  checks.push('project readiness: 3 selected clips wait for a rights confirmation');
 
   // 3. Detail panel: unreviewed rights cannot be approved; record a license review in the form.
   await page.goto(browserOrigin + '/admin/projects/' + project.id + '/studio/media-library');
@@ -312,16 +310,8 @@ try {
     'the still is approved for the project with its credit line, the clip is blocked with a reason; tile badges and the totals line agree (1 approved, 1 pending, 1 blocked); 0 serious or critical axe violations',
   );
 
-  await page.goto(browserOrigin + '/admin/projects/' + project.id + '/studio/video-production');
-  await page
-    .locator('[data-code="project_media_blocked"]')
-    .filter({ hasText: '1 selected clip is blocked' })
-    .waitFor();
-  await page
-    .locator('[data-code="project_media_pending"]')
-    .filter({ hasText: '1 selected clip waits' })
-    .waitFor();
-  checks.push('step 7 checklist now: 1 blocked, 1 pending (the provider image)');
+  assert.deepEqual(await readiness(), { pending: 1, blocked: 1 });
+  checks.push('project readiness now: 1 blocked, 1 pending (the provider image)');
 
   // 6. Provider image without a file version: approval is refused (fail-closed).
   const refused = await call('POST', api + '/media/' + ids.archive + '/rights', {

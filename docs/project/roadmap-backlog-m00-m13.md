@@ -232,7 +232,6 @@
 | **137** | Rendersteuerung und Fortschritt integrieren | [#161](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/161) | **Zur Abnahme (16.12.2026, DEC-168):** „Generate Video“ startet nach serverseitigem Preflight einen Render mit eingefrorenen Eingaben; ein eigener Worker rendert ihn per Lease mit dem Scene-V1-Renderer unabhängig vom Browser; Schritt 7 zeigt Status, Fortschritt, unverbindliche Restzeit und ein append-only Protokoll, mit Abbrechen und Neustart; fertige Filme mit Player und MP4-Download; Migration 0039, VPS-Dienst `studio-render` per Opt-in ([Doku](../product/render-control-137.md)) |
 | **138** | Freigabe- und Rücksprunglogik testen | [#162](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/162) | **Zur Abnahme (16.12.2026, DEC-169):** Dependency-Graph `dependency-graph-138-v1` mit neun Artefakten; Änderungen an Topic, Skript, Stimme oder Medien machen nur nachgelagerte Artefakte ungültig; kostenpflichtige Neuerzeugung (LLM/TTS) wird im Schritt angekündigt; Schritt 7 zeigt alle Zustände mit Ursache; ein Render mit geänderten Eingaben heißt „outdated – not the final version“; API `GET /api/v1/projects/<id>/dependencies` ([Doku](../product/dependencies-138.md)) |
 | **139** | End-to-End-Pfad mit einem echten Thema testen | [#163](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/163) | **Teilweise (16.12.2026, DEC-170, DEC-171, DEC-172, DEC-173, DEC-174, DEC-175, DEC-176, DEC-178, DEC-179, DEC-180):** Produktionsprotokoll in Schritt 7 (Phasen, Dauer, Fehlschläge, Kosten, Zeitleiste, Markdown-Export); automatische Faktenerfassung aus den Meldungsseiten mit Zitatprüfung (DEC-171, [Doku](../product/fact-extraction-139.md)); Gliederung und Skriptentwurf per Knopf in Schritt 5 (DEC-172); Befunde für das ganze Skript sichtbar, Fehlalarm mit Begründung (DEC-173); Sprecher-Take setzt sich nach Drosselung selbst fort (DEC-174); Klick-Erkennung ohne Fehlalarme bei echter Sprache (DEC-175), Klicks nach dem Anhören bestätigen, Untertitel-Umbruch korrigiert (DEC-176); Untertitel nur noch Hinweis bei der Stimmfreigabe (DEC-178); Skript füllt die geplante Länge mit Erklärungen und Zusammenhängen, kurze Szenen werden erweitert, saubere Szenen mit einem Klick freigegeben (DEC-179); Hintergrundwissen aus Erklärseiten von Instituten für den erklärenden Teil, Brief bis 30 Fakten (DEC-180); CI-Probelauf Create → … → MP4 mit echtem Worker-Render bestanden; der echte Lauf mit echtem Thema folgt auf dem VPS ([Gate](../quality/full-wizard-gate.md)) |
-| **159** | Geführter Produktions-Wizard mit weniger Freigaben (Nachtrag M11) | [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368) | **Teilweise (24.12.2026, DEC-181):** PR 1: Wizard mit 8 Schritten (Thema → Titel → Recherche → Skript → Medien → Stimme → Video → Veröffentlichen); „+ Create New Video“ mit einem Klick; Recherche als ein Knopf (Meldungsfakten, Hintergrund bis 8 min, Snapshot automatisch); Expertenansicht ohne Notiz-Altlasten. Es folgen PR 2 (Skript in einem Durchgang), PR 3 (Medien automatisch, Clips über 2–3 Szenen) und PR 4 (Stimme und Video) ([Doku](../product/guided-wizard-159.md)) |
 
 ## M12 – Qualitätssicherung, Sicherheit und Veröffentlichung (140–150)
 
@@ -266,6 +265,14 @@
 | **156** | Handbuch für den täglichen Ablauf schreiben | [#180](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/180) | Backlog |
 | **157** | Bekannte Grenzen und Roadmap V0.2 dokumentieren | [#181](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/181) | Backlog |
 | **158** | Version V0.1 taggen und Abschlussgate abnehmen | [#182](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/182) | Backlog |
+
+## Nachträge außerhalb der 158 Masteraufgaben
+
+Diese Aufgaben kamen nach dem Masterplan hinzu. Sie haben eigene Issues und zählen nicht zu den 158 Aufgaben der Meilenstein-Synchronisation.
+
+| Nr. | Aufgabe | Issue | Stand |
+| --- | --- | --- | --- |
+| 159 | Geführter Produktions-Wizard mit weniger Freigaben (Nachtrag M11) | [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368) | **Teilweise (24.12.2026, DEC-181):** PR 1: Wizard mit 8 Schritten (Thema → Titel → Recherche → Skript → Medien → Stimme → Video → Veröffentlichen); „+ Create New Video“ mit einem Klick; Recherche als ein Knopf (Meldungsfakten, Hintergrund bis 8 min, Snapshot automatisch); Expertenansicht ohne Notiz-Altlasten. Es folgen PR 2 (Skript in einem Durchgang), PR 3 (Medien automatisch, Clips über 2–3 Szenen) und PR 4 (Stimme und Video) ([Doku](../product/guided-wizard-159.md)) |
 
 ## Prüfung und Betrieb
 
