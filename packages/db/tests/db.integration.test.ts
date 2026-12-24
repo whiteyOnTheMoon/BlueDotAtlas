@@ -31,7 +31,7 @@ test('migrations run on fresh PostgreSQL and rerun safely; seed and soft delete 
     const second = await connection.pool.query(
       'select count(*)::integer as count from drizzle.__drizzle_migrations',
     );
-    assert.equal(second.rows[0].count, 40, 'all forty migrations are idempotent');
+    assert.equal(second.rows[0].count, 41, 'all forty-one migrations are idempotent');
 
     await seedDatabase(connection);
     await seedDatabase(connection);
