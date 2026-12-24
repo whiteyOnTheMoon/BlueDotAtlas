@@ -1,6 +1,6 @@
 // Roadmap 109: the MediaCoverage report, end to end in real Chrome. A project gets an approved
 // script (example script: one footage scene, one diagram scene). Step 4 shows coverage per
-// scene; with too little footage the scene is a gap and the render checklist in step 7 names
+// scene; with too little footage the scene is a gap and the project readiness counts
 // it. Matching media with a short clip and the same file twice show quality, length and
 // duplicate warnings. A documented fallback lifts the blocker; a withdrawal restores it; a new
 // script motif makes the fallback outdated. Guards, append-only, lock and axe WCAG 2.1 AA.
@@ -103,22 +103,20 @@ try {
   };
   const api = '/api/v1/projects/' + project.id + '/media-coverage';
   const mediaStep = browserOrigin + '/admin/projects/' + project.id + '/studio/media-library';
-  const renderStep = browserOrigin + '/admin/projects/' + project.id + '/studio/video-production';
   const panel = page.locator('.media-coverage');
   const hookScene = panel.locator('[data-coverage-scene="g-hook-1"]');
-  const gapBlocker = page.locator('[data-code="media_coverage_gap"]');
+  // 159: the old step-7 checklist is gone; the project readiness still counts coverage gaps.
+  const gaps = async () => (await call('GET', '/api/v1/projects/' + project.id + '/wizard')).body.readiness.mediaCoverage.gaps;
 
   await page.goto(mediaStep);
   await panel.getByRole('heading', { name: 'Media coverage', level: 3 }).waitFor();
   await panel.getByText('The coverage report starts once the script is approved in step 5.').waitFor();
   const early = await call('GET', api);
   assert.equal(early.body.available, false);
-  await page.goto(renderStep);
-  await page.waitForLoadState('networkidle');
-  assert.equal(await gapBlocker.count(), 0);
-  checks.push('without an approved script step 4 explains that the coverage report starts after the approval; no coverage blocker in step 7');
+  assert.equal(await gaps(), 0);
+  checks.push('without an approved script step 4 explains that the coverage report starts after the approval; no coverage gap counted');
 
-  // 2. Approved script, no matching media: gap, warning in step 4 and blocker in step 7.
+  // 2. Approved script, no matching media: gap, warning in step 4 and a counted gap.
   await recordScriptApproval(conn, project.id, { scriptVersion: 2, decision: 'approved', blockers: [] });
   await page.goto(mediaStep);
   await page.locator('.media-coverage[data-coverage-gaps="1"]').waitFor();
@@ -128,9 +126,8 @@ try {
   assert.match(await hookScene.innerText(), /Needs 2 shots, 0 matching items in the project/);
   assert.equal(await panel.locator('[data-coverage-scene="g-science-1"]').getAttribute('data-status'), 'generated');
   await panel.getByText('1 scene lacks footage. Add media or document a fallback before rendering.').waitFor();
-  await page.goto(renderStep);
-  await gapBlocker.filter({ hasText: '1 scene lacks footage and has no documented fallback' }).waitFor();
-  checks.push('approved script without matching media: the footage scene shows "Gap: 2 more shots needed" (8.1 s, 2 shots, 0 s filled), the diagram scene "Built by the renderer"; step 7 lists "1 scene lacks footage and has no documented fallback"');
+  assert.equal(await gaps(), 1);
+  checks.push('approved script without matching media: the footage scene shows "Gap: 2 more shots needed" (8.1 s, 2 shots, 0 s filled), the diagram scene "Built by the renderer"; the project readiness counts 1 coverage gap');
 
   // 3. Matching media with problems: a 3-second clip and the same file twice (one low-res).
   const sha = 'd'.repeat(56) + tag.padStart(8, '0').slice(-8).replace(/[^0-9a-f]/g, 'a');
@@ -156,10 +153,8 @@ try {
   assert.match(await hookScene.locator(`[data-clip="${clip.id}"]`).innerText(), /video, 3\.0 s\) · shorter than one shot, project rights pending/);
   assert.match(await panel.locator('[data-coverage-summary]').innerText(), /Script v2: 1 of 1 scenes covered · 0 with a gap · 0 with a documented fallback · 0 repeated items · 2 duplicate files/);
   await page.screenshot({ path: resolve(out, 'media-coverage.png'), fullPage: true });
-  await page.goto(renderStep);
-  await page.waitForLoadState('networkidle');
-  assert.equal(await gapBlocker.count(), 0);
-  checks.push('with a 3 s clip and the same file twice the scene counts as covered (3 items, 19.0 s) but warns: clip shorter than one shot, item below 1280×720, items without project rights, 2 items are the same file; step 7 no longer lists the coverage gap');
+  assert.equal(await gaps(), 0);
+  checks.push('with a 3 s clip and the same file twice the scene counts as covered (3 items, 19.0 s) but warns: clip shorter than one shot, item below 1280×720, items without project rights, 2 items are the same file; no coverage gap counted any more');
 
   // 4. Without the media again: document a fallback in the UI; the blocker disappears.
   await decideProjectMedia(conn, project.id, { assetIds: [clip.id, s1.id, s2.id], decision: 'remove', note: null });
@@ -184,10 +179,8 @@ try {
   });
   assert.deepEqual(violations, []);
   await page.screenshot({ path: resolve(out, 'media-coverage-fallback.png'), fullPage: true });
-  await page.goto(renderStep);
-  await page.waitForLoadState('networkidle');
-  assert.equal(await gapBlocker.count(), 0);
-  checks.push('a documented fallback (variant, reason ≥ 10 characters; a too short reason keeps the button disabled) turns the gap into "Fallback documented" and removes the step 7 blocker; 0 serious or critical axe violations');
+  assert.equal(await gaps(), 0);
+  checks.push('a documented fallback (variant, reason ≥ 10 characters; a too short reason keeps the button disabled) turns the gap into "Fallback documented" and removes the gap; 0 serious or critical axe violations');
 
   // 5. Withdrawing restores the blocker; a new motif makes a fallback outdated.
   const withdrawn = await call('POST', api, { segmentId: 'g-hook-1', kind: 'withdrawn', reason: 'Real footage will be searched again.' });
@@ -211,9 +204,8 @@ try {
   await page.goto(mediaStep);
   await page.locator('.media-coverage[data-coverage-gaps="1"]').waitFor();
   await hookScene.getByText('The documented fallback was written for an earlier motif of this scene.').waitFor();
-  await page.goto(renderStep);
-  await gapBlocker.waitFor();
-  checks.push('withdrawing the fallback (revision 2) brings the gap back; after a new motif in an approved script version the latest fallback (revision 3) is shown as outdated and step 7 lists the gap again');
+  assert.equal(await gaps(), 1);
+  checks.push('withdrawing the fallback (revision 2) brings the gap back; after a new motif in an approved script version the latest fallback (revision 3) is shown as outdated and the gap is counted again');
 
   // 6. Guards.
   const bad = [
