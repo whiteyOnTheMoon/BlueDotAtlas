@@ -85,7 +85,17 @@ const PAGES = {
   'science.example.org': [
     'Synthetic: satellite images show a clear eye with a diameter of 30 km over the warm sea.',
   ],
+  // Background pages (DEC-180): suggested by the stand-in LLM (USGS) and curated (NOAA).
+  'www.usgs.gov': [
+    'Synthetic: a tropical cyclone draws its energy from warm ocean water through evaporation.',
+  ],
+  'www.noaa.gov': [
+    "Synthetic: forecasters rate a cyclone's strength by its maximum sustained wind speed.",
+  ],
 };
+// The stand-in LLM answers the background prompts by their system text (DEC-180).
+let pagesAnswer = '';
+let backgroundAnswer = '';
 const pageReads = [];
 const fake = createServer((req, res) => {
   if (req.method === 'GET') {
@@ -136,9 +146,14 @@ const fake = createServer((req, res) => {
         }),
       );
     }
+    const text = raw.includes('You suggest explainer pages')
+      ? pagesAnswer
+      : raw.includes('You extract background facts')
+        ? backgroundAnswer
+        : modelAnswer;
     res.end(
       JSON.stringify({
-        candidates: [{ content: { parts: [{ text: modelAnswer }] }, finishReason: 'STOP' }],
+        candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }],
         usageMetadata: { promptTokenCount: 800, candidatesTokenCount: 400, thoughtsTokenCount: 0 },
         modelVersion: 'fake-gemini-139',
       }),
@@ -460,11 +475,92 @@ try {
     assert.equal(again.status, 201, again.text);
     assert.equal(again.body.created.length, 0);
     assert.equal(again.body.duplicates, 6);
+    checks.push(
+      'step 3: Extract facts → 6 facts from 2 pages (5 primary, confirmed; 1 secondary, unverified), 2 invented/mismatched proposals rejected, rerun idempotent',
+    );
+
+    // Background knowledge (DEC-180): an own page, LLM suggestions (one unreachable, one
+    // off-institution and dropped) and the curated pages; same quote check, kind context.
+    pagesAnswer = JSON.stringify({
+      pages: [
+        { url: 'https://www.usgs.gov/water-science-school/cyclones', explains: 'energy' },
+        { url: 'https://www.nasa.gov/missing-explainer', explains: 'missing' },
+        { url: 'https://blog.example.com/cyclones', explains: 'not an institution' },
+      ],
+    });
+    backgroundAnswer = JSON.stringify({
+      facts: [
+        fact(
+          'A2',
+          1,
+          'a tropical cyclone draws its energy from warm ocean water through evaporation',
+          'Synthetic: a tropical cyclone draws its energy from warm ocean water through evaporation.',
+          'context',
+        ),
+        fact(
+          'A3',
+          1,
+          "forecasters rate a cyclone's strength by its maximum sustained wind speed",
+          "Synthetic: forecasters rate a cyclone's strength by its maximum sustained wind speed.",
+          'context',
+        ),
+        fact(
+          'A1',
+          1,
+          'satellite images show a clear eye',
+          'Synthetic: satellite images can show the eye of a cyclone.',
+          'context',
+        ),
+        fact(
+          'A3',
+          1,
+          'cyclones always weaken within 24 hours over land',
+          'Synthetic: cyclones always weaken within 24 hours over land.',
+          'context',
+        ),
+      ],
+    });
+    const reads = pageReads.length;
+    const bg = page.locator('[data-background-research]');
+    await bg.locator('[data-background-urls]').fill('https://science.example.org/explainer');
+    await bg.locator('[data-collect-background]').click();
+    await page
+      .locator('[data-background-research][data-background-created], [data-background-error]')
+      .first()
+      .waitFor({ timeout: 60_000 });
+    if (await bg.locator('[data-background-error]').count())
+      throw new Error('background: ' + (await bg.locator('[data-background-error]').innerText()));
+    assert.equal(await bg.getAttribute('data-background-created'), '3');
+    assert.equal(await bg.getAttribute('data-background-supported'), '2');
+    assert.deepEqual(pageReads.slice(reads), [
+      'science.example.org',
+      'www.usgs.gov',
+      'www.nasa.gov',
+      'www.noaa.gov',
+      'www.noaa.gov',
+    ]);
+    assert.equal(await bg.locator('[data-page-origin="own"][data-page-status="read"]').count(), 1);
+    assert.equal(await bg.locator('[data-page-origin="suggested"]').count(), 2);
+    assert.equal(
+      await bg.locator('[data-page-origin="suggested"][data-page-status="read"]').count(),
+      1,
+    );
+    assert.equal(await bg.locator('[data-page-origin="curated"]').count(), 2);
+    assert.match(await bg.locator('[data-background-summary]').innerText(), /1 rejected/);
+    const bgClaims = (await call('GET', '/api/v1/claims?topicKey=' + found.key)).body.claims;
+    const energy = bgClaims.find((c) => c.statement.includes('draws its energy'));
+    assert.equal(energy.kind, 'context');
+    assert.equal(energy.status, 'supported');
+    assert.equal(energy.evidence[0].kind, 'primary');
+    assert.equal(
+      bgClaims.find((c) => c.statement.includes('can show the eye')).status,
+      'unverified',
+    );
     await page.getByRole('button', { name: /^Accept updates as snapshot v2/ }).click();
     await page.locator('.research-handoff[data-handoff-snapshot="2"]').waitFor();
-    await page.locator('.research-handoff[data-handoff-facts="5"]').waitFor();
+    await page.locator('.research-handoff[data-handoff-facts="7"]').waitFor();
     checks.push(
-      'step 3: Extract facts → 6 facts from 2 pages (5 primary, confirmed; 1 secondary, unverified), 2 invented/mismatched proposals rejected, rerun idempotent, accepted as snapshot v2 with 5 facts for the script',
+      'step 3: Collect background knowledge → own page + 1 of 2 institution suggestions read (blog suggestion dropped, NASA 404) + 2 curated NOAA pages; 3 context facts (2 primary, confirmed), 1 invented rejected; accepted as snapshot v2 with 7 facts for the script',
     );
     return found;
   });

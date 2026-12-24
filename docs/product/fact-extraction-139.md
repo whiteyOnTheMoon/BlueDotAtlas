@@ -86,3 +86,20 @@ Body (optional):
 - Die Aussagen sind englisch wie die Quellen.
 - Kosten: ein LLM-Aufruf je Lauf, typisch unter 1 Cent mit Gemini 2.5 Flash.
 - VPS: keine Migration; `web` muss neu gebaut werden. `web` hat bereits Internet (Netz `edge`).
+
+## Hintergrundwissen (DEC-180)
+
+Meldungen erzählen, was passiert ist. Für den erklärenden Teil des Films sammelt **Collect background knowledge** (Schritt 3, unter „Extract facts“) allgemeine Fakten aus Erklärseiten von Instituten: was das Phänomen ist, wie es funktioniert, wie man es misst, was es auslöst und wie es sich entwickelt.
+
+- **Seiten, in dieser Reihenfolge:**
+  1. eigene Seiten (bis zu 5, beliebige http(s)-Adressen);
+  2. Vorschläge des LLM für dieses Thema (Prompt `background.pages` 1.0, Zweck `background_pages`). Es zählen nur Seiten von Instituten (087), zusätzlich `drought.gov` und `climate.gov` (beide NOAA);
+  3. Standardseiten je Ereignistyp (`BACKGROUND_PAGES`, von Hand geprüft).
+- Jede Seite wird wirklich gelesen. Es werden höchstens 10 versucht, bis 5 lesbare beisammen sind. Nicht erreichbare Vorschläge erscheinen mit ihrem Grund in der Liste. Scheitert der Vorschlags-Aufruf, geht es mit eigenen und Standardseiten weiter.
+- **Fakten:** Prompt `claims.background` 1.0 (Zweck `background_facts`), höchstens 15. Es gilt dieselbe Zitat- und Zahlenprüfung wie für Meldungen. Gespeichert werden sie als Claim der Art `context`, nie als Schlüsselzahl. Auf einer Institutsseite sind sie bestätigt, sonst ungeprüft.
+- **Weg in den Film:** Der Brief trägt jetzt bis zu 30 Fakten (vorher 10) samt ihrer Art. Die Gliederung legt Hintergrund-Fakten in die Kapitel „Context“ und „Why it happened“ (Mechanismen); die Meldungsfakten tragen das Ereignis. Der Abschnitt „Context“ darf dafür bis zu 150 s lang sein (vorher 90 s). Die LLM-Gliederung (`script.outline` 1.1) kennt das Merkmal `background`.
+- **API:** `POST /api/v1/topic-clusters/<id oder c-key>/facts/background` mit `{ projectId?, urls?, suggest?, approvedMaxEur? }`. Antwort 201: `{ created, duplicates, rejected, pages (mit origin), suggested, suggestionFailed, costEur, generationId }`. Fehlercodes wie bei der Faktenerfassung. Bei 422 `no_page_text` war keine Seite lesbar oder für das Thema gibt es keine Seiten.
+- **Kosten:** zwei LLM-Aufrufe je Lauf, typisch 1–2 Cent.
+- **Prüfung:**
+  - `packages/core/tests/background-research-139.test.mjs`;
+  - `scripts/check-full-wizard-139.mjs` mit eigener Seite, zwei Instituts-Vorschlägen (davon einer 404), einem verworfenen Blog-Vorschlag und zwei Standardseiten. Ergebnis: 3 Kontext-Fakten, 2 bestätigt, 1 erfundener verworfen. Der Snapshot hat danach 7 Fakten.

@@ -72,7 +72,8 @@ export const SCRIPT_TEMPLATE: readonly SectionTemplate[] = [
     minPoints: 1,
     secondsPerPoint: 25,
     minSeconds: 20,
-    maxSeconds: 90,
+    // 139 (DEC-180): room for background explanation (was 90 s).
+    maxSeconds: 150,
     exceptions: ['May merge with the event section for a single, short event.'],
     never: ['Generic geography that does not help understand the event.'],
   },

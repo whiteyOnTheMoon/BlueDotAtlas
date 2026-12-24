@@ -75,79 +75,248 @@ export function FactExtraction({
 
   const confirmed = outcome?.created.filter((c) => c.status === 'supported').length ?? 0;
   return (
+    <>
+      <section
+        className="panel-card fact-extraction"
+        aria-labelledby="facts-auto-title"
+        data-fact-extraction
+        data-facts-created={outcome ? outcome.created.length : undefined}
+        data-facts-supported={outcome ? confirmed : undefined}
+      >
+        <h3 id="facts-auto-title">Extract facts automatically</h3>
+        <p className="muted">
+          Reads up to three report pages of this topic and asks the AI for facts with an exact
+          quote. Only facts whose quote and numbers are really on the page are kept. Facts from the
+          originating institution&apos;s own site (e.g. NASA, NOAA) count as primary and are
+          confirmed; others stay unverified. Costs a few cents (Gemini).
+        </p>
+        <button
+          type="button"
+          className="button"
+          onClick={() => void run()}
+          disabled={busy}
+          aria-busy={busy}
+          data-extract-facts
+        >
+          {busy ? 'Reading pages and extracting…' : 'Extract facts'}
+        </button>
+        {error ? (
+          <p role="alert" className="form-error" data-extract-error>
+            {error}
+          </p>
+        ) : null}
+        {outcome ? (
+          <div role="status" className="fact-extraction-result">
+            <p data-extract-summary>
+              <strong>
+                {outcome.created.length} new fact{outcome.created.length === 1 ? '' : 's'}
+              </strong>{' '}
+              ({confirmed} confirmed by a primary source, {outcome.created.length - confirmed}{' '}
+              unverified)
+              {outcome.duplicates ? ` · ${outcome.duplicates} already known` : ''}
+              {outcome.rejected.length
+                ? ` · ${outcome.rejected.length} rejected by the checks`
+                : ''}
+              {` · cost €${outcome.costEur.toFixed(3)}`}
+            </p>
+            <ul className="fact-extraction-pages" aria-label="Pages read">
+              {outcome.pages.map((p) => (
+                <li key={p.url} data-page-status={p.status}>
+                  {p.publisher}: {PAGE_STATUS[p.status] ?? p.status}
+                  {p.paragraphs ? ` (${p.paragraphs} paragraphs)` : ''}
+                </li>
+              ))}
+            </ul>
+            {outcome.created.length ? (
+              <ul className="fact-extraction-facts" aria-label="New facts">
+                {outcome.created.map((c) => (
+                  <li key={c.id} data-fact-status={c.status}>
+                    {c.statement}{' '}
+                    <span className="muted">
+                      ({c.status === 'supported' ? 'confirmed' : 'unverified'}, {c.evidenceKind}{' '}
+                      source)
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {outcome.rejected.length ? (
+              <details>
+                <summary>Why proposals were rejected</summary>
+                <ul>
+                  {outcome.rejected.map((r) => (
+                    <li key={r.index}>
+                      Proposal {r.index + 1}: {r.reason}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+      <BackgroundFacts
+        topicId={topicId}
+        projectId={projectId}
+        onDone={() => {
+          onDone?.();
+          if (refreshPage) router.refresh();
+        }}
+      />
+    </>
+  );
+}
+
+type BackgroundOutcome = Omit<Outcome, 'pages'> & {
+  suggested: number;
+  suggestionFailed: string | null;
+  pages: (Outcome['pages'][number] & { origin?: 'own' | 'suggested' | 'curated' })[];
+};
+
+const ORIGIN: Record<string, string> = {
+  own: 'your page',
+  suggested: 'suggested by the AI',
+  curated: 'standard page',
+};
+
+/**
+ * Roadmap 139 (DEC-180): "Collect background knowledge". Reads explainer pages of science
+ * institutions (your own, suggested by the AI for this topic, or standard pages for the event
+ * type) and keeps general facts with an exact quote. They give the film its explanatory part:
+ * what the phenomenon is, how it works, how it is measured and why it matters.
+ */
+function BackgroundFacts({
+  topicId,
+  projectId,
+  onDone,
+}: {
+  topicId: string;
+  projectId: string | undefined;
+  onDone: () => void;
+}) {
+  const [urls, setUrls] = useState('');
+  const [suggest, setSuggest] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [outcome, setOutcome] = useState<BackgroundOutcome | null>(null);
+  const own = urls
+    .split(/\s+/)
+    .map((u) => u.trim())
+    .filter(Boolean);
+
+  async function run() {
+    setBusy(true);
+    setError('');
+    setOutcome(null);
+    const res = await fetch(
+      `/api/v1/topic-clusters/${encodeURIComponent(topicId)}/facts/background`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...(projectId ? { projectId } : {}), urls: own, suggest }),
+      },
+    ).catch(() => null);
+    const body = (await res?.json().catch(() => null)) as {
+      data?: BackgroundOutcome;
+      error?: { message?: string };
+    } | null;
+    setBusy(false);
+    if (!res?.ok) {
+      setError(body?.error?.message ?? 'No background facts could be collected. Please try again.');
+      return;
+    }
+    const data = (body?.data ?? body) as BackgroundOutcome;
+    setOutcome(data);
+    onDone();
+  }
+
+  const confirmed = outcome?.created.filter((c) => c.status === 'supported').length ?? 0;
+  return (
     <section
       className="panel-card fact-extraction"
-      aria-labelledby="facts-auto-title"
-      data-fact-extraction
-      data-facts-created={outcome ? outcome.created.length : undefined}
-      data-facts-supported={outcome ? confirmed : undefined}
+      aria-labelledby="facts-background-title"
+      data-background-research
+      data-background-created={outcome ? outcome.created.length : undefined}
+      data-background-supported={outcome ? confirmed : undefined}
     >
-      <h3 id="facts-auto-title">Extract facts automatically</h3>
+      <h3 id="facts-background-title">Collect background knowledge</h3>
       <p className="muted">
-        Reads up to three report pages of this topic and asks the AI for facts with an exact quote.
-        Only facts whose quote and numbers are really on the page are kept. Facts from the
-        originating institution&apos;s own site (e.g. NASA, NOAA) count as primary and are
-        confirmed; others stay unverified. Costs a few cents (Gemini).
+        For the explaining part of the film: reads explainer pages of science institutions (NASA,
+        NOAA, USGS …) and keeps general facts — what the phenomenon is, how it works, how it is
+        measured, what it causes — each with an exact quote. Facts from institution sites are
+        confirmed. Costs a few cents (Gemini).
       </p>
+      <label className="field">
+        <span>Your own explainer pages (optional, one address per line, up to 5)</span>
+        <textarea
+          rows={3}
+          value={urls}
+          onChange={(e) => setUrls(e.target.value)}
+          placeholder="https://www.drought.gov/what-is-drought"
+          data-background-urls
+        />
+      </label>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={suggest}
+          onChange={(e) => setSuggest(e.target.checked)}
+          data-background-suggest
+        />{' '}
+        Let the AI suggest explainer pages for this topic (each page is read and checked)
+      </label>
       <button
         type="button"
         className="button"
         onClick={() => void run()}
-        disabled={busy}
+        disabled={busy || own.length > 5}
         aria-busy={busy}
-        data-extract-facts
+        data-collect-background
       >
-        {busy ? 'Reading pages and extracting…' : 'Extract facts'}
+        {busy ? 'Finding and reading pages…' : 'Collect background knowledge'}
       </button>
+      {own.length > 5 ? <p className="form-error">At most 5 own pages.</p> : null}
       {error ? (
-        <p role="alert" className="form-error" data-extract-error>
+        <p role="alert" className="form-error" data-background-error>
           {error}
         </p>
       ) : null}
       {outcome ? (
         <div role="status" className="fact-extraction-result">
-          <p data-extract-summary>
+          <p data-background-summary>
             <strong>
-              {outcome.created.length} new fact{outcome.created.length === 1 ? '' : 's'}
+              {outcome.created.length} background fact{outcome.created.length === 1 ? '' : 's'}
             </strong>{' '}
-            ({confirmed} confirmed by a primary source, {outcome.created.length - confirmed}{' '}
-            unverified)
+            ({confirmed} confirmed, {outcome.created.length - confirmed} unverified)
             {outcome.duplicates ? ` · ${outcome.duplicates} already known` : ''}
             {outcome.rejected.length ? ` · ${outcome.rejected.length} rejected by the checks` : ''}
             {` · cost €${outcome.costEur.toFixed(3)}`}
           </p>
-          <ul className="fact-extraction-pages" aria-label="Pages read">
+          {outcome.suggestionFailed ? (
+            <p className="muted">
+              The AI could not suggest pages this time; standard and your own pages were used.
+            </p>
+          ) : null}
+          <ul className="fact-extraction-pages" aria-label="Background pages">
             {outcome.pages.map((p) => (
-              <li key={p.url} data-page-status={p.status}>
-                {p.publisher}: {PAGE_STATUS[p.status] ?? p.status}
+              <li key={p.url} data-page-status={p.status} data-page-origin={p.origin}>
+                {p.publisher} ({ORIGIN[p.origin ?? ''] ?? 'page'}):{' '}
+                {PAGE_STATUS[p.status] ?? p.status}
                 {p.paragraphs ? ` (${p.paragraphs} paragraphs)` : ''}
               </li>
             ))}
           </ul>
           {outcome.created.length ? (
-            <ul className="fact-extraction-facts" aria-label="New facts">
+            <ul className="fact-extraction-facts" aria-label="New background facts">
               {outcome.created.map((c) => (
                 <li key={c.id} data-fact-status={c.status}>
                   {c.statement}{' '}
                   <span className="muted">
-                    ({c.status === 'supported' ? 'confirmed' : 'unverified'}, {c.evidenceKind}{' '}
-                    source)
+                    ({c.status === 'supported' ? 'confirmed' : 'unverified'})
                   </span>
                 </li>
               ))}
             </ul>
-          ) : null}
-          {outcome.rejected.length ? (
-            <details>
-              <summary>Why proposals were rejected</summary>
-              <ul>
-                {outcome.rejected.map((r) => (
-                  <li key={r.index}>
-                    Proposal {r.index + 1}: {r.reason}
-                  </li>
-                ))}
-              </ul>
-            </details>
           ) : null}
         </div>
       ) : null}

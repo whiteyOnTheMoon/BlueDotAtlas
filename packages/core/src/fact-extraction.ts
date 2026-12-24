@@ -220,6 +220,7 @@ function isoDate(v: unknown): string | null | undefined {
 export function factsFromModel(
   raw: string,
   articles: FactArticle[],
+  options: { maxFacts?: number } = {},
 ): { ok: true; facts: ExtractedFact[]; rejected: RejectedFact[] } | { ok: false; error: string } {
   let parsed: unknown;
   try {
@@ -275,7 +276,7 @@ export function factsFromModel(
     if (observedUntil && (!observedAt || observedUntil < observedAt)) return reject('period order');
     const key = normalizeText(statement);
     if (seen.has(key)) return reject('duplicate');
-    if (facts.length >= FACT_MAX_FACTS) return reject('limit reached');
+    if (facts.length >= (options.maxFacts ?? FACT_MAX_FACTS)) return reject('limit reached');
     seen.add(key);
     facts.push({
       article,
