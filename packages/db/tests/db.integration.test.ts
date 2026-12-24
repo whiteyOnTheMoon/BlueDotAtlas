@@ -24,8 +24,8 @@ test('migrations run on fresh PostgreSQL and rerun safely; seed and soft delete 
     );
     assert.equal(
       first.rows[0].count,
-      40,
-      'baseline, domain, auth, lease-queue, 067 publication, 075 news-source, 083 ingestion, 085 news-item, 086 topic-cluster, 088 taxonomy, 090 claim, 091 research-date, 092 research-review, 094 project-topic, 095 topic-snapshot, 097 media-asset, 112 script-version, 113 llm-generation, 114 script-outline, 118 fact-review, 120 script-approval, 124 voice-preview, 125 pronunciation, 126 narration-audio, 127 audio-QA, 129 voice-approval, 103 media-upload, 104 project-media, 105 media-cache, 106 project-rights, 107 media-search, 108 scene-media, 109 media-coverage, 110 media-selection, 130 project-lifecycle, 131 project-brief, 132 source-register, 134 media-workflow, 135 scene-plan and 137 render-control migration journal entries',
+      41,
+      'baseline, domain, auth, lease-queue, 067 publication, 075 news-source, 083 ingestion, 085 news-item, 086 topic-cluster, 088 taxonomy, 090 claim, 091 research-date, 092 research-review, 094 project-topic, 095 topic-snapshot, 097 media-asset, 112 script-version, 113 llm-generation, 114 script-outline, 118 fact-review, 120 script-approval, 124 voice-preview, 125 pronunciation, 126 narration-audio, 127 audio-QA, 129 voice-approval, 103 media-upload, 104 project-media, 105 media-cache, 106 project-rights, 107 media-search, 108 scene-media, 109 media-coverage, 110 media-selection, 130 project-lifecycle, 131 project-brief, 132 source-register, 134 media-workflow, 135 scene-plan, 137 render-control and 159 continue-clip migration journal entries',
     );
     await migrateDatabase(connection);
     const second = await connection.pool.query(
