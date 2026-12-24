@@ -1,5 +1,8 @@
 # 131 – Studio-Schritt 1 „New Video“
 
+> **Geändert (24.12.2026, DEC-181, Roadmap 159):** „+ Create New Video“ ist jetzt ein einzelner Knopf. Er legt einen Entwurf an und öffnet den [geführten Wizard](../product/guided-wizard-159.md) bei der Themenwahl. Titel und Thema folgen dort; Sprache, Ziellänge und Notiz bleiben in der Expertenansicht (Schritt „New Video“) änderbar.
+
+
 **Issue:** #155 · **Entscheidung:** DEC-162 · **Status:** zur Abnahme
 
 ## Zweck

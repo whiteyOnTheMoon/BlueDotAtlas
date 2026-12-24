@@ -277,14 +277,17 @@ export function ProjectWorkspace({
                 )}
                 <div className="project-wizard-note">
                   <Link
-                    href={'/admin/projects/' + project.id + '/studio/new-video'}
+                    href={'/admin/projects/' + project.id + '/produce'}
                     className="button button-primary"
                   >
-                    Open seven-step studio
+                    Open production wizard
                   </Link>
-                  <p className="muted">
-                    Editorial step notes autosave in your private project. No render job is started.
-                  </p>
+                  <Link
+                    href={'/admin/projects/' + project.id + '/studio/new-video'}
+                    className="button button-secondary"
+                  >
+                    Expert view
+                  </Link>
                 </div>
                 {syntheticRenderEnabled || pilotFilmEnabled ? (
                   <RenderQueuePanel

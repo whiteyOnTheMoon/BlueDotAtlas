@@ -1,5 +1,8 @@
 # 070 – Schrittsperren und transparente Voraussetzungen
 
+> **Abgelöst (24.12.2026, DEC-181, Roadmap 159):** Die Oberfläche dieses Abschnitts (Notizfeld, Autosave-Anzeige, Versionen, Gate-Badges, „Before render“, Render-Checkliste) ist entfernt. Der Weg zum Film ist der [geführte Wizard](../product/guided-wizard-159.md), die Prüfung vor dem Render ist der Preflight aus 136. Der Text bleibt als Verlauf.
+
+
 Stand: 13.12.2026 · DEC-101 · Issue [#94](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/94)
 
 ## Ziel

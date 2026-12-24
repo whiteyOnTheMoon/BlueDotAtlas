@@ -51,14 +51,6 @@ export {
 } from './dashboard.js';
 export type { ApprovalLevel, RenderTempo } from './dashboard.js';
 export {
-  renderBlockers,
-  stepGateSummary,
-  stepMissing,
-  stepRequirements,
-  submitBlockers,
-} from './gating.js';
-export type { GateReason, StudioReadinessInput, StudioStepInput } from './gating.js';
-export {
   appendStepVersion,
   canLeaveWithoutLoss,
   parseStepVersions,

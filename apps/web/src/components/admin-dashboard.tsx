@@ -63,9 +63,7 @@ export function AdminDashboard({
         <section className="panel-card dashboard-create" aria-labelledby="dashboard-create-heading">
           <div>
             <h2 id="dashboard-create-heading">Start a new video</h2>
-            <p className="muted">
-              Creates a private draft. Nothing is rendered or sent to a provider.
-            </p>
+            <p className="muted">Choose a topic, and the wizard guides you to the finished film.</p>
           </div>
           <CreateVideoForm />
         </section>
@@ -125,7 +123,7 @@ export function AdminDashboard({
                       Open
                     </Link>
                     <Link className="button button-secondary" href={card.links.studio}>
-                      Studio
+                      Wizard
                     </Link>
                     {card.links.video ? (
                       <Link className="button button-secondary" href={card.links.video}>

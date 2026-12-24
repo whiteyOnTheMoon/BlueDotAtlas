@@ -160,11 +160,11 @@ try {
   await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
   await page.screenshot({ path: resolve(outputDir, 'dashboard-before-1440-dark.png'), fullPage: true });
   const beforeBrowser = Number((await rows('select count(*)::int as n from video_projects'))[0].n);
-  await page.locator('#dashboard-new-title').fill('Browser project draft');
+  // 159: one click creates the draft and opens the production wizard at the topic step.
   await page.getByRole('button', { name: '+ Create New Video', exact: true }).click();
-  await page.waitForURL(/\/admin\/projects\/[a-f0-9-]{36}$/);
-  await page.getByRole('heading', { name: 'Browser project draft' }).waitFor();
-  const browserId = page.url().split('/').at(-1);
+  await page.waitForURL(/\/admin\/projects\/[a-f0-9-]{36}\/produce\/topic$/);
+  await page.getByRole('heading', { name: 'New video', exact: true }).waitFor();
+  const browserId = page.url().split('/').at(-3);
   assert.equal(Number((await rows('select count(*)::int as n from video_projects'))[0].n), beforeBrowser + 1);
   assert.equal((await rows('select id from project_versions where project_id=$1', [browserId])).length, 1);
   assert.equal((await rows('select id from render_jobs where project_version_id in (select id from project_versions where project_id=$1)', [browserId])).length, 0);
@@ -173,17 +173,17 @@ try {
   await page.goto(browserOrigin + '/admin');
   const card = page.locator(`[data-project-id="${browserId}"]`);
   await card.waitFor();
-  for (const text of ['Browser project draft', 'Draft', 'No topic yet', 'No render yet', 'No approval yet', 'Last changed']) {
+  for (const text of ['New video', 'Draft', 'No topic yet', 'No render yet', 'No approval yet', 'Last changed']) {
     await card.getByText(text, { exact: true }).first().waitFor();
   }
   assert.equal(await card.getByRole('link', { name: 'Video', exact: true }).count(), 0, 'no video quick link without a film');
   await page.screenshot({ path: resolve(outputDir, 'dashboard-cards-1440-dark.png'), fullPage: true });
-  await card.getByRole('link', { name: 'Studio', exact: true }).click();
-  await page.waitForURL(new RegExp(`/admin/projects/${browserId}/studio/new-video$`));
+  await card.getByRole('link', { name: 'Wizard', exact: true }).click();
+  await page.waitForURL(new RegExp(`/admin/projects/${browserId}/produce/topic$`));
   await page.goto(browserOrigin + '/admin');
   await page.locator(`[data-project-id="${browserId}"]`).getByRole('link', { name: 'Open', exact: true }).click();
   await page.waitForURL(new RegExp(`/admin/projects/${browserId}$`));
-  await page.getByRole('heading', { name: 'Browser project draft' }).waitFor();
+  await page.getByRole('heading', { name: 'New video', exact: true }).waitFor();
   assert.equal((await rows('select id from render_jobs where project_version_id in (select id from project_versions where project_id=$1)', [browserId])).length, 0, 'opening never renders');
   await page.screenshot({ path: resolve(outputDir, 'project-detail-1440-dark.png'), fullPage: true });
 

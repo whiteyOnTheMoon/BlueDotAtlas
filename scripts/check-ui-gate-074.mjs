@@ -1,5 +1,5 @@
 // Roadmap 074: UI gate with one saved demo project, end to end in real Chrome:
-// dashboard → studio (all seven steps, gating, autosave) → render view → public release →
+// dashboard → production wizard (159) → expert view → render view → public release →
 // withdrawal, plus a repeated wrong-access check. Synthetic media only (FFmpeg test pattern).
 // Needs: built web app, migrated bda_test, CI=true, BDA_STORAGE_TEST=1, BDA_WORKER_SYNTHETIC_TEST=1,
 // BDA_RENDER_046_SYNTHETIC_PROOF=TRUE, ffmpeg, CI-only synthetic admin credentials.
@@ -84,16 +84,6 @@ async function shot(page, name) {
   shots.push(name);
 }
 
-const STEP_NOTES = [
-  'Pacific hurricane season 2026\nWhy El Niño made the eastern Pacific so active.',
-  'NOAA season summary https://www.noaa.gov/news\nNASA SVS 5681 https://svs.gsfc.nasa.gov/5681',
-  'Angle: rapid intensification explained with one storm.',
-  'NASA SVS 5683 sea surface temperature; GPM 3D of Polo.',
-  'Script draft V1: context, news, meaning, future, takeaway.',
-  'Calm, clear documentary voice; 2.2 words per second.',
-  '1080p30, chapter pauses under 3 s, own music with ducking.',
-];
-
 let browser;
 try {
   for (let i = 0; i < 90; i++) {
@@ -116,48 +106,37 @@ try {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/admin');
   await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
-  await page.locator('#dashboard-new-title').fill('Demo 074: Pacific hurricane season 2026');
-  await page.locator('#dashboard-new-title').press('Enter');
-  await page.waitForURL(/\/admin\/projects\/[0-9a-f-]{36}$/);
-  const projectId = page.url().split('/').at(-1);
+  // 159: one click creates the draft and opens the production wizard.
+  await page.getByRole('button', { name: '+ Create New Video', exact: true }).click();
+  await page.waitForURL(/\/admin\/projects\/[0-9a-f-]{36}\/produce\/topic$/);
+  const projectId = page.url().split('/').at(-3);
   const [version] = await q('SELECT id FROM project_versions WHERE project_id = $1', [projectId]);
   assert.equal((await q('SELECT count(*)::int n FROM render_jobs WHERE project_version_id = $1', [version.id]))[0].n, 0);
-  checks.push('dashboard: "+ Create New Video" creates one draft, 0 render jobs');
+  checks.push('dashboard: "+ Create New Video" creates one draft and opens the production wizard, 0 render jobs');
 
-  // 2. Studio: fill and submit all seven steps through the UI; gating shrinks to approvals only.
-  await page.getByRole('link', { name: 'Open seven-step studio' }).click();
+  // 2. Wizard step 2 names the film; the expert view shows all seven steps.
+  await page.goto(browserOrigin + '/admin/projects/' + projectId + '/produce/title');
+  await page.locator('#guided-title').fill('Demo 074: Pacific hurricane season 2026');
+  await page.getByRole('button', { name: 'Save and continue →' }).click();
+  await page.waitForURL('**/produce/research');
+  await page.getByRole('heading', { name: 'Demo 074: Pacific hurricane season 2026', level: 1 }).waitFor();
+  await page.getByText('Choose a topic first (step 1).').waitFor();
+  await shot(page, '02-wizard-research-needs-topic');
+  await page.getByRole('link', { name: 'Expert view' }).click();
   await page.waitForURL('**/studio/new-video');
-  await page.getByText('Before render: 17 items are still missing.', { exact: false }).waitFor();
   for (let n = 1; n <= 7; n++) {
-    await page.locator('#wizard-editor-notes').fill(STEP_NOTES[n - 1]);
-    await page.getByText('Draft revision 1', { exact: true }).waitFor({ timeout: 15000 });
-    await page.getByRole('heading', { name: 'Required input complete' }).waitFor();
-    await page.getByRole('button', { name: 'Submit for editorial review' }).click();
-    await page.getByText('Submitted · not approved').waitFor();
+    await page.getByText('Step ' + n + ' of 7').waitFor();
     if (n < 7) {
       await page.locator('nav.studio-pager a[rel="next"]').click();
       await page.waitForURL('**/studio/*');
-      await page.getByText('Step ' + (n + 1) + ' of 7').waitFor();
     }
   }
-  await page.getByRole('heading', { name: 'Render checklist' }).waitFor();
-  const reasons = page.locator('#render-blocked-reasons > li');
-  assert.deepEqual(await reasons.evaluateAll((li) => li.map((x) => x.dataset.code)), [
-    'script_approval_missing', 'rights_approval_missing', 'render_approval_missing',
-  ]);
-  assert.equal(await page.locator('nav[aria-label="Studio steps"] [data-gate="submitted"]').count(), 7);
-  checks.push('studio: 7 steps filled and submitted in the UI; checklist shows only the 3 missing approvals');
-  await shot(page, '02-studio-approvals-missing');
+  checks.push('wizard: title saved in step 2 (research asks for a topic first); expert view walks through all 7 steps');
+  await shot(page, '03-expert-view-video');
 
-  // Approvals have no UI yet (later milestone); an editor grants them in the database.
+  // Approvals are granted by the editor; here directly in the database.
   for (const scope of ['script', 'rights', 'render'])
     await q(`INSERT INTO approvals (project_version_id, scope, status, decided_at) VALUES ($1, $2, 'approved', now())`, [version.id, scope]);
-  await page.getByRole('button', { name: 'Reload latest saved wizard' }).click();
-  await page.locator('[data-code="studio_render_not_connected"]').waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Start render' }).isDisabled(), true, 'studio still never starts a render');
-  await page.getByText('Before render: nothing is missing.').waitFor();
-  checks.push('studio: with approvals the checklist is empty and "Start render" stays locked');
-  await shot(page, '03-studio-ready-locked');
 
   // 3. Render view: a succeeded synthetic render (as the queue worker would store it).
   const [art] = await q(
@@ -218,6 +197,7 @@ try {
   const forged = { Cookie: '__Host-bda-session=' + 'a'.repeat(43) };
   const adminPaths = [
     '/admin', '/admin/projects/' + projectId, '/admin/projects/' + projectId + '/studio/new-video',
+    '/admin/projects/' + projectId + '/produce/topic',
     '/admin/projects/' + projectId + '/studio/video-production', '/admin/projects/' + projectId + '/video',
     '/admin/projects/' + projectId + '/wizard', '/admin/ui-states',
   ];
@@ -229,6 +209,7 @@ try {
     }
   const apiPaths = [
     '/api/v1/projects/' + projectId, '/api/v1/projects/' + projectId + '/wizard',
+    '/api/v1/projects/' + projectId + '/research',
     '/api/v1/projects/' + projectId + '/videos', '/api/v1/videos/' + vid.id + '/file',
   ];
   for (const path of apiPaths)

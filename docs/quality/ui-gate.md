@@ -1,5 +1,8 @@
 # UI-Gate mit Demo-Projekt (Roadmap 074)
 
+> **Geändert (24.12.2026, DEC-181, Roadmap 159):** „+ Create New Video“ ist jetzt ein einzelner Knopf. Er legt einen Entwurf an und öffnet den [geführten Wizard](../product/guided-wizard-159.md) bei der Themenwahl. Titel und Thema folgen dort; Sprache, Ziellänge und Notiz bleiben in der Expertenansicht (Schritt „New Video“) änderbar.
+
+
 Stand: 13.12.2026 · DEC-105 · Issue [#98](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/98)
 
 Abnahme: Alle sichtbaren Kernansichten reagieren zuverlässig, und der Veröffentlichungsstatus bleibt korrekt.

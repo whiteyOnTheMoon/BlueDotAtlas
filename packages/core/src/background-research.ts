@@ -57,15 +57,20 @@ export function backgroundCandidates(input: {
   own?: readonly string[];
   suggested?: readonly string[];
   eventType?: string | null;
+  /** Pages already read for this topic (159): skipped unless the editor enters them. */
+  known?: readonly string[];
 }): BackgroundPage[] {
   const seen = new Set<string>();
+  const known = new Set(
+    (input.known ?? []).map((u) => canonicalLink(u)).filter((k): k is string => !!k),
+  );
   const out: BackgroundPage[] = [];
   const add = (raw: unknown, origin: BackgroundPage['origin']) => {
     const url = cleanUrl(raw);
     if (!url) return;
     if (origin !== 'own' && hostInstitution(url) === null) return;
     const key = canonicalLink(url)!;
-    if (seen.has(key)) return;
+    if (seen.has(key) || (origin !== 'own' && known.has(key))) return;
     seen.add(key);
     out.push({ url, origin });
   };
@@ -78,28 +83,33 @@ export function backgroundCandidates(input: {
 /** Suggests explainer pages for a topic. Every page is read before it is used. */
 export const BACKGROUND_PAGES_PROMPT = {
   id: 'background.pages',
-  version: '1.0',
+  version: '1.1',
   system: [
     'You suggest explainer pages for the background of an Earth-science documentary.',
     'Only pages on these sites: nasa.gov, noaa.gov, weather.gov, drought.gov, climate.gov, usgs.gov, esa.int, copernicus.eu, eumetsat.int, wmo.int, ipcc.ch.',
     'Pick stable pages that explain the phenomenon in general: what it is, how it works, how it is measured, what it causes, how it is changing. Education pages, explainers, "what is" pages and science overviews; no news articles.',
     'Only URLs you are confident exist; they will be checked. At most 8.',
+    'Never suggest a page from the list of pages already read; look for other aspects of the topic instead (causes, measurement, impacts, history, outlook).',
     'Answer with JSON only: {"pages": [{"url": string, "explains": string}]}.',
   ].join('\n'),
-  user: 'Topic: {{topic}}\n\nEvent type: {{eventType}}\n\nPlaces: {{places}}\n\nReport titles:\n{{titles}}',
+  user: 'Topic: {{topic}}\n\nEvent type: {{eventType}}\n\nPlaces: {{places}}\n\nReport titles:\n{{titles}}\n\nPages already read:\n{{known}}',
   temperature: 0.2,
   maxOutputTokens: 2048,
   thinkingBudget: 512,
   json: true,
 } as const;
 
-export function backgroundPagesPromptInput(topic: {
-  label: string;
-  eventType: string | null;
-  places: readonly string[];
-  members: readonly { title: string }[];
-}) {
+export function backgroundPagesPromptInput(
+  topic: {
+    label: string;
+    eventType: string | null;
+    places: readonly string[];
+    members: readonly { title: string }[];
+  },
+  known: readonly string[] = [],
+) {
   return {
+    known: known.length ? known.slice(0, 30).join('\n') : '(none)',
     topic: topic.label,
     eventType: topic.eventType ?? 'unknown',
     places: topic.places.length ? topic.places.join(', ') : 'unknown',

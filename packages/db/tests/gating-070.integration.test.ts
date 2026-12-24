@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { renderBlockers } from '@bluedotatlas/core';
 import {
   approvals,
   artifacts,
@@ -73,20 +72,6 @@ test('070 wizard readiness: approvals and media rights of the current version on
     );
     assert.ok(!JSON.stringify(wizard).includes('secret note'), 'no decision notes');
     assert.ok(!JSON.stringify(wizard).includes('example.invalid'), 'no source URIs');
-
-    const reasons = renderBlockers({
-      projectStatus: wizard.project.status,
-      steps: wizard.steps,
-      approvals: wizard.readiness.approvals,
-      artifacts: wizard.readiness.artifacts,
-    });
-    const codes = reasons.map((r) => r.code);
-    assert.equal(codes.filter((c) => c === 'input_missing').length, 6, 'step 2 has its link');
-    assert.ok(codes.includes('media_blocked') && codes.includes('media_unreviewed'));
-    assert.ok(!codes.includes('script_approval_missing'));
-    assert.ok(
-      codes.includes('rights_approval_missing') && codes.includes('render_approval_missing'),
-    );
   } finally {
     await conn.pool.end();
   }

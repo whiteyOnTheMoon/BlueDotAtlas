@@ -91,7 +91,7 @@ test('068 dashboard: new project starts no render; cards show topic, tempo, appr
     assert.equal(f.approvalLabel, 'No approval yet');
     assert.deepEqual(f.links, {
       open: `/admin/projects/${fresh.project.id}`,
-      studio: `/admin/projects/${fresh.project.id}/studio/new-video`,
+      studio: `/admin/projects/${fresh.project.id}/produce`,
       video: null,
     });
 

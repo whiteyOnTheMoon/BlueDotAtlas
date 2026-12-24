@@ -1,5 +1,8 @@
 # Roadmap 032 – Sieben Schritte und sichere Entwurfs-Autosaves
 
+> **Abgelöst (24.12.2026, DEC-181, Roadmap 159):** Die Oberfläche dieses Abschnitts (Notizfeld, Autosave-Anzeige, Versionen, Gate-Badges, „Before render“, Render-Checkliste) ist entfernt. Der Weg zum Film ist der [geführte Wizard](../product/guided-wizard-159.md), die Prüfung vor dem Render ist der Preflight aus 136. Der Text bleibt als Verlauf.
+
+
 **Status:** Roadmap 032 nach ausdrücklicher Betreiberfreigabe **abgenommen (DEC-046)**; [PR #197](https://github.com/whiteyOnTheMoon/BlueDotAtlas/pull/197) erfolgreich als Squash-Merge in `main` übernommen; [Issue #49](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/49) geschlossen, 12/12 CI-Workflows PASS. **Kein Live-Admin-VPS-Deploy.**
 
 ## Zweck und Benutzeroberfläche

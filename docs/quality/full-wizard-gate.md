@@ -34,9 +34,10 @@ Der Lauf geht gegen den Produktionsbuild mit getrenntem Render-Worker. Feeds, LL
 
 **Oberfläche:**
 
-- „+ Create New Video“
+- „+ Create New Video“ öffnet den geführten Wizard; Thema und Titel werden dort gewählt (seit DEC-181)
 - Quellenregister in Schritt 2
-- „Select Topic“, „Extract facts“ und „Accept updates“ in Schritt 3 (seit DEC-171: Fakten aus lokalen Meldungsseiten, Zitate gegen den Seitentext geprüft)
+- „Extract facts“ und „Collect background knowledge“ in Schritt 3 der Expertenansicht (seit DEC-171/180: Fakten aus lokalen Meldungs- und Erklärseiten, Zitate gegen den Seitentext geprüft)
+- „Start research“ im Wizard: vorhandene Meldungsfakten werden übersprungen, keine Seite wird doppelt gelesen, Snapshot v2 entsteht automatisch (seit DEC-181)
 - „Draft outline from the facts“ und „Write script with AI“ in Schritt 5 (seit DEC-172)
 - „Save scene plan“, „Generate Video“, Player und Produktionsprotokoll in Schritt 7
 
