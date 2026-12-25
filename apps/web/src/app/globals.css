@@ -2951,3 +2951,29 @@ a.wizard-step-button:focus-visible {
   width: 100%;
   margin-top: 8px;
 }
+
+/* Roadmap 159: a visible loading state for every "Loading …" text and busy button. */
+@keyframes bda-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.loading::before,
+.button[aria-busy='true']::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bda-spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading::before,
+  .button[aria-busy='true']::before {
+    animation-duration: 2.4s;
+  }
+}

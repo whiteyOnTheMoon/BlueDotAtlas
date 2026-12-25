@@ -215,7 +215,11 @@ export function ProjectWorkspace({
         {projectId ? (
           <section className="panel-card project-detail" aria-label="Project details">
             <Link href="/admin/projects">Back to all projects</Link>
-            {loading ? <p role="status">Loading project…</p> : null}
+            {loading ? (
+              <p role="status" className="loading">
+                Loading project…
+              </p>
+            ) : null}
             {!loading && project ? (
               <>
                 <div className="project-detail-heading">
@@ -352,7 +356,11 @@ export function ProjectWorkspace({
                   </select>
                 </div>
               </div>
-              {loading ? <p role="status">Loading projects…</p> : null}
+              {loading ? (
+                <p role="status" className="loading">
+                  Loading projects…
+                </p>
+              ) : null}
               {!loading && items.length === 0 && !error ? (
                 <UiState
                   kind={filter ? 'no_results' : 'empty'}

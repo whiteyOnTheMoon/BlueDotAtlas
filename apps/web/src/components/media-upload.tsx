@@ -203,7 +203,7 @@ export function MediaUpload() {
               {loadError}
             </p>
           ) : !listing ? (
-            <p className="muted">Loading uploads…</p>
+            <p className="muted loading">Loading uploads…</p>
           ) : listing.uploads.length === 0 ? (
             <p className="muted">No uploads yet.</p>
           ) : (

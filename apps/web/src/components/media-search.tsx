@@ -194,7 +194,7 @@ export function MediaSearch() {
         <section className="panel-card" aria-labelledby="media-providers-heading">
           <h2 id="media-providers-heading">Providers</h2>
           {providers === null ? (
-            <p className="muted">Loading providers…</p>
+            <p className="muted loading">Loading providers…</p>
           ) : (
             <ul className="media-providers">
               {providers.map((p) => (

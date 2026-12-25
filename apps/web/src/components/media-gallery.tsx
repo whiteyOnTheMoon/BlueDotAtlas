@@ -474,7 +474,7 @@ export function MediaGallery({ projectId, readonly }: { projectId: string; reado
         {notice}
       </p>
 
-      {!gallery && !failed ? <p className="muted">Loading the media library…</p> : null}
+      {!gallery && !failed ? <p className="muted loading">Loading the media library…</p> : null}
       {gallery && !items.length ? <p className="muted">No media matches these filters.</p> : null}
       {items.length ? (
         <ul className="media-grid" aria-label="Media library">

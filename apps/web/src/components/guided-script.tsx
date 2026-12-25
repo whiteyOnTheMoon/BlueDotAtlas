@@ -300,7 +300,12 @@ export function GuidedScript({
     }
   }
 
-  if (!state) return <p role="status">Loading the script…</p>;
+  if (!state)
+    return (
+      <p role="status" className="loading">
+        Loading the script…
+      </p>
+    );
   if (!snapshotVersion)
     return <p>Finish the research first (step 3); the script is written from it.</p>;
 

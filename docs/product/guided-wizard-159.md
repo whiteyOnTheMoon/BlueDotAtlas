@@ -1,6 +1,6 @@
 # 159 – Geführter Produktions-Wizard
 
-Stand: 25.12.2026 · DEC-181 bis DEC-186 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
+Stand: 25.12.2026 · DEC-181 bis DEC-187 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
 
 ## Ziel
 
@@ -20,7 +20,8 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
 | 4 | Stimme und Video zusammengefasst | gemergt (#372) |
 | 5 | Korrektur nach dem ersten VPS-Test: Szenen suchen wieder echtes Material (höchstens ein Drittel Renderer-Grafiken) | gemergt (#373) |
 | 6 | Fehlende Bildideen werden bei der Freigabe ergänzt, Fehler werden angezeigt | gemergt (#374) |
-| 7 | Audio-Prüfung nur noch als Hinweis, keine Bestätigung pro Segment | dieser Stand (DEC-186) |
+| 7 | Audio-Prüfung nur noch als Hinweis, keine Bestätigung pro Segment | gemergt (#375) |
+| 8 | Kleine Bilder nur als Warnung; Ladekreisel überall | dieser Stand (DEC-187) |
 | M13 | Veröffentlichen | später |
 
 ## Bedienung (Stand PR 4)

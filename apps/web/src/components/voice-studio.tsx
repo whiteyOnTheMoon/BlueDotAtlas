@@ -142,7 +142,7 @@ export function VoiceStudio({ projectId, readonly }: { projectId: string; readon
         detail={'HTTP ' + failed}
       />
     );
-  if (!state) return <p className="muted">Loading Voice Studio…</p>;
+  if (!state) return <p className="muted loading">Loading Voice Studio…</p>;
 
   const preset = state.available.find((p) => p.id === presetId);
   const voices = preset ? [preset.voice, ...preset.alternatives] : [];

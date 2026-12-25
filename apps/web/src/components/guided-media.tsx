@@ -388,7 +388,12 @@ export function GuidedMedia({
     }
   }
 
-  if (!state || !view) return <p role="status">Loading the media…</p>;
+  if (!state || !view)
+    return (
+      <p role="status" className="loading">
+        Loading the media…
+      </p>
+    );
   if (state.notReady)
     return (
       <p data-media-not-ready>

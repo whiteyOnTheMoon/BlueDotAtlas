@@ -90,7 +90,7 @@ export function ResearchHandoff({
           </button>
         </p>
       ) : !state ? (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading the handoff…
         </p>
       ) : !state.selected || !h || !state.snapshot ? (

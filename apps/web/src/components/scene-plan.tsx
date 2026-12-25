@@ -102,7 +102,7 @@ export function ScenePlanPanel({ projectId }: { projectId: string }) {
           </button>
         </p>
       ) : !plan || !state ? (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading the scene plan…
         </p>
       ) : (

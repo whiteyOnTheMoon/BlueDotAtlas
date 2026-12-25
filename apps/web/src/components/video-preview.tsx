@@ -69,7 +69,7 @@ export function VideoPreview({ projectId }: { projectId: string }) {
       />
     );
   }
-  if (items === null) return <p className="muted">Loading rendered videos…</p>;
+  if (items === null) return <p className="muted loading">Loading rendered videos…</p>;
   if (items.length === 0) {
     return (
       <UiState
