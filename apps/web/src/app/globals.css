@@ -2939,3 +2939,15 @@ a.wizard-step-button:focus-visible {
   color: inherit;
   text-decoration: underline;
 }
+.guided-voice-choice {
+  display: grid;
+  gap: 8px;
+  max-width: 36rem;
+}
+.guided-voice-choice select {
+  min-height: 44px;
+}
+.guided-result audio {
+  width: 100%;
+  margin-top: 8px;
+}

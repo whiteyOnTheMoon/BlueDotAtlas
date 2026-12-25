@@ -1,6 +1,6 @@
 # 159 – Geführter Produktions-Wizard
 
-Stand: 25.12.2026 · DEC-181, DEC-182, DEC-183 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
+Stand: 25.12.2026 · DEC-181 bis DEC-184 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
 
 ## Ziel
 
@@ -16,11 +16,11 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
 | --- | --- | --- |
 | 1 | Neuer Wizard mit 8 Schritten; Thema, Titel und automatische Recherche; alte Hinweise und Notiz-Gates entfernt | gemergt (#369) |
 | 2 | Skript in einem Durchgang (Gliederung, Text, Verlängerung, Bildideen) mit einer Freigabe | gemergt (#370) |
-| 3 | Medien automatisch zuordnen; ein Clip darf über 2–3 Szenen laufen, wenn er zum Thema passt und Material knapp ist | dieser Stand (DEC-183) |
-| 4 | Stimme und Video zusammengefasst | geplant |
+| 3 | Medien automatisch zuordnen; ein Clip darf über 2–3 Szenen laufen, wenn er zum Thema passt und Material knapp ist | gemergt (#371) |
+| 4 | Stimme und Video zusammengefasst | dieser Stand (DEC-184) |
 | M13 | Veröffentlichen | später |
 
-## Bedienung (Stand PR 3)
+## Bedienung (Stand PR 4)
 
 - **Dashboard:** „+ Create New Video“ legt mit einem Klick einen privaten Entwurf an („New video“) und öffnet den Wizard bei Schritt 1. Sprache, Ziellänge und Notiz bleiben in der Expertenansicht (Schritt „New Video“) änderbar.
 - **1 Thema** (`/admin/projects/<id>/produce/topic`): Themen aus den Nachrichtenquellen, die geeignetsten zuerst, mit Ampel. „Choose“ wählt das Thema und geht weiter.
@@ -47,7 +47,15 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
     - Karten, Diagramme und Titel baut der Renderer ohnehin.
   - **„Use these media“** ist die Rechtebestätigung. Sie trägt die dokumentierte Anbieterlizenz als geprüft ein (Vorschau und Film), bestätigt die Projektrechte (106) und die Szenen (110) und dokumentiert für jede Szene ohne Material den Fallback mit Begründung (109, auditiert). Medien mit unklarer Lizenz, Drittmaterial (099), Share-alike, NC/ND, gesperrtem Status oder fehlgeschlagenem Download bleiben draußen, mit Grund in der Liste. Ihre Szenen bekommen einen Fallback. Läuft noch ein Download, wartet der Knopf und die Seite prüft alle 10 s neu.
   - Danach führt „Continue to voice →“ weiter. Medien von Hand wählen geht weiter in der Expertenansicht.
-- **6–7 Stimme, Video:** Vorerst die bekannten Panels aus dem Studio. PR 4 fasst sie zusammen.
+- **6 Stimme (DEC-184):**
+  - Stimme aus der Liste wählen, dann **„Create narration“**. Der Wizard spricht das freigegebene Skript in kurzen Schritten. Unveränderte Abschnitte werden wiederverwendet, kurze Aussetzer des Anbieters wartet er ab.
+  - Liegen die Kosten über der Freigabegrenze, fragt er zuerst („Approve up to … EUR and start“).
+  - Danach den ganzen Take anhören und **„Approve voice“** klicken. Was die Freigabe sperrt (Audio-Prüfung, geändertes Skript), steht mit Grund da.
+  - Hörproben, Aussprache und Audio-Prüfung liegen unter „Voice details“.
+- **7 Video (DEC-184):**
+  - Nach der Stimmfreigabe führt **„Generate video →“** direkt in Schritt 7 und startet dort einmal von selbst.
+  - **„Generate video“** speichert den Szenenplan (135), läuft durch alle Render-Prüfungen (136) und reiht den Render ein (137). Was fehlt, nennt der Wizard mit dem Schritt, in dem es zu beheben ist.
+  - Fortschritt, Abbrechen, Wiederholen, Player und Download zeigt die Render-Steuerung. Szenenplan, Prüfliste und Produktionsprotokoll liegen darunter zum Aufklappen.
 - **8 Veröffentlichen:** Platzhalter bis M12/M13.
 
 Die Schritte stehen oben als Leiste. Erledigte Schritte haben einen Haken, jeder Schritt ist jederzeit anklickbar.
@@ -96,7 +104,8 @@ Die reinen Regeln dazu (`packages/core/src/gating.ts`) sind gelöscht. Die echte
   - „Start research“ überspringt vorhandene Meldungsfakten und liest keine Seite doppelt;
   - danach entsteht Snapshot v2 mit 7 Fakten, offen als „kürzer als 8 Minuten“ markiert;
   - „Write script“ plant, schreibt, erweitert kurze Szenen und füllt Bildideen; der ganze Text steht da; „Approve script“ gibt alle Szenen und die Version frei;
-  - „Find media“ mit abgeschalteten Anbietern (kein Netz), danach dokumentiert „Use these media“ für jede Szene ohne Material eine Grafik; die Abdeckung hat keine Lücke mehr.
+  - „Find media“ mit abgeschalteten Anbietern (kein Netz), danach dokumentiert „Use these media“ für jede Szene ohne Material eine Grafik; die Abdeckung hat keine Lücke mehr;
+  - „Create narration“ und „Approve voice“ im Wizard, dann startet „Generate video →“ Szenenplan, Prüfung und Render ohne weiteren Klick; der Worker rendert das MP4.
 - Angepasst:
   - `check-projects-031`, `check-project-brief-131`, `check-ui-gate-074` und `check-ui-review-073` (Tastaturweg durch den Wizard; Barrierefreiheit von Themen- und Rechercheschritt);
   - `check-wizard-032`: Expertenansicht, 404 für unbekannte Schritte, alte Links führen zum Wizard.

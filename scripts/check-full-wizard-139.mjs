@@ -677,43 +677,43 @@ try {
     return graphics;
   });
 
-  // 6. Voice: narration take (local TTS stand-in), then the voice approval.
+  // 6. Voice (wizard step 6, DEC-184): "Create narration" speaks the script with the local TTS
+  // stand-in, "Approve voice" approves the take; "Generate video →" starts step 7 by itself.
   const take = await measure('6 Voice', async () => {
-    const narration = base + '/voice/narration';
-    const created = await call('POST', narration, {
-      presetId: 'documentary_male',
-      voiceId: 'Charon',
-      language: 'en',
-      speed: 1,
-    });
-    assert.equal(created.status, 201, created.text);
-    let t = created.body.take;
-    while (t.status !== 'succeeded') {
-      const run = await call('POST', `${narration}/takes/${t.id}/run`, {});
-      assert.equal(run.status, 200, run.text);
-      t = run.body.take;
-    }
-    const voiced = await call('POST', base + '/voice/approval', {
-      takeId: t.id,
-      decision: 'approved',
-      expectedVersion: 0,
-    });
-    assert.equal(voiced.status, 201, voiced.text);
+    await page.goto(`${browserOrigin}/admin/projects/${projectId}/produce/voice`);
+    await page.locator('[data-create-narration]').click();
+    const result = page.locator('.guided-result[data-guided-voice]');
+    await result.waitFor({ timeout: 300_000 });
+    assert.equal(await result.getAttribute('data-voice-blockers'), '0');
+    await page.locator('[data-approve-voice]').click();
+    await page.locator('.guided-result[data-voice-approved="true"]').waitFor({ timeout: 60_000 });
+    const approval = (await call('GET', base + '/voice/approval')).body;
+    assert.equal(approval.status, 'current');
+    const t = (await call('GET', base + '/voice/narration')).body.latest;
+    assert.equal(t.status, 'succeeded');
+    assert.equal(approval.approval.takeId, t.id);
+    checks.push(
+      `step 6 (wizard): "Create narration" speaks ${t.totalSegments} segments; one "Approve voice" approves take ${t.id.slice(0, 8)}`,
+    );
     return t;
   });
 
-  // 7. Render (UI): save the scene plan, preflight green, "Generate Video", worker → MP4.
+  // 7. Video (wizard step 7): "Generate video →" saves the scene plan, runs the checks and
+  // queues the render in one action; the separate worker renders the MP4.
   const job = await measure('7 Render', async () => {
-    await page.goto(step('video-production'));
-    await page.locator('.scene-plan').getByRole('button', { name: 'Save scene plan' }).click();
-    await page.locator('.render-preflight[data-preflight-ready="true"]').waitFor();
-    await page.locator('.render-preflight [data-generate-video]').click();
-    await page.locator('.render-control[data-render-status="queued"]').waitFor();
+    await page.locator('[data-voice-next]').click();
+    await page.waitForURL(/\/produce\/video$/);
+    await page.locator('.render-control[data-render-status="queued"]').waitFor({ timeout: 60_000 });
+    const plan = (await call('GET', base + '/scene-plan')).body;
+    assert.ok(plan.saved.latest, 'the scene plan was saved by "Generate video"');
     startWorker();
     await page
       .locator('.render-control[data-render-status="succeeded"]')
       .waitFor({ timeout: 900_000 });
     const items = (await call('GET', base + '/renders')).body.items;
+    checks.push(
+      'step 7 (wizard): "Generate video →" saves the scene plan, passes the preflight and queues the render without another click',
+    );
     return items[0];
   });
   assert.equal(job.status, 'succeeded');
@@ -735,6 +735,7 @@ try {
 
   // The run is documented in the admin: production log in step 7 and as Markdown.
   await page.reload();
+  await page.getByText('Scene plan, render checks and production log').click();
   const log = page.locator('.production-log[data-production-complete="true"]');
   await log.waitFor();
   await log.getByText(/^First MP4 [\d.]+ min after Create/).waitFor();

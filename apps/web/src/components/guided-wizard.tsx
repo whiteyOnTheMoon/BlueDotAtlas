@@ -14,21 +14,18 @@ import { trafficLight } from '@bluedotatlas/core/discover';
 import type { Scorecard } from '@bluedotatlas/core/scorecard';
 import { TOPIC_CATEGORIES, type TopicCategory } from '@bluedotatlas/core/taxonomy';
 import { BrandMark } from './brand-mark';
-import { ProductionLogPanel } from './production-log';
-import { RenderControlPanel } from './render-control';
-import { RenderPreflightPanel } from './render-preflight';
-import { ScenePlanPanel } from './scene-plan';
 import { GuidedMedia } from './guided-media';
 import { GuidedScript } from './guided-script';
-import { VoiceStudio } from './voice-studio';
+import { AUTOSTART_KEY, GuidedVideo } from './guided-video';
+import { GuidedVoice } from './guided-voice';
 
 /**
  * Roadmap 159 (DEC-181): the guided production wizard. Eight steps with one main action
  * each: topic → title → research → script → media → voice → video → publish. Research runs
  * as one action (news facts, background until the film is long enough, frozen snapshot).
  * Script (DEC-182) runs in one pass with one approval; media (DEC-183) in two actions (find,
- * then confirm the rights). Voice and video still show the studio panels; PR 4 of 159
- * combines them.
+ * then confirm the rights); voice (DEC-184) is created and approved, and its approval leads
+ * straight into "Generate video" (scene plan, checks and render in one action).
  */
 
 type Project = {
@@ -101,14 +98,18 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
   const [research, setResearch] = useState<Research | null>(null);
   const [scriptApproved, setScriptApproved] = useState(false);
   const [mediaReady, setMediaReady] = useState(false);
+  const [voiceApproved, setVoiceApproved] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
   const [failed, setFailed] = useState('');
   const base = '/api/v1/projects/' + projectId;
 
   const load = useCallback(async () => {
-    const [p, r, a] = await Promise.all([
+    const [p, r, a, v, j] = await Promise.all([
       api(base + '/brief'),
       api(base + '/research'),
       api(base + '/script/approval'),
+      api(base + '/voice/approval'),
+      api(base + '/renders'),
     ]);
     if (p.status !== 200) {
       setFailed(
@@ -126,6 +127,18 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     setScriptApproved(
       a.status === 200 && !!(a.body as { approval?: { approved?: boolean } }).approval?.approved,
     );
+    const voice = v.body as {
+      status?: string;
+      latest?: { decision?: string } | null;
+    } | null;
+    setVoiceApproved(
+      v.status === 200 && voice?.status === 'current' && voice.latest?.decision === 'approved',
+    );
+    const latestRender = (j.body as { items?: { status: string; outdated: string[] }[] } | null)
+      ?.items?.[0];
+    setVideoReady(
+      j.status === 200 && latestRender?.status === 'succeeded' && !latestRender.outdated.length,
+    );
   }, [base]);
 
   useEffect(() => {
@@ -133,7 +146,6 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
   }, [load]);
 
   const index = guidedStepIndex(step);
-  const next = GUIDED_STEPS[index + 1];
   const go = (slug: GuidedStepSlug) => router.push(guidedHref(projectId, slug), { scroll: true });
   const readonly = !!project?.locked;
   const done: Record<GuidedStepSlug, boolean> = {
@@ -142,8 +154,8 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     research: !!research?.snapshot?.ready,
     script: scriptApproved,
     media: mediaReady,
-    voice: false,
-    video: false,
+    voice: voiceApproved,
+    video: videoReady,
     publish: false,
   };
 
@@ -243,27 +255,24 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
                 onNext={() => go('voice')}
               />
             ) : null}
-            {step === 'voice' ? <VoiceStudio projectId={projectId} readonly={readonly} /> : null}
-            {step === 'video' ? (
-              <>
-                <ScenePlanPanel projectId={projectId} />
-                <RenderPreflightPanel projectId={projectId} />
-                <RenderControlPanel projectId={projectId} />
-                <ProductionLogPanel projectId={projectId} />
-              </>
+            {step === 'voice' ? (
+              <GuidedVoice
+                projectId={projectId}
+                readonly={readonly}
+                onApproved={load}
+                onNext={() => {
+                  // Step 7 starts the video once when it is opened from here.
+                  sessionStorage.setItem(AUTOSTART_KEY + projectId, '1');
+                  go('video');
+                }}
+              />
             ) : null}
+            {step === 'video' ? <GuidedVideo projectId={projectId} readonly={readonly} /> : null}
             {step === 'publish' ? (
               <p className="muted" data-publish-pending>
                 Publishing to the video library and YouTube is the last part of the roadmap
                 (M12/M13). Until then, download the finished film in the video step.
               </p>
-            ) : null}
-            {next && ['voice', 'video'].includes(step) ? (
-              <div className="guided-actions">
-                <Link className="button button-primary" href={guidedHref(projectId, next.slug)}>
-                  Continue to {next.label.toLowerCase()} →
-                </Link>
-              </div>
             ) : null}
           </section>
         ) : null}
