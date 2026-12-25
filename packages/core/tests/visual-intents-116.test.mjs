@@ -75,3 +75,25 @@ test('116: missing visuals and default text cards fail the lint; monotony warns'
   many.sections[0].segments = [1, 2, 3, 4].map((i) => ({ ...base, id: 'g-m-' + i }));
   assert.ok(lintVisualIntents(many).findings.some((f) => f.code === 'monotony'));
 });
+
+test('159: renderer-built visuals take at most a third of the scenes, never two in a row', () => {
+  const example = JSON.parse(readFileSync(new URL('../../../docs/editorial/script.v1.example.json', import.meta.url)));
+  const doc = validateScriptDocument(example).document;
+  // Twelve scenes that all read as maps or charts on their own (long 8–10 minute script).
+  const texts = ['Winds rose by 100 km/h within a day.', 'The storm moved across the coast near the island.'];
+  doc.sections = doc.sections.slice(0, 1).map((s) => ({
+    ...s,
+    status: 'draft',
+    segments: Array.from({ length: 12 }, (_, i) => ({ ...s.segments[0], id: `g-many-${i}`, text: texts[i % 2], visualIntent: null, animationIntent: null })),
+  }));
+  const { script } = applyVisualIntents(doc, brief, null);
+  const kinds = script.sections[0].segments.map((g) => g.visualIntent.kind);
+  const generated = kinds.map((k) => ['map', 'chart', 'diagram', 'timeline'].includes(k));
+  assert.ok(generated.filter(Boolean).length <= 4, kinds.join(','));
+  assert.ok(generated.filter(Boolean).length >= 1, kinds.join(','));
+  assert.ok(!generated.some((g, i) => g && generated[i + 1]), 'no two in a row: ' + kinds);
+  const footage = script.sections[0].segments.find((g) => g.visualIntent.kind === 'footage');
+  assert.match(footage.visualIntent.subject, /^Storm Synth in Synth Coast: /);
+  assert.equal(footage.animationIntent.kind, 'none');
+  assert.equal(validateScriptDocument(script).ok, true);
+});
