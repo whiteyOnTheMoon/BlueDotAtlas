@@ -12,7 +12,7 @@ import { ScriptStudio } from './script-studio';
  * problems stop the chain with their reason; the scene editor stays available for details.
  */
 
-type Segment = { id: string; text: string };
+type Segment = { id: string; text: string; visualIntent?: unknown };
 type Section = { id: string; title: string; status: string; segments: Segment[] };
 type Script = { version: number; seconds: number; document: { sections: Section[] } };
 type Finding = {
@@ -235,7 +235,13 @@ export function GuidedScript({
       // 5. Visual intents (116), free.
       s = await call(base + '/script');
       version = (s.body?.latest as Script | null)?.version ?? version;
-      if (version) await call(base + '/script/visual-intents', 'POST', { parentVersion: version });
+      if (version) {
+        const v = await call(base + '/script/visual-intents', 'POST', { parentVersion: version });
+        if (v.status !== 200 && v.status !== 201) {
+          show({ key: 'visuals', text: 'Visual ideas could not be added', state: 'failed' });
+          setError(`Visual ideas: ${problemText(v.body)} Approving the script tries again.`);
+        }
+      }
       show({ key: 'ready', text: 'Script ready to read', state: 'done' });
     } catch {
       setError('Writing was interrupted. Start it again; saved versions are kept.');
@@ -252,7 +258,21 @@ export function GuidedScript({
     setError('');
     try {
       let version = state.script.version;
-      for (const section of state.script.document.sections) {
+      let sections = state.script.document.sections;
+      // Every scene needs a visual idea (116): the media search (step 5) and the scene plan
+      // read them. A script without them gets them now, before the approval.
+      if (sections.some((sec) => sec.segments.some((g) => !g.visualIntent))) {
+        const v = await call(base + '/script/visual-intents', 'POST', { parentVersion: version });
+        if (v.status !== 200 && v.status !== 201) {
+          setError(`Visual ideas could not be added: ${problemText(v.body)}`);
+          return;
+        }
+        version = versionOf(v.body) ?? version;
+        sections =
+          (v.body?.version as { document?: Script['document'] } | undefined)?.document?.sections ??
+          sections;
+      }
+      for (const section of sections) {
         if (section.status === 'approved') continue;
         const r = await call(base + '/script/edit', 'POST', {
           parentVersion: version,
@@ -291,6 +311,8 @@ export function GuidedScript({
   const outdated =
     !!state.outline && !!snapshotVersion && state.outline.snapshotVersion !== snapshotVersion;
   const minutes = state.seconds ?? script?.seconds ?? 0;
+  const noVisuals = sections.some((sec) => sec.segments.some((g) => !g.visualIntent));
+  const approved = state.approved && !noVisuals;
 
   return (
     <>
@@ -346,15 +368,22 @@ export function GuidedScript({
           className="guided-result"
           data-guided-script={script.version}
           data-script-seconds={Math.round(minutes)}
-          data-script-approved={String(state.approved)}
+          data-script-approved={String(approved)}
+          data-script-visuals={String(!noVisuals)}
           data-open-issues={openIssues.length}
         >
           <p>
             <strong>
               Version {script.version} · {sections.length} scenes · about {clock(minutes)} min
             </strong>
-            {state.approved ? ' · approved' : ''}
+            {approved ? ' · approved' : ''}
           </p>
+          {state.approved && noVisuals ? (
+            <p className="form-error" data-script-no-visuals>
+              Some scenes have no visual idea yet, so step 5 cannot search media for them. Approve
+              the script once more: the visual ideas are added first.
+            </p>
+          ) : null}
           <div className="guided-script-text" tabIndex={0} role="region" aria-label="Script text">
             {sections.map((section, i) => (
               <section key={section.id} data-guided-scene={section.id}>
@@ -375,7 +404,7 @@ export function GuidedScript({
             </p>
           ) : null}
           <div className="guided-actions">
-            {state.approved ? (
+            {approved ? (
               <button
                 type="button"
                 className="button button-primary"
