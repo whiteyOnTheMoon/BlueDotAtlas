@@ -116,7 +116,7 @@ export function MediaWorkflowPanel({
           </button>
         </p>
       ) : !state ? (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading the media workflow…
         </p>
       ) : (

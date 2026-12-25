@@ -138,7 +138,7 @@ export function ScriptDraftPanel({
     return (
       <section className="panel-card script-draft" aria-labelledby="script-draft-title">
         <h3 id="script-draft-title">Outline and draft</h3>
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading…
         </p>
       </section>

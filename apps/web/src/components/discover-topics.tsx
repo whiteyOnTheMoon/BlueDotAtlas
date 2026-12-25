@@ -339,7 +339,7 @@ export function DiscoverTopics({
           actions={{ retry: { onClick: () => void load() } }}
         />
       ) : topics === null ? (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading topics…
         </p>
       ) : topics.length === 0 ? (

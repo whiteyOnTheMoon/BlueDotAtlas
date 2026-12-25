@@ -124,7 +124,7 @@ export function RenderControlPanel({ projectId }: { projectId: string }) {
           {failed}
         </p>
       ) : !jobs ? (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading the renders…
         </p>
       ) : !latest ? (

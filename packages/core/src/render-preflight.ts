@@ -50,7 +50,7 @@ const STEP: Record<PreflightKey, number> = {
 export const RENDER_BUDGET = {
   renderMinutesPerFilmMinute: 11.9,
   maxRenderMinutes: 360,
-  /** Output is always 1920×1080; media below 1280×720 are refused, below 1080p warned. */
+  /** Output is always 1920×1080; media below 1280×720 or below 1080p are warned (159). */
   minWidth: 1280,
   minHeight: 720,
   fullWidth: 1920,
@@ -210,14 +210,17 @@ export function renderPreflight(f: PreflightFacts): RenderPreflight {
   const offAspect = media.filter(
     (m) => !tooSmall.includes(m) && Math.abs(m.width! / m.height! - 16 / 9) > 0.02,
   );
+  // 159 (DEC-187): a small picture is a note, not a blocker; the film stays 1920×1080 and the
+  // picture is upscaled (visibly softer). Replace it in step 5 if it matters.
   add(
     'format',
-    tooSmall.length
-      ? [
-          `${tooSmall.length} medium/media below ${B.minWidth}×${B.minHeight} or without known size: ${names(tooSmall)}.`,
-        ]
-      : [],
+    [],
     [
+      ...(tooSmall.length
+        ? [
+            `${tooSmall.length} medium/media below ${B.minWidth}×${B.minHeight} or without known size will look soft (upscaled to 1920×1080): ${names(tooSmall)}.`,
+          ]
+        : []),
       ...(below.length
         ? [`${below.length} medium/media below 1920×1080 will be upscaled: ${names(below)}.`]
         : []),

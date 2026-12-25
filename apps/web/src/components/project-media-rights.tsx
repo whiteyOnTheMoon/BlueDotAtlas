@@ -162,7 +162,7 @@ export function ProjectMediaRights({
   }
 
   if (failed) return <p role="alert">{failed}</p>;
-  if (!data) return <p className="muted">Loading project rights…</p>;
+  if (!data) return <p className="muted loading">Loading project rights…</p>;
   const { effective } = data.item;
   const field = (key: keyof typeof EMPTY_LICENSE) => (value: string | boolean) =>
     setLicense((l) => ({ ...l, [key]: value }));

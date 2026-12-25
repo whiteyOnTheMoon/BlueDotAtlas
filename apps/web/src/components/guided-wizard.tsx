@@ -331,7 +331,11 @@ function TopicStep({
           {error}
         </p>
       ) : null}
-      {topics === null && !error ? <p role="status">Loading topics…</p> : null}
+      {topics === null && !error ? (
+        <p role="status" className="loading">
+          Loading topics…
+        </p>
+      ) : null}
       {topics?.length === 0 ? (
         <p>No topics yet. They appear once the news sources have delivered reports.</p>
       ) : null}

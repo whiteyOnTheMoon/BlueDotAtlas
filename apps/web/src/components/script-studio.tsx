@@ -220,7 +220,7 @@ export function ScriptStudio({
     setViewing(res.status === 200 ? (res.body as Version) : null);
   }
 
-  if (!loaded) return <p className="muted">Loading the script…</p>;
+  if (!loaded) return <p className="muted loading">Loading the script…</p>;
   if (failed)
     return (
       <UiState

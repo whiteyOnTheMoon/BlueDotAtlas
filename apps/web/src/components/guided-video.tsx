@@ -117,7 +117,12 @@ export function GuidedVideo({ projectId, readonly }: { projectId: string; readon
     if (!active && !current) void generate();
   }, [autoStart, jobs, readonly, enabled, active, current, generate]);
 
-  if (jobs === null) return <p role="status">Loading the video…</p>;
+  if (jobs === null)
+    return (
+      <p role="status" className="loading">
+        Loading the video…
+      </p>
+    );
 
   return (
     <>

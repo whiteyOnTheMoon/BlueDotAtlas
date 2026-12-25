@@ -57,7 +57,6 @@ test('136 every red required item blocks with a reason and a step', () => {
       { narration: { current: false, reasons: ['The script changed'], durationSeconds: null } },
       /script changed/,
     ],
-    ['format', { media: [medium({ width: 640, height: 360 })] }, /below 1280×720/],
     [
       'coverage',
       { scenePlan: { ready: false, scenes: 12, gaps: 3, saved: true, upToDate: false } },
@@ -131,4 +130,12 @@ test('136 nothing yet: no script, no plan, no narration', () => {
   for (const key of ['rights', 'files', 'format']) assert.equal(item(p, key).status, 'pass', key);
   assert.equal(p.estimate, null);
   assert.equal(RENDER_BUDGET.maxRenderMinutes, 360);
+});
+
+test('159: a small picture is a warning, not a blocker', () => {
+  const r = renderPreflight(facts({ media: [medium({ width: 640, height: 360 })] }));
+  const item = r.items.find((i) => i.key === 'format');
+  assert.equal(item.status, 'warn');
+  assert.match(item.reasons.join(' '), /below 1280×720.*look soft/);
+  assert.equal(r.ready, true);
 });

@@ -726,7 +726,7 @@ export function SourceRegister({
           }}
         />
       ) : sources === null ? (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading sources…
         </p>
       ) : sources.length === 0 && !adding ? (

@@ -142,7 +142,11 @@ export function StudioWorkspace({ projectId }: { projectId: string }) {
           </form>
         </div>
         <h1>{wizard?.project.title ?? 'Expert view'}</h1>
-        {loading ? <p role="status">Loading…</p> : null}
+        {loading ? (
+          <p role="status" className="loading">
+            Loading…
+          </p>
+        ) : null}
         {error ? (
           <UiState
             id="studio-load-state"

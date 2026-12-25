@@ -210,7 +210,12 @@ export function GuidedVoice({
     await onApproved();
   }
 
-  if (!state) return <p role="status">Loading the voice…</p>;
+  if (!state)
+    return (
+      <p role="status" className="loading">
+        Loading the voice…
+      </p>
+    );
   if (!state.scriptApproved)
     return <p>Approve the script first (step 4); the narration speaks it.</p>;
 

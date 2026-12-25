@@ -16,7 +16,7 @@ Vor „Generate Video“ zeigt Studio-Schritt 7 eine Prüfliste. Ein rot markier
 | Rechte | Medium des gespeicherten Szenenplans ohne geklärte Projektrechte (106) | – | 4 |
 | Dateiverfügbarkeit | Datei fehlt (Cache `failed`/`expired`, Upload nicht in der Bibliothek) oder ist noch nicht im Cache | – | 4 |
 | Narration | keine aktuelle Stimmfreigabe oder Timing geändert (129) | – | 6 |
-| Bildformat | unter 1280×720 oder Größe unbekannt | unter 1920×1080 (wird hochskaliert), nicht 16:9 (wird beschnitten) | 4 |
+| Bildformat | – (seit DEC-187 nur Warnung) | unter 1280×720 oder Größe unbekannt (wirkt weich), unter 1920×1080 (wird hochskaliert), nicht 16:9 (wird beschnitten) | 4 |
 | Medienabdeckung | kein Szenenplan, Lücken, nicht gespeichert oder veraltet (135) | – | 7 |
 | Renderbudget | Filmlänge unbekannt; Schätzung über 360 min; Monatstopf ausgeschöpft | Monatstopf zu 80 % genutzt | 7 |
 
