@@ -133,6 +133,84 @@ export function deriveVisualIntent(
   };
 }
 
+const GENERATED: readonly VisualKind[] = ['map', 'chart', 'diagram', 'timeline'];
+
+/** Real footage of the topic for one scene: what the media search looks for (159). */
+function footageIntent(
+  segment: Pick<ScriptSegmentV1, 'text' | 'sourceRefs'>,
+  section: ScriptSectionKey,
+  brief: BriefLike,
+) {
+  const place = brief.topic.places[0];
+  const subject = `${brief.topic.title}${place ? ` in ${place}` : ''}: ${segment.text}`;
+  const variants = VISUAL_FALLBACKS.footage
+    .filter((k) => k !== 'text_card')
+    .slice(0, 3)
+    .map((k) => `${k}: ${subject}`.slice(0, 240));
+  variants.push('text_card: last resort, one sentence (051)');
+  return {
+    visualIntent: {
+      kind: 'footage' as const,
+      subject: subject.slice(0, 240),
+      dataNeeds: [],
+      sourceNeeds: segment.sourceRefs.map((r) => r.claimId).slice(0, 8),
+      tempo: TEMPO_FOR[section],
+      variants,
+    },
+    animationIntent: { kind: 'none' as const, note: 'Real motion; no added camera move' },
+  };
+}
+
+/**
+ * Roadmap 159: a film of real imagery. Renderer-built visuals (maps, charts, diagrams,
+ * timelines) stay where they explain something — science scenes first — but take at most a
+ * third of the scenes and never two scenes in a row; the other scenes look for footage.
+ * Returns the derived kind per segment that is filled in (hand-set intents count as given).
+ */
+function balanceGenerated(
+  script: ScriptDocumentV1,
+  brief: BriefLike,
+  outline: Pick<OutlineV1, 'chapters'> | null | undefined,
+  options: { overwrite?: boolean },
+) {
+  const rows = script.sections.flatMap((section) => {
+    const chapter = outline?.chapters.find(
+      (c) => 's-' + c.id.replace(/^ch-/, '') === section.id || c.section === section.key,
+    );
+    return section.segments.map((seg) => {
+      const given = seg.visualIntent && !options.overwrite ? seg.visualIntent.kind : null;
+      const kind =
+        given ??
+        deriveVisualIntent(seg, section.key, {
+          brief,
+          ...(chapter ? { outlineOptions: chapter.visualOptions } : {}),
+        }).visualIntent.kind;
+      return { id: seg.id, section: section.key, kind, given: given !== null };
+    });
+  });
+  const cap = Math.max(1, Math.floor(rows.length / 3));
+  const keep = new Set<number>(
+    rows.flatMap((r, i) => (r.given && GENERATED.includes(r.kind) ? [i] : [])),
+  );
+  const order = rows
+    .map((r, i) => i)
+    .filter((i) => !rows[i]!.given && GENERATED.includes(rows[i]!.kind))
+    .sort(
+      (a, b) =>
+        Number(rows[b]!.section === 'science') - Number(rows[a]!.section === 'science') || a - b,
+    );
+  for (const i of order) {
+    if (keep.size >= cap || keep.has(i - 1) || keep.has(i + 1)) continue;
+    keep.add(i);
+  }
+  return new Map(
+    rows.map((r, i) => [
+      r.id,
+      !r.given && GENERATED.includes(r.kind) && !keep.has(i) ? ('footage' as const) : r.kind,
+    ]),
+  );
+}
+
 /**
  * Fills missing intents. Intents set by hand are kept unless `overwrite` is true. Only the
  * sections whose direction changes go back to `needs_review` when they were approved.
@@ -144,6 +222,7 @@ export function applyVisualIntents(
   options: { overwrite?: boolean } = {},
 ): { script: ScriptDocumentV1; changedSegments: string[] } {
   const changed: string[] = [];
+  const derivedKinds = balanceGenerated(script, brief, outline, options);
   const sections = script.sections.map((section) => {
     const chapter = outline?.chapters.find(
       (c) => 's-' + c.id.replace(/^ch-/, '') === section.id || c.section === section.key,
@@ -151,10 +230,12 @@ export function applyVisualIntents(
     let touched = false;
     const segments = section.segments.map((seg) => {
       if (seg.visualIntent && !options.overwrite) return seg;
-      const derived = deriveVisualIntent(seg, section.key, {
+      let derived = deriveVisualIntent(seg, section.key, {
         brief,
         ...(chapter ? { outlineOptions: chapter.visualOptions } : {}),
       });
+      if (derivedKinds.get(seg.id) === 'footage' && derived.visualIntent.kind !== 'footage')
+        derived = footageIntent(seg, section.key, brief);
       if (JSON.stringify(derived.visualIntent) === JSON.stringify(seg.visualIntent)) return seg;
       touched = true;
       changed.push(seg.id);
