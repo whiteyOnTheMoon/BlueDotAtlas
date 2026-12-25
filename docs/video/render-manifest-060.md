@@ -9,7 +9,7 @@ Das Render-Manifest `render-manifest.v1.json` legt fest, was eine Produktion ist
 | Feld | Inhalt |
 | --- | --- |
 | `scene` | ID, Titel, Sprache, SHA-256 des kanonischen Szenendokuments, `publicationAuthorized` |
-| `renderer`, `delivery` | Renderer und Version (`scene-v1.2-blend-index`), 1920 × 1080 bei 30 fps, Video- und Audioprofil, Farblook (`grade`) |
+| `renderer`, `delivery` | Renderer und Version (`scene-v1.3-stills`), 1920 × 1080 bei 30 fps, Video- und Audioprofil, Farblook (`grade`) |
 | `order` | Finale Reihenfolge aller Shots: Start, Länge, Übergang, Kamerabewegung, Overlays mit Quellen- und Datenverweisen |
 | `order[].media` | **Media-In/Out** je Shot in Quellframes und Sekunden. „Out“ enthält die Frames, die die ausgehende Blende zusätzlich liest. |
 | `media` | Verwendete Clips mit SHA-256, Credit, Quellen und Rechtestatus |

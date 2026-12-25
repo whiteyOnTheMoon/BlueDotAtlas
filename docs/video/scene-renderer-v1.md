@@ -94,3 +94,10 @@ node scripts/render-scene-v1.mjs --scene docs/pilot/60s-script-v2.scene.json \
 ## Noch nicht enthalten
 
 Musikbett (043-Ducking), Farbkorrektur-Angleichung (057, zweiter Teil), Karten aus Rohdaten (056), automatischer Regel-Linter (059) und die Integration in Queue und Worker für den Admin-Button.
+
+## Fotos, kurze Clips und Textkarten (Renderer `scene-v1.3-stills`, 26.12.2026)
+
+- **Fotos** (JPEG, PNG, WebP …) werden über die ganze Shot-Länge wiederholt. Vorher las der Renderer aus einem Foto nur ein einziges Bild, und der Film brach mit „expected N frames (source too short?) … 1 !== N“ ab (VPS-Render, Szene 6).
+- **Clips, die kürzer sind als ihr Shot,** halten ihr letztes Bild (`tpad=stop_mode=clone`). Ein Startpunkt hinter dem Clipende wird auf 0,5 s vor dem Ende gesetzt. Kein Abbruch mehr, im Sinne von „Hinweise statt Blocker“.
+- **Textkarten ohne Medium** werden einmal gezeichnet und wiederholt, nicht mehr Bild für Bild mit `rsvg-convert`. Vorher brauchte eine 30-Sekunden-Karte über 20 Minuten.
+- **Selbsttest `--synthetic`:** deckt jetzt ein Foto (S3) und einen zu kurzen Clip (S5) ab. Alte Renderteile werden wegen der neuen Version nicht wiederverwendet.

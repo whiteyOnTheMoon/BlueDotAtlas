@@ -42,6 +42,13 @@ function run(bin, args, ms = 900_000) {
 }
 const probe = (file) => JSON.parse(run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], 60_000));
 const videoFrames = (file) => Number(probe(file).streams.find((s) => s.codec_type === 'video').nb_frames);
+const STILL_CODECS = new Set(['mjpeg', 'png', 'webp', 'gif', 'bmp', 'tiff', 'jpegxl', 'avif']);
+/** 159: a photo is a still, not a clip: it is looped for the whole shot (never "1 frame"). */
+export function isStillImage(file) {
+  if (/\.(jpe?g|png|webp|gif|bmp|tiff?|avif)$/i.test(file)) return true;
+  const v = probe(file).streams.find((x) => x.codec_type === 'video');
+  return !!v && (STILL_CODECS.has(v.codec_name) || Number(v.nb_frames) === 1);
+}
 
 /** Streaming SHA-256 (films can exceed the container's memory cap). */
 export function sha256File(path) {
@@ -70,7 +77,7 @@ export function renderFingerprint({ doc, assets, narration, introAudio, profile,
   })).digest('hex');
 }
 
-export const RENDERER_VERSION = 'scene-v1.2-blend-index'; // 1.2: fixed last blend frame (never resume 1.1 parts)
+export const RENDERER_VERSION = 'scene-v1.3-stills'; // 1.3: photos looped, static cards, short clips hold (never resume 1.2 parts)
 
 /**
  * 057 part 2 – one consistent documentary look over all footage and maps
@@ -140,12 +147,18 @@ export function renderScene({ doc, assets, narration, introAudio, music = null, 
     rmSync(scratch, { recursive: true, force: true });
     mkdirSync(scratch, { mode: 0o700 });
     try {
-      if (shot.kind === 'infographic' || (shot.kind === 'text_card' && shot.assetIds.length === 0)) {
+      if (shot.kind === 'text_card' && shot.assetIds.length === 0) {
+        // A plain card does not move: one picture, looped (was one rsvg call per frame).
+        const svg = join(scratch, 'f.svg');
+        const png = join(scratch, 'f.png');
+        writeFileSync(svg, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#071522"/></svg>`);
+        run('rsvg-convert', ['--width', String(W), '--height', String(H), '--output', png, svg], 30_000);
+        inputs.push('-loop', '1', '-framerate', String(FPS), '-i', png);
+        chain = `[0:v]format=yuv420p,setsar=1[base]`;
+      } else if (shot.kind === 'infographic') {
         const svg = join(scratch, 'f.svg');
         for (let f = 0; f < n; f++) {
-          writeFileSync(svg, shot.kind === 'infographic'
-            ? infographicSvg(shot, dataRefs, Math.min(f, shot.frames - 1))
-            : `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#071522"/></svg>`);
+          writeFileSync(svg, infographicSvg(shot, dataRefs, Math.min(f, shot.frames - 1)));
           run('rsvg-convert', ['--width', String(W), '--height', String(H), '--output', join(scratch, `f-${String(f).padStart(5, '0')}.png`), svg], 30_000);
         }
         inputs.push('-framerate', String(FPS), '-i', join(scratch, 'f-%05d.png'));
@@ -153,8 +166,17 @@ export function renderScene({ doc, assets, narration, introAudio, music = null, 
       } else {
         const asset = assets[shot.assetIds[0]];
         assert.ok(asset && existsSync(asset.file), `missing staged asset ${shot.assetIds[0]}`);
-        inputs.push('-ss', sec(shot.assetInFrame ?? 0), '-i', asset.file);
-        const fit = `fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},setsar=1`;
+        const still = isStillImage(asset.file);
+        if (still) inputs.push('-loop', '1', '-framerate', String(FPS), '-i', asset.file);
+        else {
+          // 159: never seek past the end of a clip (no frames at all); start at most 0.5 s before it.
+          const length = Number(probe(asset.file).format?.duration) || 0;
+          const start = Math.min((shot.assetInFrame ?? 0) / FPS, Math.max(0, length - 0.5));
+          inputs.push('-ss', start.toFixed(6), '-i', asset.file);
+        }
+        // 159: a clip shorter than its shot holds its last frame instead of failing the film.
+        const pad = still || shot.kind.startsWith('brand_') ? '' : `,tpad=stop_mode=clone:stop=${n}`;
+        const fit = `fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},setsar=1${pad}`;
         const camera = shot.kind.startsWith('brand_') ? '' : ',' + cameraFilter(shot.animation, n);
         // The brand intro is exactly its own length (V14); its outgoing blend
         // frames hold the final logo frame instead of needing extra source.
@@ -289,7 +311,7 @@ export function renderScene({ doc, assets, narration, introAudio, music = null, 
 // ---- CI synthetic proof: generated media only, full 1920x1080 pipeline ----
 export function syntheticScene() {
   const src = [{ id: 'syn', kind: 'web', publisher: 'BlueDotAtlas CI', title: 'Synthetic', url: 'https://example.org/synthetic', checkedAt: '2026-11-25' }];
-  const assets = ['brand-intro', 'clip-a', 'clip-b', 'brand-outro'].map((id) => ({ id, kind: id.startsWith('brand') ? 'brand' : 'footage', rightsStatus: 'cleared' }));
+  const assets = ['brand-intro', 'clip-a', 'clip-b', 'photo-a', 'brand-outro'].map((id) => ({ id, kind: id.startsWith('brand') ? 'brand' : 'footage', rightsStatus: 'cleared' }));
   const shot = (id, kind, frames, assetIds, tr, extra = {}) => ({ id, kind, duration: { frames }, assetIds, transitionIn: tr, ...extra });
   const cut = { type: 'cut', frames: 0 };
   return {
@@ -301,7 +323,7 @@ export function syntheticScene() {
       { id: 'arrival', beat: 'arrival', title: 'Arrival', shots: [shot('S1', 'footage_fullscreen', 30, ['clip-a'], { type: 'crossfade', frames: 9 }, { animation: { type: 'push_in', fromScale: 1, toScale: 1.08, easing: 'ease_in_out' } })] },
       { id: 'context', beat: 'context', title: 'Context', shots: [shot('S2', 'footage_with_overlay', 45, ['clip-a'], cut, {
         assetInFrame: 30, overlays: [{ style: 'info_box', text: 'Synthetic info box', startFrame: 5, endFrame: 40, sourceIds: ['syn'] }] })] },
-      { id: 'pause', beat: 'pause', title: 'Pause', shots: [shot('S3', 'breathing_video', 30, ['clip-b'], { type: 'crossfade', frames: 12 }, { animation: { type: 'pan_right', fromScale: 1.05, toScale: 1.05, easing: 'ease_in_out' } })] },
+      { id: 'pause', beat: 'pause', title: 'Pause', shots: [shot('S3', 'breathing_video', 30, ['photo-a'], { type: 'crossfade', frames: 12 }, { animation: { type: 'pan_right', fromScale: 1.05, toScale: 1.05, easing: 'ease_in_out' } })] },
       { id: 'meaning', beat: 'meaning', title: 'Meaning', shots: [shot('S4', 'infographic', 45, [], { type: 'dip_to_black', frames: 10 }, {
         animation: { type: 'diagram_build', fromScale: 1, toScale: 1, easing: 'ease_out' },
         overlays: [{ style: 'info_box', text: '+90 knots in 24 hours', startFrame: 5, endFrame: 40, sourceIds: ['syn'], dataRefIds: ['d1'] }] })] },
@@ -321,10 +343,17 @@ function syntheticMedia(dir) {
     run('ffmpeg', [...args, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', ...(withAudio ? ['-c:a', 'aac'] : ['-an']), '-n', file]);
     return file;
   };
+  const photo = (name) => {
+    const file = join(dir, name);
+    run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=1600x900', '-frames:v', '1', '-n', file]);
+    return file;
+  };
   const files = {
     'brand-intro': { file: make('intro.mp4', 'color=c=0x021934', 1, true) },
     'clip-a': { file: make('a.mp4', 'testsrc2', 4) },
-    'clip-b': { file: make('b.mp4', 'smptehdbars', 4) },
+    // 159: S5 needs 30 frames from frame 40 of a 1 s clip (holds the last frame), S3 is a photo.
+    'clip-b': { file: make('b.mp4', 'smptehdbars', 1) },
+    'photo-a': { file: photo('photo.jpg') },
     'brand-outro': { file: make('outro.mp4', 'color=c=0x10aaec', 2) },
   };
   const narration = join(dir, 'narration.wav');

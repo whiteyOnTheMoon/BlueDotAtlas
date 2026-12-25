@@ -14,7 +14,13 @@ import { ScenePlanPanel } from './scene-plan';
  */
 
 type Item = { key: string; label: string; required: boolean; status: string; reasons: string[] };
-type Job = { id: string; status: string; outdated: string[] };
+type Job = {
+  id: string;
+  status: string;
+  outdated: string[];
+  errorCode?: string | null;
+  events?: { event: string; message: string }[];
+};
 
 async function call(path: string, method = 'GET', body?: unknown) {
   const res = await fetch(path, {
@@ -160,6 +166,15 @@ export function GuidedVideo({
       {error ? (
         <p role="alert" className="form-error" data-guided-video-error>
           {error}
+        </p>
+      ) : null}
+      {latest?.status === 'failed' && !active ? (
+        <p role="alert" className="form-error" data-guided-render-failed>
+          The last render failed
+          {latest.events?.at(-1)?.message
+            ? `: ${latest.events.at(-1)!.message.slice(0, 240)}`
+            : '.'}{' '}
+          “Generate video” starts a new one.
         </p>
       ) : null}
       {blocking.length ? (
