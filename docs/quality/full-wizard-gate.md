@@ -40,11 +40,9 @@ Der Lauf geht gegen den Produktionsbuild mit getrenntem Render-Worker. Feeds, LL
 - „Start research“ im Wizard: vorhandene Meldungsfakten werden übersprungen, keine Seite wird doppelt gelesen, Snapshot v2 entsteht automatisch (seit DEC-181)
 - „Write script“ und „Approve script“ im Wizard (seit DEC-182; vorher „Draft outline from the facts“ und „Write script with AI“ in Schritt 5, DEC-172)
 - „Find media“ und „Use these media“ im Wizard, Anbieter abgeschaltet, Grafik-Fallbacks dokumentiert (seit DEC-183; vorher Fallbacks per API nach der Stimme)
-- „Save scene plan“, „Generate Video“, Player und Produktionsprotokoll in Schritt 7
+- „Create narration“ und „Approve voice“ im Wizard, danach „Generate video →“: Szenenplan, Preflight und Render ohne weiteren Klick; Player und Produktionsprotokoll in Schritt 7 (seit DEC-184; vorher Take und Stimmfreigabe per API, „Save scene plan“ und „Generate Video“ von Hand)
 
-**Admin-API mit der Sitzung des Redakteurs:** Das sind dieselben Endpunkte, die die Oberfläche nutzt:
-
-- Take und Stimmfreigabe
+**Admin-API mit der Sitzung des Redakteurs:** nur noch zum Nachprüfen der Ergebnisse und für die Stand-in-Antwort des LLM (Gliederung).
 
 Während des Laufs gibt es keine Datenbankeingriffe. Vorbereitet werden nur die zwei synthetischen Feeds über den regulären Ingestion-Pfad.
 
