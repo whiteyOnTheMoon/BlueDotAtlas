@@ -16,9 +16,19 @@ test('129: a clean, current take can be approved', () => {
   assert.deepEqual(codes(ok), []);
 });
 
-test('129: QA problems, script drift and unfinished takes block approval', () => {
-  assert.deepEqual(codes({ ...ok, audioQa: { issues: 2 } }), ['audio_qa_issues']);
-  assert.deepEqual(codes({ ...ok, audioQa: null }), ['audio_qa_missing']);
+test('129: script drift and unfinished takes block approval; audio QA is a note (159)', () => {
+  // 159 (DEC-186): the audio check is a note; the editor listens and decides.
+  assert.deepEqual(codes({ ...ok, audioQa: { issues: 2 } }), []);
+  assert.deepEqual(codes({ ...ok, audioQa: null }), []);
+  assert.deepEqual(
+    voiceApprovalNotes({ subtitles: null, audioQa: { issues: 1 }, finished: true }).map((n) => n.code),
+    ['audio_qa_issues'],
+  );
+  assert.deepEqual(
+    voiceApprovalNotes({ subtitles: null, audioQa: null, finished: true }).map((n) => n.code),
+    ['audio_qa_missing'],
+  );
+  assert.deepEqual(voiceApprovalNotes({ subtitles: null, audioQa: null, finished: false }), []);
   // 139 (DEC-178): subtitle problems are a note, not a blocker.
   assert.deepEqual(codes({ ...ok, subtitles: { issues: 1 } }), []);
   assert.deepEqual(
@@ -39,8 +49,6 @@ test('129: QA problems, script drift and unfinished takes block approval', () =>
   assert.deepEqual(codes({ ...ok, take: { status: 'running', scriptVersion: 4 }, audioQa: null }), [
     'take_not_finished',
   ]);
-  const msg = voiceApprovalBlockers({ ...ok, audioQa: { issues: 1 } })[0].message;
-  assert.equal(msg, 'Audio QA found 1 problem.');
 });
 
 const tl = (pairs, d) => ({

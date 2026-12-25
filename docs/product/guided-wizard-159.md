@@ -1,6 +1,6 @@
 # 159 – Geführter Produktions-Wizard
 
-Stand: 25.12.2026 · DEC-181 bis DEC-185 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
+Stand: 25.12.2026 · DEC-181 bis DEC-186 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
 
 ## Ziel
 
@@ -19,7 +19,8 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
 | 3 | Medien automatisch zuordnen; ein Clip darf über 2–3 Szenen laufen, wenn er zum Thema passt und Material knapp ist | gemergt (#371) |
 | 4 | Stimme und Video zusammengefasst | gemergt (#372) |
 | 5 | Korrektur nach dem ersten VPS-Test: Szenen suchen wieder echtes Material (höchstens ein Drittel Renderer-Grafiken) | gemergt (#373) |
-| 6 | Fehlende Bildideen werden bei der Freigabe ergänzt, Fehler werden angezeigt | dieser Stand (DEC-185) |
+| 6 | Fehlende Bildideen werden bei der Freigabe ergänzt, Fehler werden angezeigt | gemergt (#374) |
+| 7 | Audio-Prüfung nur noch als Hinweis, keine Bestätigung pro Segment | dieser Stand (DEC-186) |
 | M13 | Veröffentlichen | später |
 
 ## Bedienung (Stand PR 4)
@@ -53,7 +54,7 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
 - **6 Stimme (DEC-184):**
   - Stimme aus der Liste wählen, dann **„Create narration“**. Der Wizard spricht das freigegebene Skript in kurzen Schritten. Unveränderte Abschnitte werden wiederverwendet, kurze Aussetzer des Anbieters wartet er ab.
   - Liegen die Kosten über der Freigabegrenze, fragt er zuerst („Approve up to … EUR and start“).
-  - Danach den ganzen Take anhören und **„Approve voice“** klicken. Was die Freigabe sperrt (Audio-Prüfung, geändertes Skript), steht mit Grund da.
+  - Danach den ganzen Take anhören und **„Approve voice“** klicken. Sperren kann nur ein unfertiger Take oder ein Take zu einer anderen Skriptversion. Die automatische Audio-Prüfung (Übersteuerung, Klicks, Stille, Tempo) ist ein Hinweis (DEC-186): Du hörst den Take an und entscheidest selbst. Gemeldete Klicks musst du nicht mehr Segment für Segment bestätigen.
   - Hörproben, Aussprache und Audio-Prüfung liegen unter „Voice details“.
 - **7 Video (DEC-184):**
   - Nach der Stimmfreigabe führt **„Generate video →“** direkt in Schritt 7 und startet dort einmal von selbst.
