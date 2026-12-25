@@ -783,6 +783,73 @@ try {
   });
   assert.deepEqual(violations, []);
 
+  // 8. Publish package (wizard step 8, roadmap 141): proposal from the film, thumbnail from a
+  // frame of the film in the approved template, one "Approve package". Nothing is uploaded.
+  const pkg = await measure('8 Package', async () => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${browserOrigin}/admin/projects/${projectId}/produce/video`);
+    await page.locator('[data-video-next]').click();
+    await page.waitForURL(/\/produce\/publish$/);
+    const box = page.locator('.guided-result[data-guided-publish]');
+    await box.waitFor({ timeout: 60_000 });
+    const proposal = (await call('GET', base + '/publish')).body;
+    assert.equal(proposal.render.jobId, job.id);
+    assert.ok(proposal.proposal.title.length > 0);
+    assert.match(proposal.proposal.description, /Made with BlueDotAtlas/);
+    assert.deepEqual(proposal.issues, []);
+    assert.equal(await page.locator('[data-publish-title]').inputValue(), proposal.proposal.title);
+    await page.locator('[data-thumb-frame]').first().waitFor({ timeout: 60_000 });
+    const frames = await page.locator('[data-thumb-frame]').count();
+    await page.locator(`[data-thumb-frame="${frames - 1}"]`).click();
+    await page.locator('img[data-thumb-ready="new"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-publish-tags]').fill('Synthetic, CI test, BlueDotAtlas');
+    await page.locator('[data-approve-package]').click();
+    await page.locator('.guided-result[data-publish-approved="true"]').waitFor({ timeout: 60_000 });
+    const saved = (await call('GET', base + '/publish')).body.saved;
+    assert.equal(saved.status, 'approved');
+    assert.equal(saved.current, true);
+    assert.deepEqual(saved.tags, ['Synthetic', 'CI test', 'BlueDotAtlas']);
+    const jpeg = await fetch(origin + saved.thumbnailUrl, { headers: { Cookie: cookies } });
+    assert.equal(jpeg.status, 200);
+    assert.equal(jpeg.headers.get('content-type'), 'image/jpeg');
+    const thumbFile = resolve(out, 'thumbnail-141.jpg');
+    writeFileSync(thumbFile, Buffer.from(await jpeg.arrayBuffer()));
+    const t = JSON.parse(
+      execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', thumbFile], {
+        encoding: 'utf8',
+      }),
+    ).streams[0];
+    assert.deepEqual([t.width, t.height], [1280, 720]);
+    // Guards: hard YouTube limits, version conflict, wrong type, anonymous.
+    const limit = await call('POST', base + '/publish', {
+      title: 'x'.repeat(101),
+      description: 'd',
+      tags: [],
+      expectedVersion: saved.version,
+    });
+    assert.equal(limit.status, 400);
+    assert.equal(limit.body.error.code, 'package_limits');
+    const conflict = await call('POST', base + '/publish', {
+      title: 'A title',
+      description: 'd',
+      tags: [],
+      expectedVersion: 0,
+    });
+    assert.equal(conflict.status, 409);
+    assert.equal((await fetch(origin + base + '/publish')).status, 401);
+    assert.equal((await call('DELETE', base + '/publish')).status, 405);
+    await page.screenshot({ path: resolve(out, 'publish-141.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 900 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    assert.equal(overflow, false, 'publish step without horizontal scroll at 390 px');
+    checks.push(
+      `step 8 (wizard): the package proposes title, description (${proposal.proposal.chapters.length} chapters, ${proposal.proposal.sources.length} sources, ${proposal.proposal.credits.length} credits) and ${proposal.proposal.tags.length} tags from the film; a frame of the film becomes the 1280×720 JPEG thumbnail; one "Approve package" stores v${saved.version}; limits 400, conflict 409, anonymous 401, DELETE 405; 390 px`,
+    );
+    return saved;
+  });
+
   checks.push(
     `full path in ${timings.map((t) => `${t.step} ${t.seconds} s`).join(', ')}`,
     `topic "${topic.label}" selected in the UI; script v${script.version} approved; take ${take.id.slice(0, 8)} approved; ${fallbacks} documented media fallback(s); render ${job.id.slice(0, 8)} by the worker: H.264 1920×1080 with audio, ${Number(probe.format.duration).toFixed(1)} s`,

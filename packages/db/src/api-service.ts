@@ -306,3 +306,16 @@ export {
 export { productionLogFacts } from './production-log-service.js';
 export { saveExtractedFacts } from './fact-extraction-service.js';
 export type { ExtractedClaim, SavedFacts } from './fact-extraction-service.js';
+export {
+  getPublishPackage,
+  getThumbnail,
+  jpegSize,
+  latestFinishedRender,
+  PublishPackageConflict,
+  PublishPackageInvalid,
+  savePublishPackage,
+  saveThumbnail,
+  scenePlanVersion,
+  type PublishPackageDto,
+  type PublishRender,
+} from './publish-package-service.js';

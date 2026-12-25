@@ -39,6 +39,7 @@
     "./fact-extraction": "./dist/fact-extraction.js",
     "./background-research": "./dist/background-research.js",
     "./guided-wizard": "./dist/guided-wizard.js",
+    "./publish-package": "./dist/publish-package.js",
     "./scene-media-search": "./dist/scene-media-search.js",
     "./media-coverage": "./dist/media-coverage.js",
     "./media-selection": "./dist/media-selection.js",

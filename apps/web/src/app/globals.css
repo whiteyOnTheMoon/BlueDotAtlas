@@ -2977,3 +2977,60 @@ a.wizard-step-button:focus-visible {
     animation-duration: 2.4s;
   }
 }
+
+/* Roadmap 141: publish package (step 8). */
+.guided-publish label {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+.guided-publish input,
+.guided-publish textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.guided-publish textarea {
+  font-family: inherit;
+  line-height: 1.45;
+}
+.guided-publish-media {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.guided-publish-media video {
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 16 / 9;
+  background: #071522;
+  border-radius: 8px;
+}
+.guided-frames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 160px));
+  gap: 0.5rem;
+}
+.guided-frame {
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.guided-frame[aria-checked='true'] {
+  border-color: #37d6c4;
+}
+.guided-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+}
+.guided-thumbnail {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  margin-top: 0.75rem;
+  border-radius: 8px;
+}

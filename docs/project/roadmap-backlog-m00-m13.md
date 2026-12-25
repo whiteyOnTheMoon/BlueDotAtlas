@@ -240,7 +240,7 @@
 | Roadmap-ID | Original-Aufgabe | GitHub-Issue | Umsetzungsstatus |
 | --- | --- | --- | --- |
 | **140** | Publikationsstatus und manuellen Freigabeknopf umsetzen | [#164](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/164) | Backlog |
-| **141** | Titel, Thumbnail und Beschreibung vorbereiten | [#165](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/165) | Backlog |
+| **141** | Titel, Thumbnail und Beschreibung vorbereiten | [#165](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/165) | **In Review (26.12.2026, DEC-188):** Schritt 8 schlägt Titel, Beschreibung (Kapitel, Quellen, Bildnachweise), Tags und ein Thumbnail aus dem Film vor; eine Freigabe. Upload folgt mit 140 ([Doku](../product/publish-package-141.md)) |
 | **142** | Quellen-/Lizenzexport pro Film erstellen | [#166](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/166) | Backlog |
 | **143** | Aktualitätsprüfung direkt vor Publikation einbauen | [#167](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/167) | Backlog |
 | **144** | Videoqualitäts-Scorecard und Review-Workflow bauen | [#168](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/168) | Backlog |

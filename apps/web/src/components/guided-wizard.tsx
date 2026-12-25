@@ -16,6 +16,7 @@ import { TOPIC_CATEGORIES, type TopicCategory } from '@bluedotatlas/core/taxonom
 import { BrandMark } from './brand-mark';
 import { GuidedMedia } from './guided-media';
 import { GuidedScript } from './guided-script';
+import { GuidedPublish } from './guided-publish';
 import { AUTOSTART_KEY, GuidedVideo } from './guided-video';
 import { GuidedVoice } from './guided-voice';
 
@@ -100,16 +101,18 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
   const [mediaReady, setMediaReady] = useState(false);
   const [voiceApproved, setVoiceApproved] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
+  const [publishApproved, setPublishApproved] = useState(false);
   const [failed, setFailed] = useState('');
   const base = '/api/v1/projects/' + projectId;
 
   const load = useCallback(async () => {
-    const [p, r, a, v, j] = await Promise.all([
+    const [p, r, a, v, j, u] = await Promise.all([
       api(base + '/brief'),
       api(base + '/research'),
       api(base + '/script/approval'),
       api(base + '/voice/approval'),
       api(base + '/renders'),
+      api(base + '/publish'),
     ]);
     if (p.status !== 200) {
       setFailed(
@@ -139,6 +142,8 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     setVideoReady(
       j.status === 200 && latestRender?.status === 'succeeded' && !latestRender.outdated.length,
     );
+    const pkg = (u.body as { saved?: { status?: string; current?: boolean } | null } | null)?.saved;
+    setPublishApproved(u.status === 200 && pkg?.status === 'approved' && !!pkg.current);
   }, [base]);
 
   useEffect(() => {
@@ -156,7 +161,7 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     media: mediaReady,
     voice: voiceApproved,
     video: videoReady,
-    publish: false,
+    publish: publishApproved,
   };
 
   return (
@@ -267,12 +272,11 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
                 }}
               />
             ) : null}
-            {step === 'video' ? <GuidedVideo projectId={projectId} readonly={readonly} /> : null}
+            {step === 'video' ? (
+              <GuidedVideo projectId={projectId} readonly={readonly} onNext={() => go('publish')} />
+            ) : null}
             {step === 'publish' ? (
-              <p className="muted" data-publish-pending>
-                Publishing to the video library and YouTube is the last part of the roadmap
-                (M12/M13). Until then, download the finished film in the video step.
-              </p>
+              <GuidedPublish projectId={projectId} readonly={readonly} onApproved={load} />
             ) : null}
           </section>
         ) : null}
