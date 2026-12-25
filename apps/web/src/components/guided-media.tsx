@@ -398,6 +398,7 @@ export function GuidedMedia({
   const disabled = readonly || state.locked || !!busy;
   const anyMedia = view.used.length > 0;
 
+  const noIntent = state.scenes.filter((sc) => sc.status === 'no_intent').length;
   return (
     <>
       <p className="muted">
@@ -432,6 +433,12 @@ export function GuidedMedia({
       {error ? (
         <p role="alert" className="form-error" data-guided-media-error>
           {error}
+        </p>
+      ) : null}
+      {noIntent ? (
+        <p role="alert" className="form-error" data-media-no-intent={noIntent}>
+          {noIntent} scene(s) have no visual idea yet, so no media can be searched for them. Go back
+          to step 4 and approve the script once more; the visual ideas are added first.
         </p>
       ) : null}
       {problems.length ? (
@@ -470,7 +477,13 @@ export function GuidedMedia({
                 data-media-use={entry.use}
               >
                 <strong>{scene.subject ?? scene.section}</strong>
-                <span className="muted"> · {describe(entry, item)}</span>
+                <span className="muted">
+                  {' '}
+                  ·{' '}
+                  {scene.status === 'no_intent'
+                    ? 'no visual idea yet (step 4)'
+                    : describe(entry, item)}
+                </span>
                 {entry.use === 'media' && item ? (
                   <LicenseLine item={item} state={assetState(item, state.failedDownloads)} />
                 ) : null}
@@ -604,6 +617,7 @@ function derive(state: State) {
   const ready =
     state.scenes.length > 0 &&
     !downloading &&
+    state.scenes.every((sc) => sc.status !== 'no_intent') &&
     plan.every((entry, i) => {
       const scene = state.scenes[i]!;
       if (entry.use === 'renderer') return true;

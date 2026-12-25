@@ -18,7 +18,8 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
 | 2 | Skript in einem Durchgang (Gliederung, Text, Verlängerung, Bildideen) mit einer Freigabe | gemergt (#370) |
 | 3 | Medien automatisch zuordnen; ein Clip darf über 2–3 Szenen laufen, wenn er zum Thema passt und Material knapp ist | gemergt (#371) |
 | 4 | Stimme und Video zusammengefasst | gemergt (#372) |
-| 5 | Korrektur nach dem ersten VPS-Test: Szenen suchen wieder echtes Material (höchstens ein Drittel Renderer-Grafiken) | dieser Stand (DEC-185) |
+| 5 | Korrektur nach dem ersten VPS-Test: Szenen suchen wieder echtes Material (höchstens ein Drittel Renderer-Grafiken) | gemergt (#373) |
+| 6 | Fehlende Bildideen werden bei der Freigabe ergänzt, Fehler werden angezeigt | dieser Stand (DEC-185) |
 | M13 | Veröffentlichen | später |
 
 ## Bedienung (Stand PR 4)
@@ -47,7 +48,7 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
     - **Grafik:** Sonst zeichnet der Renderer eine Grafik.
     - Karten, Diagramme und Titel baut der Renderer ohnehin.
   - **„Use these media“** ist die Rechtebestätigung. Sie trägt die dokumentierte Anbieterlizenz als geprüft ein (Vorschau und Film), bestätigt die Projektrechte (106) und die Szenen (110) und dokumentiert für jede Szene ohne Material den Fallback mit Begründung (109, auditiert). Medien mit unklarer Lizenz, Drittmaterial (099), Share-alike, NC/ND, gesperrtem Status oder fehlgeschlagenem Download bleiben draußen, mit Grund in der Liste. Ihre Szenen bekommen einen Fallback. Läuft noch ein Download, wartet der Knopf und die Seite prüft alle 10 s neu.
-  - **Welche Szenen Material suchen (DEC-185):** Die Bildideen (116) machen aus Szenen mit Zahlen, Orten oder Abläufen gern Karten, Diagramme oder Zeitleisten, die der Renderer selbst zeichnet. Im ersten VPS-Test waren das alle Szenen, und die Mediensuche fand nichts zu tun. Jetzt bleiben Renderer-Grafiken dort, wo sie etwas erklären (Wissenschaftsszenen zuerst), aber höchstens in einem Drittel der Szenen und nie zwei hintereinander. Alle anderen Szenen suchen echtes Material zum Thema und Ort. Von Hand gesetzte Bildideen bleiben unverändert. Ein bereits geschriebenes Skript behält seine Bildideen; „Write the script again“ in Schritt 4 wendet die neue Regel an.
+  - **Welche Szenen Material suchen (DEC-185):** Die Bildideen (116) machen aus Szenen mit Zahlen, Orten oder Abläufen gern Karten, Diagramme oder Zeitleisten, die der Renderer selbst zeichnet. Im ersten VPS-Test waren das alle Szenen, und die Mediensuche fand nichts zu tun. Jetzt bleiben Renderer-Grafiken dort, wo sie etwas erklären (Wissenschaftsszenen zuerst), aber höchstens in einem Drittel der Szenen und nie zwei hintereinander. Alle anderen Szenen suchen echtes Material zum Thema und Ort. Von Hand gesetzte Bildideen bleiben unverändert. Fehlen einem Skript die Bildideen (im VPS-Test schlug das Ausfüllen still fehl), zeigt Schritt 4 das an. „Approve script“ füllt sie vor der Freigabe aus und nennt einen Fehler, statt ihn zu verschlucken. Schritt 5 meldet Szenen ohne Bildidee und gilt dann nicht als fertig.
   - Danach führt „Continue to voice →“ weiter. Medien von Hand wählen geht weiter in der Expertenansicht.
 - **6 Stimme (DEC-184):**
   - Stimme aus der Liste wählen, dann **„Create narration“**. Der Wizard spricht das freigegebene Skript in kurzen Schritten. Unveränderte Abschnitte werden wiederverwendet, kurze Aussetzer des Anbieters wartet er ab.
