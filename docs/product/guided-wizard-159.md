@@ -61,6 +61,7 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
   - Nach der Stimmfreigabe führt **„Generate video →“** direkt in Schritt 7 und startet dort einmal von selbst.
   - **„Generate video“** speichert den Szenenplan (135), läuft durch alle Render-Prüfungen (136) und reiht den Render ein (137). Was fehlt, nennt der Wizard mit dem Schritt, in dem es zu beheben ist.
   - Fortschritt, Abbrechen, Wiederholen, Player und Download zeigt die Render-Steuerung. Szenenplan, Prüfliste und Produktionsprotokoll liegen darunter zum Aufklappen.
+- **Laden (26.12.2026):** Der Wizard zeigt sofort „Loading the project…“ und dann den Schritt, sobald das Projekt da ist. Die Häkchen der Schritte füllen sich, sobald der jeweilige Status antwortet; ein langsamer Status hält die Seite nicht mehr auf. Läuft ein aktueller Render, gilt auch Schritt 5 als erledigt.
 - **8 Veröffentlichen:** Veröffentlichungspaket (141, DEC-188): Titel, Beschreibung mit Kapiteln, Quellen und Bildnachweisen, Tags und ein Thumbnail aus einem Standbild des Films, eine Freigabe „Approve package“. Der private YouTube-Upload folgt mit 140 ([Doku](publish-package-141.md)).
 
 Die Schritte stehen oben als Leiste. Erledigte Schritte haben einen Haken, jeder Schritt ist jederzeit anklickbar.

@@ -97,23 +97,57 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [research, setResearch] = useState<Research | null>(null);
+  const [researchLoaded, setResearchLoaded] = useState(false);
   const [scriptApproved, setScriptApproved] = useState(false);
   const [mediaReady, setMediaReady] = useState(false);
   const [voiceApproved, setVoiceApproved] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [publishApproved, setPublishApproved] = useState(false);
+  const [renderStarted, setRenderStarted] = useState(false);
   const [failed, setFailed] = useState('');
   const base = '/api/v1/projects/' + projectId;
 
+  // The project comes first and shows the step at once; the step ticks fill in as each
+  // status answers (a slow status never holds the page back).
   const load = useCallback(async () => {
-    const [p, r, a, v, j, u] = await Promise.all([
-      api(base + '/brief'),
-      api(base + '/research'),
-      api(base + '/script/approval'),
-      api(base + '/voice/approval'),
-      api(base + '/renders'),
-      api(base + '/publish'),
-    ]);
+    const status = [
+      api(base + '/research').then((r) => {
+        setResearch(r.status === 200 ? (r.body as Research) : null);
+        setResearchLoaded(true);
+      }),
+      api(base + '/script/approval').then((a) =>
+        setScriptApproved(
+          a.status === 200 &&
+            !!(a.body as { approval?: { approved?: boolean } }).approval?.approved,
+        ),
+      ),
+      api(base + '/voice/approval').then((v) => {
+        const voice = v.body as {
+          status?: string;
+          latest?: { decision?: string } | null;
+        } | null;
+        setVoiceApproved(
+          v.status === 200 && voice?.status === 'current' && voice.latest?.decision === 'approved',
+        );
+      }),
+      api(base + '/renders').then((j) => {
+        const latest = (j.body as { items?: { status: string; outdated: string[] }[] } | null)
+          ?.items?.[0];
+        const current = !!latest && !latest.outdated.length;
+        setVideoReady(j.status === 200 && current && latest!.status === 'succeeded');
+        setRenderStarted(
+          j.status === 200 &&
+            current &&
+            ['queued', 'running', 'succeeded'].includes(latest!.status),
+        );
+      }),
+      api(base + '/publish').then((u) => {
+        const pkg = (u.body as { saved?: { status?: string; current?: boolean } | null } | null)
+          ?.saved;
+        setPublishApproved(u.status === 200 && pkg?.status === 'approved' && !!pkg.current);
+      }),
+    ];
+    const p = await api(base + '/brief');
     if (p.status !== 200) {
       setFailed(
         p.status === 404
@@ -126,24 +160,7 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     }
     setFailed('');
     setProject(p.body as Project);
-    setResearch(r.status === 200 ? (r.body as Research) : null);
-    setScriptApproved(
-      a.status === 200 && !!(a.body as { approval?: { approved?: boolean } }).approval?.approved,
-    );
-    const voice = v.body as {
-      status?: string;
-      latest?: { decision?: string } | null;
-    } | null;
-    setVoiceApproved(
-      v.status === 200 && voice?.status === 'current' && voice.latest?.decision === 'approved',
-    );
-    const latestRender = (j.body as { items?: { status: string; outdated: string[] }[] } | null)
-      ?.items?.[0];
-    setVideoReady(
-      j.status === 200 && latestRender?.status === 'succeeded' && !latestRender.outdated.length,
-    );
-    const pkg = (u.body as { saved?: { status?: string; current?: boolean } | null } | null)?.saved;
-    setPublishApproved(u.status === 200 && pkg?.status === 'approved' && !!pkg.current);
+    await Promise.all(status);
   }, [base]);
 
   useEffect(() => {
@@ -158,7 +175,8 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
     title: !!project && project.title !== PLACEHOLDER_TITLE,
     research: !!research?.snapshot?.ready,
     script: scriptApproved,
-    media: mediaReady,
+    // A current render needs the media, so it also counts when step 5 is not open.
+    media: mediaReady || renderStarted,
     voice: voiceApproved,
     video: videoReady,
     publish: publishApproved,
@@ -206,6 +224,13 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
             ))}
           </ol>
         </nav>
+        {!project && !failed ? (
+          <section className="guided-panel">
+            <p role="status" className="loading" data-guided-loading>
+              Loading the project…
+            </p>
+          </section>
+        ) : null}
         {project ? (
           <section className="guided-panel" aria-labelledby="guided-step-heading">
             <h2 id="guided-step-heading">
@@ -222,7 +247,12 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
                 }}
               />
             ) : null}
-            {step === 'title' ? (
+            {step === 'title' && !researchLoaded ? (
+              <p role="status" className="loading">
+                Loading the topic…
+              </p>
+            ) : null}
+            {step === 'title' && researchLoaded ? (
               <TitleStep
                 projectId={projectId}
                 project={project}
@@ -398,6 +428,11 @@ function TitleStep({
   const [title, setTitle] = useState(
     project.title === PLACEHOLDER_TITLE && suggestion ? suggestion : project.title,
   );
+  // The topic can answer after the project: fill the suggestion in once it arrives.
+  useEffect(() => {
+    if (suggestion && project.title === PLACEHOLDER_TITLE)
+      setTitle((t) => (t === PLACEHOLDER_TITLE || !t.trim() ? suggestion : t));
+  }, [suggestion, project.title]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
