@@ -10,13 +10,14 @@
     "typecheck": "pnpm --filter @bluedotatlas/core build && pnpm --filter @bluedotatlas/db build && pnpm --filter @bluedotatlas/storage build && pnpm --filter @bluedotatlas/providers build && next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "next": "16.4.6",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
     "@bluedotatlas/core": "workspace:*",
     "@bluedotatlas/db": "workspace:*",
+    "@bluedotatlas/providers": "workspace:*",
     "@bluedotatlas/storage": "workspace:*",
-    "@bluedotatlas/providers": "workspace:*"
+    "@fontsource/space-grotesk": "^5.3.1",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

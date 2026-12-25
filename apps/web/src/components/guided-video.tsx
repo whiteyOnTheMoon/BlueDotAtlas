@@ -44,7 +44,15 @@ const STEP_NAMES: Record<number, string> = {
 /** Set by "Generate video →" in step 6; step 7 reads and clears it on its first load. */
 export const AUTOSTART_KEY = 'bda-generate-video-';
 
-export function GuidedVideo({ projectId, readonly }: { projectId: string; readonly: boolean }) {
+export function GuidedVideo({
+  projectId,
+  readonly,
+  onNext,
+}: {
+  projectId: string;
+  readonly: boolean;
+  onNext?: () => void;
+}) {
   const base = '/api/v1/projects/' + projectId;
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [enabled, setEnabled] = useState(false);
@@ -165,6 +173,13 @@ export function GuidedVideo({ projectId, readonly }: { projectId: string; readon
         </ul>
       ) : null}
       <RenderControlPanel projectId={projectId} />
+      {current && onNext ? (
+        <div className="guided-actions">
+          <button type="button" className="button button-primary" onClick={onNext} data-video-next>
+            Prepare publishing →
+          </button>
+        </div>
+      ) : null}
       <details className="guided-details">
         <summary>Scene plan, render checks and production log</summary>
         <ScenePlanPanel projectId={projectId} />

@@ -1857,3 +1857,68 @@ export const renderJobEvents = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 141 (DEC-188): thumbnail of a rendered film (JPEG, 1280×720, ≤ 2 MB) made in the
+ * publish step from a frame of the film and the approved thumbnail template (DEC-017).
+ * Append-only: a new picture is a new row.
+ */
+export const publishThumbnails = pgTable(
+  'publish_thumbnails',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    renderJobId: uuid('render_job_id')
+      .notNull()
+      .references(() => renderJobs.id, { onDelete: 'restrict' }),
+    jpeg: bytea('jpeg').notNull(),
+    sha256: text('sha256').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('publish_thumbnails_project_idx').on(table.projectId, table.createdAt),
+    check(
+      'publish_thumbnails_bounded',
+      sql`${table.sha256} ~ '^[0-9a-f]{64}$' AND octet_length(${table.jpeg}) BETWEEN 1000 AND 2097152 AND ${table.width} = 1280 AND ${table.height} = 720`,
+    ),
+  ],
+);
+
+/**
+ * Roadmap 141 (DEC-188): versioned publish package of a rendered film: title, description,
+ * tags and the parts it was composed from. Append-only; the newest version counts. `approved`
+ * marks the version the editor released for the upload (140); a later edit is a new draft.
+ */
+export const publishPackages = pgTable(
+  'publish_packages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    renderJobId: uuid('render_job_id')
+      .notNull()
+      .references(() => renderJobs.id, { onDelete: 'restrict' }),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    tags: jsonb('tags').$type<string[]>().notNull(),
+    parts: jsonb('parts').$type<Record<string, unknown>>().notNull(),
+    thumbnailId: uuid('thumbnail_id').references(() => publishThumbnails.id, {
+      onDelete: 'restrict',
+    }),
+    status: text('status').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('publish_packages_unique').on(table.projectId, table.version),
+    check(
+      'publish_packages_bounded',
+      sql`${table.version} > 0 AND length(btrim(${table.title})) BETWEEN 1 AND 100 AND octet_length(${table.description}) <= 5000 AND jsonb_typeof(${table.tags}) = 'array' AND jsonb_typeof(${table.parts}) = 'object' AND ${table.status} IN ('draft', 'approved') AND (${table.status} = 'draft' OR ${table.thumbnailId} IS NOT NULL)`,
+    ),
+  ],
+);

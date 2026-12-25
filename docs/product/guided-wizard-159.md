@@ -22,7 +22,7 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
 | 6 | Fehlende Bildideen werden bei der Freigabe ergänzt, Fehler werden angezeigt | gemergt (#374) |
 | 7 | Audio-Prüfung nur noch als Hinweis, keine Bestätigung pro Segment | gemergt (#375) |
 | 8 | Kleine Bilder nur als Warnung; Ladekreisel überall | dieser Stand (DEC-187) |
-| M13 | Veröffentlichen | später |
+| M13 | Veröffentlichen | Paket (141); Upload folgt (140) |
 
 ## Bedienung (Stand PR 4)
 
@@ -61,7 +61,7 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
   - Nach der Stimmfreigabe führt **„Generate video →“** direkt in Schritt 7 und startet dort einmal von selbst.
   - **„Generate video“** speichert den Szenenplan (135), läuft durch alle Render-Prüfungen (136) und reiht den Render ein (137). Was fehlt, nennt der Wizard mit dem Schritt, in dem es zu beheben ist.
   - Fortschritt, Abbrechen, Wiederholen, Player und Download zeigt die Render-Steuerung. Szenenplan, Prüfliste und Produktionsprotokoll liegen darunter zum Aufklappen.
-- **8 Veröffentlichen:** Platzhalter bis M12/M13.
+- **8 Veröffentlichen:** Veröffentlichungspaket (141, DEC-188): Titel, Beschreibung mit Kapiteln, Quellen und Bildnachweisen, Tags und ein Thumbnail aus einem Standbild des Films, eine Freigabe „Approve package“. Der private YouTube-Upload folgt mit 140 ([Doku](publish-package-141.md)).
 
 Die Schritte stehen oben als Leiste. Erledigte Schritte haben einen Haken, jeder Schritt ist jederzeit anklickbar.
 
