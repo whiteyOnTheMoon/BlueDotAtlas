@@ -97,6 +97,7 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [research, setResearch] = useState<Research | null>(null);
+  const [researchLoaded, setResearchLoaded] = useState(false);
   const [scriptApproved, setScriptApproved] = useState(false);
   const [mediaReady, setMediaReady] = useState(false);
   const [voiceApproved, setVoiceApproved] = useState(false);
@@ -110,9 +111,10 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
   // status answers (a slow status never holds the page back).
   const load = useCallback(async () => {
     const status = [
-      api(base + '/research').then((r) =>
-        setResearch(r.status === 200 ? (r.body as Research) : null),
-      ),
+      api(base + '/research').then((r) => {
+        setResearch(r.status === 200 ? (r.body as Research) : null);
+        setResearchLoaded(true);
+      }),
       api(base + '/script/approval').then((a) =>
         setScriptApproved(
           a.status === 200 &&
@@ -245,7 +247,12 @@ export function GuidedWizard({ projectId, step }: { projectId: string; step: Gui
                 }}
               />
             ) : null}
-            {step === 'title' ? (
+            {step === 'title' && !researchLoaded ? (
+              <p role="status" className="loading">
+                Loading the topic…
+              </p>
+            ) : null}
+            {step === 'title' && researchLoaded ? (
               <TitleStep
                 projectId={projectId}
                 project={project}
@@ -421,6 +428,11 @@ function TitleStep({
   const [title, setTitle] = useState(
     project.title === PLACEHOLDER_TITLE && suggestion ? suggestion : project.title,
   );
+  // The topic can answer after the project: fill the suggestion in once it arrives.
+  useEffect(() => {
+    if (suggestion && project.title === PLACEHOLDER_TITLE)
+      setTitle((t) => (t === PLACEHOLDER_TITLE || !t.trim() ? suggestion : t));
+  }, [suggestion, project.title]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
