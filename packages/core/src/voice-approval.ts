@@ -1,9 +1,10 @@
 /**
  * Roadmap 129: VoiceApproval and TimelineUpdate. A narration take becomes the narration of
  * the film only through an explicit, versioned approval. Approval is refused while the take
- * is unfinished, made from another script version, marked for recheck, or has audio
- * problems. Subtitle problems are notes, not blockers (139, DEC-178): the subtitles are a
- * separate file for the upload and are not part of the rendered film. Each approval stores the scene timeline; compared with the previous
+ * is unfinished, made from another script version or marked for recheck: then it would not
+ * speak the approved script. Everything else is a note, not a blocker: subtitle problems
+ * (139, DEC-178; a separate upload file) and the audio check (159, DEC-186): the editor
+ * listens to the take and decides; flagged clicks need no confirmation per segment. Each approval stores the scene timeline; compared with the previous
  * approved timeline, scenes whose duration changed are marked for review (their visuals were
  * cut to the old length). The renderer reads only the approval that is current.
  */
@@ -13,26 +14,38 @@ export const VOICE_APPROVAL_VERSION = 'voice-approval-129-v1';
 export const SCENE_DURATION_TOLERANCE = 0.25;
 
 export type ApprovalBlocker = {
-  code:
-    | 'take_not_finished'
-    | 'script_not_approved'
-    | 'script_changed'
-    | 'voice_recheck'
-    | 'audio_qa_missing'
-    | 'audio_qa_issues';
+  code: 'take_not_finished' | 'script_not_approved' | 'script_changed' | 'voice_recheck';
   message: string;
 };
 
-/** Points worth a look that do not stop the approval (139, DEC-178). */
-export function voiceApprovalNotes(input: { subtitles: { issues: number } | null }) {
-  return input.subtitles?.issues
-    ? [
-        {
-          code: 'subtitle_issues' as const,
-          message: `The subtitles have ${input.subtitles.issues} ${input.subtitles.issues === 1 ? 'readability problem' : 'readability problems'} (subtitle file only; the film is not affected).`,
-        },
-      ]
-    : [];
+export type ApprovalNote = {
+  code: 'subtitle_issues' | 'audio_qa_missing' | 'audio_qa_issues';
+  message: string;
+};
+
+/** Points worth a look that do not stop the approval (139 DEC-178, 159 DEC-186). */
+export function voiceApprovalNotes(input: {
+  subtitles: { issues: number } | null;
+  audioQa?: { issues: number } | null;
+  finished?: boolean;
+}): ApprovalNote[] {
+  const notes: ApprovalNote[] = [];
+  if (input.finished && input.audioQa === null)
+    notes.push({
+      code: 'audio_qa_missing',
+      message: 'The automatic audio check has not run; listen to the take before approving.',
+    });
+  else if (input.audioQa?.issues)
+    notes.push({
+      code: 'audio_qa_issues',
+      message: `The automatic audio check flagged ${input.audioQa.issues} ${input.audioQa.issues === 1 ? 'spot' : 'spots'} (clipping, clicks, silence or pace). Listen to the take; regenerate it if something sounds wrong.`,
+    });
+  if (input.subtitles?.issues)
+    notes.push({
+      code: 'subtitle_issues',
+      message: `The subtitles have ${input.subtitles.issues} ${input.subtitles.issues === 1 ? 'readability problem' : 'readability problems'} (subtitle file only; the film is not affected).`,
+    });
+  return notes;
 }
 
 export function voiceApprovalBlockers(input: {
@@ -57,15 +70,6 @@ export function voiceApprovalBlockers(input: {
       code: 'voice_recheck',
       message: 'The narration needs a new take: ' + input.dependency.reasons.join('; '),
     });
-  if (input.take.status === 'succeeded') {
-    if (!input.audioQa)
-      b.push({ code: 'audio_qa_missing', message: 'The audio has not been checked yet.' });
-    else if (input.audioQa.issues)
-      b.push({
-        code: 'audio_qa_issues',
-        message: `Audio QA found ${input.audioQa.issues} ${input.audioQa.issues === 1 ? 'problem' : 'problems'}.`,
-      });
-  }
   return b;
 }
 

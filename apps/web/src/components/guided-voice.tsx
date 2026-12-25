@@ -38,6 +38,7 @@ type Approval = {
   candidate: {
     take: { id: string; status: string };
     blockers: { code: string; message: string }[];
+    notes?: { code: string; message: string }[];
   } | null;
 };
 type State = {
@@ -316,6 +317,15 @@ export function GuidedVoice({
               {blockers.map((b) => (
                 <li key={b.code} data-level="error">
                   {b.message}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {!approved && cand?.notes?.length ? (
+            <ul className="handoff-issues" aria-label="Worth a listen" data-voice-notes>
+              {cand.notes.map((n) => (
+                <li key={n.code} data-level="warning" data-voice-note={n.code}>
+                  {n.message}
                 </li>
               ))}
             </ul>

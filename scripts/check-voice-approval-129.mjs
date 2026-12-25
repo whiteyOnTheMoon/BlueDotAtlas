@@ -305,27 +305,24 @@ try {
     await page.locator(`[data-approved-take="${take.id}"]`).waitFor();
   };
 
-  // 1. A take with an audio problem cannot be approved; nothing reaches the renderer.
+  // 1. A take with an audio problem is a note (159, DEC-186), not a blocker: the editor listens
+  // and decides. Until someone approves, nothing reaches the renderer.
   const takeA = await startTake();
-  assert.ok(takeA.qa.issues >= 1, 'the clipped landfall segment is a QA problem');
+  assert.ok(takeA.qa.issues >= 1, 'the clipped landfall segment is flagged by audio QA');
   await page.reload();
-  await page.locator('[data-approval-blocker="audio_qa_issues"]').waitFor();
-  assert.equal(await page.locator('[data-voice-approve]').isDisabled(), true);
-  const refused = await call('POST', approvalUrl, {
-    takeId: takeA.id,
-    decision: 'approved',
-    expectedVersion: 0,
-  });
-  assert.equal(refused.status, 409);
-  assert.equal(refused.body.error.code, 'voice_not_ready');
-  assert.ok(refused.body.error.details.blockers.some((b) => b.code === 'audio_qa_issues'));
+  await page.locator('[data-approval-note="audio_qa_issues"]').waitFor();
+  assert.equal(await page.locator('[data-approval-blocker="audio_qa_issues"]').count(), 0);
+  assert.equal(await page.locator('[data-voice-approve]').isDisabled(), false);
+  const candidate = (await call('GET', approvalUrl)).body.candidate;
+  assert.deepEqual(candidate.blockers, []);
+  assert.ok(candidate.notes.some((n) => n.code === 'audio_qa_issues'));
   let render = await forRender();
   assert.equal(render.status, 409);
   assert.equal(render.body.error.code, 'no_approved_narration');
   await page.goto(renderStep);
   await page.locator('[data-render-narration="missing"]').waitFor();
   checks.push(
-    'a take with an audio QA problem is blocked (UI button disabled, API 409 voice_not_ready); without an approval the render input is 409 and step 7 shows "No approved narration"',
+    'a take with an audio QA finding shows it as a note (button enabled, no blocker; 159); without an approval the render input is 409 and step 7 shows "No approved narration"',
   );
 
   // 2. Fix the sentence, new take, approve it in the UI: the renderer gets exactly that take.

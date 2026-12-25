@@ -53,7 +53,11 @@ async function blockersFor(connection: Connection, id: string, take: NarrationTa
     audioQa,
     subtitles: timing ? timing.qa.summary : null,
   });
-  const notes = voiceApprovalNotes({ subtitles: timing ? timing.qa.summary : null });
+  const notes = voiceApprovalNotes({
+    subtitles: timing ? timing.qa.summary : null,
+    audioQa,
+    finished: take.status === 'succeeded',
+  });
   return { blockers, notes, timing };
 }
 

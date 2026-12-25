@@ -18,11 +18,8 @@ Ein Take (126) wird erst durch eine ausdrückliche, versionierte Freigabe zur Na
   | `script_not_approved` | die aktuelle Skriptfassung ist nicht freigegeben |
   | `script_changed` | der Take spricht eine andere als die aktuelle Skriptfassung |
   | `voice_recheck` | die Sprecharbeit ist zur Nachprüfung markiert (120) |
-  | `audio_qa_missing` | die Audio-QA (127) fehlt |
-  | `audio_qa_issues` | die Audio-QA meldet Probleme |
-  | `subtitle_issues` | die Untertitel-Prüfung (128) meldet Probleme |
 
-  Warnungen blockieren nicht.
+  Hinweise ohne Sperre (`candidate.notes`): `audio_qa_missing`, `audio_qa_issues` (Audio-QA 127, seit DEC-186) und `subtitle_issues` (Untertitel 128, seit DEC-178). Wer freigibt, hört den Take an und entscheidet selbst; Klicks einzeln zu bestätigen ist optional.
 - Mit der Freigabe werden gespeichert:
   - die Timing-Version und ein SHA-256 des Timings (128);
   - die Gesamtdauer;
