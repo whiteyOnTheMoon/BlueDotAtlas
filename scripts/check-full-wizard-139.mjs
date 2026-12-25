@@ -194,6 +194,8 @@ const server = spawn(
       ...process.env,
       ...llmEnv,
       ...storageEnv,
+      // No media provider calls in this run (no network); the wizard falls back to graphics.
+      BDA_MEDIA_PROVIDERS_DISABLED: 'nasa_images,wikimedia_commons',
       NODE_ENV: 'production',
       NO_PROXY: '127.0.0.1',
       no_proxy: '127.0.0.1',
@@ -649,6 +651,32 @@ try {
     return latest();
   });
 
+  // 5b. Media (wizard step 5, DEC-183): "Find media" runs the media jobs; the providers are off
+  // here (no network), so no footage exists and "Use these media" documents a renderer-built
+  // graphic for every searched scene. The clip-runs-on path is covered by core 159 tests.
+  const fallbacks = await measure('4 Media', async () => {
+    await page.goto(`${browserOrigin}/admin/projects/${projectId}/produce/media`);
+    await page.locator('[data-find-media]').click();
+    await page
+      .locator('.guided-progress li[data-progress="done"]', { hasText: 'Media plan ready' })
+      .waitFor({ timeout: 120_000 });
+    const result = page.locator('.guided-result[data-guided-media]');
+    assert.equal(await result.getAttribute('data-media-ready'), 'false');
+    const graphics = Number(await result.getAttribute('data-media-graphics'));
+    assert.ok(graphics > 0, 'scenes without footage get a graphic');
+    await page.locator('[data-use-media]').click();
+    await page.locator('.guided-result[data-media-ready="true"]').waitFor({ timeout: 60_000 });
+    await page.locator('[data-media-next]').waitFor();
+    const report = (await call('GET', base + '/media-coverage')).body.report;
+    const documented = report.scenes.filter((x) => x.fallback?.kind === 'generated_graphic');
+    assert.equal(documented.length, graphics, 'one documented fallback per scene without footage');
+    assert.equal(report.summary.gaps, 0, 'no coverage gap left');
+    checks.push(
+      `step 5 (wizard): "Find media" runs the media jobs; "Use these media" documents ${graphics} renderer-built graphic(s) for scenes without footage; coverage has no gap`,
+    );
+    return graphics;
+  });
+
   // 6. Voice: narration take (local TTS stand-in), then the voice approval.
   const take = await measure('6 Voice', async () => {
     const narration = base + '/voice/narration';
@@ -672,22 +700,6 @@ try {
     });
     assert.equal(voiced.status, 201, voiced.text);
     return t;
-  });
-
-  // 4. Media: no licensed footage exists for a synthetic topic, so every scene without a
-  // generated visual gets a documented renderer-built fallback (step 4 coverage, 109).
-  const fallbacks = await measure('4 Media (after the voice, 134)', async () => {
-    const plan = (await call('GET', base + '/scene-plan')).body.plan;
-    const gaps = plan.scenes.filter((x) => x.gaps.includes('no_medium'));
-    for (const s of gaps) {
-      const fb = await call('POST', base + '/media-coverage', {
-        segmentId: s.segmentId,
-        kind: 'generated_graphic',
-        reason: 'Synthetic 139: no licensed footage; renderer-built graphic.',
-      });
-      assert.ok(fb.status === 201 || fb.status === 200, fb.text);
-    }
-    return gaps.length;
   });
 
   // 7. Render (UI): save the scene plan, preflight green, "Generate Video", worker → MP4.

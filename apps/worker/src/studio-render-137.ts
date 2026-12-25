@@ -125,9 +125,10 @@ async function stageInputs(conn: Conn, claim: StudioRenderClaim, dir: string, me
         id: string;
         kind: string;
         credit: string | null;
+        duration_ms: number | null;
         key: string | null;
       }>(
-        `SELECT a.id, a.kind, a.creator AS credit,
+        `SELECT a.id, a.kind, a.creator AS credit, a.duration_ms,
            COALESCE(c.cache_key, (SELECT u.library_key FROM media_uploads u
              WHERE u.asset_id = a.id AND u.status = 'accepted' LIMIT 1)) AS key
          FROM media_assets a
@@ -165,6 +166,7 @@ async function stageInputs(conn: Conn, claim: StudioRenderClaim, dir: string, me
       id: r.id,
       kind: r.kind,
       credit: creditOf.get(r.id) ?? r.credit,
+      durationSeconds: r.duration_ms === null ? null : Number(r.duration_ms) / 1000,
     })),
   });
   writeFileSync(join(dir, 'scene.json'), JSON.stringify(document), { mode: 0o600 });

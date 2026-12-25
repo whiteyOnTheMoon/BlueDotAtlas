@@ -1,6 +1,6 @@
 # 159 – Geführter Produktions-Wizard
 
-Stand: 24.12.2026 · DEC-181, DEC-182 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
+Stand: 25.12.2026 · DEC-181, DEC-182, DEC-183 · Issue [#368](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/368)
 
 ## Ziel
 
@@ -8,19 +8,19 @@ Von der Themenwahl bis zum fertigen Film mit möglichst wenigen Knöpfen und Fre
 
 **Thema → Titel → Recherche → Skript → Medien → Stimme → Video → Veröffentlichen**
 
-Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückfrage durch und halten nur bei einem echten Problem an. Echte Freigaben gibt es nur drei: **Skript**, **Stimme** und **Veröffentlichen**. Bleibt immer gleich: Es wird nichts erfunden. Jeder Fakt braucht ein wörtliches Zitat aus einer gelesenen Seite.
+Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückfrage durch und halten nur bei einem echten Problem an. Echte Freigaben gibt es drei: **Skript**, **Stimme** und **Veröffentlichen**. Dazu kommt im Medienschritt die Rechtebestätigung „Use these media“: Ohne bestätigte Rechte wird kein Film gerendert. Bleibt immer gleich: Es wird nichts erfunden. Jeder Fakt braucht ein wörtliches Zitat aus einer gelesenen Seite.
 
 ## Umsetzung in vier Schritten (PRs)
 
 | PR | Inhalt | Stand |
 | --- | --- | --- |
 | 1 | Neuer Wizard mit 8 Schritten; Thema, Titel und automatische Recherche; alte Hinweise und Notiz-Gates entfernt | gemergt (#369) |
-| 2 | Skript in einem Durchgang (Gliederung, Text, Verlängerung, Bildideen) mit einer Freigabe | dieser Stand (DEC-182) |
-| 3 | Medien automatisch zuordnen; ein Clip darf über 2–3 Szenen laufen, wenn er zum Thema passt und Material knapp ist | geplant |
+| 2 | Skript in einem Durchgang (Gliederung, Text, Verlängerung, Bildideen) mit einer Freigabe | gemergt (#370) |
+| 3 | Medien automatisch zuordnen; ein Clip darf über 2–3 Szenen laufen, wenn er zum Thema passt und Material knapp ist | dieser Stand (DEC-183) |
 | 4 | Stimme und Video zusammengefasst | geplant |
 | M13 | Veröffentlichen | später |
 
-## Bedienung (Stand PR 2)
+## Bedienung (Stand PR 3)
 
 - **Dashboard:** „+ Create New Video“ legt mit einem Klick einen privaten Entwurf an („New video“) und öffnet den Wizard bei Schritt 1. Sprache, Ziellänge und Notiz bleiben in der Expertenansicht (Schritt „New Video“) änderbar.
 - **1 Thema** (`/admin/projects/<id>/produce/topic`): Themen aus den Nachrichtenquellen, die geeignetsten zuerst, mit Ampel. „Choose“ wählt das Thema und geht weiter.
@@ -39,7 +39,15 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
   5. Er füllt die Bildideen (116, kostenlos).
 
   Danach steht der ganze Text zum Lesen da, mit Länge und Version. **„Approve script“** gibt mit einem Klick alle Szenen und die Version frei. Sind noch Faktencheck-Befunde offen, ist der Knopf gesperrt. Unter „Edit scenes in detail“ (Szeneneditor 119) korrigierst du den Text oder markierst einen Fehlalarm, danach geht die Freigabe. Trägt das Material keine Gliederung, nennt der Wizard die Probleme und schickt dich zurück zur Recherche.
-- **5–7 Medien, Stimme, Video:** Vorerst die bekannten Panels aus dem Studio. Die PRs 3 und 4 kürzen sie.
+- **5 Medien (DEC-183):** Zwei Knöpfe.
+  - **„Find media“** startet die fälligen Medienjobs (134): Suche zum Thema und je Szene bei NASA und Wikimedia Commons, dann die Vorauswahl aus den Projektmedien (110). Hat eine Szene danach noch nichts, nimmt der Wizard den besten Szenenvorschlag (108) mit klarer Lizenz, also gemeinfrei, US-Regierungswerk, CC0, CC BY oder eigenes Werk. Er importiert ihn, gibt ihn für das Projekt frei (der Download startet, 105) und ordnet ihn der Szene zu. Je Lauf höchstens 12 Importe und 3 Versuche je Szene.
+  - Die Liste zeigt je Szene das Medium mit Anbieter, Lizenz (mit Link) und Credit. Bei Szenen ohne Material steht, was stattdessen kommt:
+    - **Ein Clip läuft weiter:** Der Clip der vorigen oder nächsten Szene läuft weiter, höchstens über **3 Szenen** hintereinander. Der Renderer setzt dort fort, wo die vorige Szene aufgehört hat, mit hartem Schnitt. Ist der Clip zu kurz, zeigt er dessen letzte Sekunden.
+    - **Grafik:** Sonst zeichnet der Renderer eine Grafik.
+    - Karten, Diagramme und Titel baut der Renderer ohnehin.
+  - **„Use these media“** ist die Rechtebestätigung. Sie trägt die dokumentierte Anbieterlizenz als geprüft ein (Vorschau und Film), bestätigt die Projektrechte (106) und die Szenen (110) und dokumentiert für jede Szene ohne Material den Fallback mit Begründung (109, auditiert). Medien mit unklarer Lizenz, Drittmaterial (099), Share-alike, NC/ND, gesperrtem Status oder fehlgeschlagenem Download bleiben draußen, mit Grund in der Liste. Ihre Szenen bekommen einen Fallback. Läuft noch ein Download, wartet der Knopf und die Seite prüft alle 10 s neu.
+  - Danach führt „Continue to voice →“ weiter. Medien von Hand wählen geht weiter in der Expertenansicht.
+- **6–7 Stimme, Video:** Vorerst die bekannten Panels aus dem Studio. PR 4 fasst sie zusammen.
 - **8 Veröffentlichen:** Platzhalter bis M12/M13.
 
 Die Schritte stehen oben als Leiste. Erledigte Schritte haben einen Haken, jeder Schritt ist jederzeit anklickbar.
@@ -53,6 +61,13 @@ API: `GET /api/v1/projects/<id>/research` (nur Admin). Antwort:
 - die Faktenzahlen (gesamt, aus Meldungen, Hintergrund);
 - die Schätzung `live` für alle geprüften Fakten jetzt;
 - die Schätzung `snapshot` für den letzten gespeicherten Snapshot.
+
+## Clip über mehrere Szenen
+
+- **Neue Fallback-Art `continue_clip`** in der Medienabdeckung (109), Migration `0040`.
+- **Scene Director (135):** Eine Szene ohne Medium mit diesem Fallback zeigt den Videoclip der Nachbarszene, zuerst den der vorigen, dann den der nächsten. Voraussetzung: Höchstens `MAX_CLIP_RUN` = 3 Szenen hintereinander zeigen denselben Clip. Geht das nicht, bekommt sie eine Grafik, mit Warnung. Still gefüllt wird nichts: Ohne dokumentierten Fallback bleibt die Lücke.
+- **Render (137):** Zeigen aufeinanderfolgende Szenen denselben Clip, beginnt jede dort, wo die vorige aufgehört hat (`assetInFrame`), mit hartem Schnitt statt Überblendung. Die Cliplänge kommt aus der Bibliothek (`duration_ms`).
+- **Gleiche Regel im Wizard:** `planSceneMedia` in `packages/core/src/guided-wizard.ts` rechnet dieselbe Regel für die Vorschau und die Fallbacks. `wizardLicenseConfirmation` entscheidet, welche Lizenzen der Wizard bestätigen darf.
 
 ## Expertenansicht und Bereinigung
 
@@ -69,11 +84,19 @@ Die reinen Regeln dazu (`packages/core/src/gating.ts`) sind gelöscht. Die echte
 ## Tests
 
 - `packages/core/tests/guided-wizard-159.test.mjs`: Schrittliste, Längenschätzung, keine doppelt gelesenen Hintergrundseiten.
+- `packages/core/tests/guided-media-159.test.mjs`:
+  - Clip läuft weiter, höchstens 3 Szenen;
+  - ohne Fallback nichts gefüllt;
+  - Clip ohne Rechte wird nie fortgesetzt;
+  - Render setzt den Clip fort und klemmt am Clipende;
+  - `planSceneMedia` gleich wie der Scene Director;
+  - nur klare, vollständige Lizenzen werden bestätigt.
 - `scripts/check-full-wizard-139.mjs`:
   - Anlegen, Thema und Titel laufen über den Wizard;
   - „Start research“ überspringt vorhandene Meldungsfakten und liest keine Seite doppelt;
   - danach entsteht Snapshot v2 mit 7 Fakten, offen als „kürzer als 8 Minuten“ markiert;
-  - „Write script“ plant, schreibt, erweitert kurze Szenen und füllt Bildideen; der ganze Text steht da; „Approve script“ gibt alle Szenen und die Version frei.
+  - „Write script“ plant, schreibt, erweitert kurze Szenen und füllt Bildideen; der ganze Text steht da; „Approve script“ gibt alle Szenen und die Version frei;
+  - „Find media“ mit abgeschalteten Anbietern (kein Netz), danach dokumentiert „Use these media“ für jede Szene ohne Material eine Grafik; die Abdeckung hat keine Lücke mehr.
 - Angepasst:
   - `check-projects-031`, `check-project-brief-131`, `check-ui-gate-074` und `check-ui-review-073` (Tastaturweg durch den Wizard; Barrierefreiheit von Themen- und Rechercheschritt);
   - `check-wizard-032`: Expertenansicht, 404 für unbekannte Schritte, alte Links führen zum Wizard.
