@@ -376,3 +376,22 @@ export {
   type PublishPackageDto,
   type PublishRender,
 } from './publish-package-service.js';
+export {
+  activeYoutubeConnection,
+  cancelYoutubeUpload,
+  claimYoutubeUpload,
+  enqueueYoutubeUpload,
+  failYoutubeUpload,
+  finishYoutubeUpload,
+  latestYoutubeUpload,
+  openToken,
+  revokeYoutubeConnection,
+  saveYoutubeConnection,
+  sealToken,
+  YoutubeUploadInvalid,
+  youtubeRefreshToken,
+  youtubeUploadProgress,
+  type YoutubeConnection,
+  type YoutubeUploadClaim,
+  type YoutubeUploadDto,
+} from './youtube-service.js';

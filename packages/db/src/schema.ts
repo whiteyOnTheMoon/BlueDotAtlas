@@ -1922,3 +1922,80 @@ export const publishPackages = pgTable(
     ),
   ],
 );
+
+/**
+ * Roadmap 140 (DEC-189): the one YouTube channel the studio uploads to. The OAuth refresh
+ * token is stored only encrypted (AES-256-GCM, key outside the database in the private
+ * YouTube env file). A disconnect marks the row revoked; a new connect is a new row.
+ */
+export const youtubeConnections = pgTable(
+  'youtube_connections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    channelId: text('channel_id').notNull(),
+    channelTitle: text('channel_title').notNull(),
+    tokenCipher: bytea('token_cipher').notNull(),
+    tokenIv: bytea('token_iv').notNull(),
+    tokenTag: bytea('token_tag').notNull(),
+    scope: text('scope').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [
+    // NULLs are distinct in a unique index, so the index is on a constant: one active row.
+    uniqueIndex('youtube_connections_one_active')
+      .on(sql`(true)`)
+      .where(sql`${table.revokedAt} IS NULL`),
+    check(
+      'youtube_connections_bounded',
+      sql`length(${table.channelId}) BETWEEN 1 AND 64 AND length(${table.channelTitle}) BETWEEN 1 AND 200 AND octet_length(${table.tokenIv}) = 12 AND octet_length(${table.tokenTag}) = 16 AND octet_length(${table.tokenCipher}) BETWEEN 1 AND 4096`,
+    ),
+  ],
+);
+
+/**
+ * Roadmap 140 (DEC-189): private YouTube upload of an approved publish package, started only
+ * by the editor's click. The uploader worker leases one at a time and resumes an interrupted
+ * upload through the stored resumable session. Never sets a video public.
+ */
+export const youtubeUploads = pgTable(
+  'youtube_uploads',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => videoProjects.id, { onDelete: 'restrict' }),
+    packageId: uuid('package_id')
+      .notNull()
+      .references(() => publishPackages.id, { onDelete: 'restrict' }),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => youtubeConnections.id, { onDelete: 'restrict' }),
+    status: text('status').notNull(),
+    attempt: integer('attempt').default(0).notNull(),
+    leaseToken: uuid('lease_token'),
+    leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }),
+    availableAt: timestamp('available_at', { withTimezone: true }).defaultNow().notNull(),
+    sessionUrl: text('session_url'),
+    bytesSent: bigint('bytes_sent', { mode: 'number' }).default(0).notNull(),
+    bytesTotal: bigint('bytes_total', { mode: 'number' }),
+    youtubeVideoId: text('youtube_video_id'),
+    thumbnailSet: boolean('thumbnail_set'),
+    note: text('note'),
+    errorCode: text('error_code'),
+    errorMessage: text('error_message'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('youtube_uploads_one_open')
+      .on(table.packageId)
+      .where(sql`${table.status} IN ('queued', 'uploading', 'uploaded')`),
+    index('youtube_uploads_dispatch_idx').on(table.status, table.availableAt),
+    check(
+      'youtube_uploads_bounded',
+      sql`${table.status} IN ('queued', 'uploading', 'uploaded', 'failed', 'cancelled') AND ${table.attempt} BETWEEN 0 AND 10 AND ${table.bytesSent} >= 0 AND (${table.status} <> 'uploaded' OR ${table.youtubeVideoId} ~ '^[A-Za-z0-9_-]{6,20}$') AND (${table.sessionUrl} IS NULL OR ${table.sessionUrl} LIKE 'https://www.googleapis.com/upload/youtube/v3/videos?%') AND (${table.errorMessage} IS NULL OR length(${table.errorMessage}) <= 500)`,
+    ),
+  ],
+);

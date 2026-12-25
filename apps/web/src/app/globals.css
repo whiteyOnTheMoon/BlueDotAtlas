@@ -3034,3 +3034,15 @@ a.wizard-step-button:focus-visible {
   margin-top: 0.75rem;
   border-radius: 8px;
 }
+
+/* Roadmap 140: YouTube upload in step 8. */
+.guided-youtube {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border, #d7e3ee);
+}
+.guided-youtube progress {
+  width: 100%;
+  max-width: 640px;
+  height: 0.75rem;
+}

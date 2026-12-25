@@ -38,6 +38,9 @@ services:
       # project folder (0600, Git- and Docker-ignored); read only when present.
       - path: ./.private-046/secrets/.env.gemini
         required: false
+      # Roadmap 140/DEC-189: YouTube OAuth client and token key, same rules as the Gemini file.
+      - path: ./.private-046/secrets/.env.youtube
+        required: false
     restart: unless-stopped
     depends_on:
       db:

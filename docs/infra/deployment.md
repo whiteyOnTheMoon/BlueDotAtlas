@@ -260,7 +260,7 @@ Der Cache ergänzt dasselbe Overlay `compose.media.yml` um den Dienst `media-fet
 Einrichtung als eigener Betreiberschritt, wenn 103 schon läuft:
 
 1. Images bauen: `docker compose build web media media-fetch`.
-2. Die Migrationen `0027_project_media_104`, `0028_media_cache_105`, `0029_project_media_rights_106` (Rechte pro Projekt, DEC-156) `0030_media_search_107` (erste Mediensuche, DEC-157), `0031_scene_media_108` (Szenensuche, DEC-158) `0032_media_coverage_109` (Fallbacks der Medienabdeckung, DEC-159) `0033_media_selection_110` (Medienauswahl je Szene, DEC-160) `0034_project_lifecycle_130` (Projekt-Lebenszyklus, DEC-161) `0035_project_brief_131` (Projektbasis aus Schritt 1, DEC-162) `0036_source_register_132` (Quellenrevisionen und eingefrorener Quellenstand, DEC-163) `0037_media_workflow_134` (Protokoll der Medien-Orchestrierung, DEC-165) `0038_scene_plans_135` (Szenenpläne, DEC-166) `0039_render_control_137` (Abbruchwunsch und Renderprotokoll, DEC-168) `0040_media_continue_clip_159` (Fallback „Clip läuft weiter“, DEC-183) und `0041_publish_package_141` (Veröffentlichungspaket und Thumbnail, DEC-188) einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
+2. Die Migrationen `0027_project_media_104`, `0028_media_cache_105`, `0029_project_media_rights_106` (Rechte pro Projekt, DEC-156) `0030_media_search_107` (erste Mediensuche, DEC-157), `0031_scene_media_108` (Szenensuche, DEC-158) `0032_media_coverage_109` (Fallbacks der Medienabdeckung, DEC-159) `0033_media_selection_110` (Medienauswahl je Szene, DEC-160) `0034_project_lifecycle_130` (Projekt-Lebenszyklus, DEC-161) `0035_project_brief_131` (Projektbasis aus Schritt 1, DEC-162) `0036_source_register_132` (Quellenrevisionen und eingefrorener Quellenstand, DEC-163) `0037_media_workflow_134` (Protokoll der Medien-Orchestrierung, DEC-165) `0038_scene_plans_135` (Szenenpläne, DEC-166) `0039_render_control_137` (Abbruchwunsch und Renderprotokoll, DEC-168) `0040_media_continue_clip_159` (Fallback „Clip läuft weiter“, DEC-183) `0041_publish_package_141` (Veröffentlichungspaket und Thumbnail, DEC-188) und `0042_youtube_upload_140` (YouTube-Upload, DEC-189) einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
 3. Starten: `docker compose up -d --no-build --no-deps --wait web`, `docker compose up -d --no-build --no-deps media` und `docker compose up -d --no-build --no-deps media-fetch`.
 
 Im Log von `media-fetch` stehen nur Zeilen wie `105 fetch downloaded <asset-id>`, im Log von `media` `105 ready <asset-id>` oder `105 failed <asset-id> <grund>`.
@@ -288,3 +288,41 @@ Einrichtung als eigener Betreiberschritt, nur mit Freigabe:
 6. Den Worker starten: `docker compose --profile studio-render up -d --no-build --no-deps studio-render`.
 
 Im Log stehen nur `137 RENDER CLAIMED|SUCCEEDED|CANCELLED|FAILED <job>`.
+
+## YouTube-Upload, privat (140, DEC-189)
+
+Schritt 8 lädt ein freigegebenes Veröffentlichungspaket mit einem Klick als **privates** Video auf YouTube hoch. Öffentlich stellst du es selbst in YouTube Studio. Den Upload übernimmt der Opt-in-Dienst `youtube-upload` (`compose.youtube.yml`):
+
+- **Image und Rechte:** Worker-Image ohne ffmpeg; Internet und Datenbank; Filme nur lesend aus `/bda-media`.
+- **Grenzen:** 0,25 CPU / 256 MB, read-only, ohne Capabilities.
+- **Ablauf:** ein Upload nach dem anderen, fortsetzbar in 8-MB-Stücken. Ein abgebrochener Upload macht an der Stelle weiter, die YouTube bestätigt hat.
+
+**Google einrichten (einmalig, im Browser):**
+
+1. In der Google Cloud Console ein Projekt anlegen und die **YouTube Data API v3** aktivieren.
+2. Den OAuth-Zustimmungsbildschirm einrichten: Typ „Extern“, Scopes `youtube.upload` und `youtube.readonly`. Den Veröffentlichungsstatus auf **„In Produktion“** stellen; im Testmodus läuft die Verbindung nach 7 Tagen ab.
+3. Eine OAuth-Client-ID vom Typ **„Webanwendung“** anlegen. Als autorisierte Weiterleitungs-URI genau `https://<deine-studio-domain>/api/v1/youtube/callback` eintragen.
+4. **Wichtig:** Videos, die über ein **ungeprüftes** API-Projekt hochgeladen werden, sperrt YouTube dauerhaft auf „privat“. Damit du sie selbst öffentlich stellen kannst, muss das Projekt das kostenlose YouTube-API-Audit bestehen (Formular „YouTube API Services – Audit and Quota Extension“). Bis dahin bleiben Uploads privat. Der manuelle Weg funktioniert immer: MP4 und Thumbnail in Schritt 8 herunterladen und Titel, Beschreibung und Tags in YouTube Studio einfügen.
+
+**Auf dem VPS (nur mit Freigabe):**
+
+1. Die private Datei `.private-046/secrets/.env.youtube` anlegen: Rechte `0600`, Eigentümer `BDA_WEB_UID`, nie committen, nie in den Chat. Inhalt:
+   - `BDA_YOUTUBE_CLIENT_ID=…`
+   - `BDA_YOUTUBE_CLIENT_SECRET=…`
+   - `BDA_YOUTUBE_REDIRECT_URI=https://<deine-studio-domain>/api/v1/youtube/callback`
+   - `BDA_YOUTUBE_TOKEN_KEY=` mit dem Ergebnis von `openssl rand -base64 32`
+
+   Mit diesem Schlüssel wird das Google-Token in der Datenbank verschlüsselt. Geht er verloren, muss YouTube neu verbunden werden.
+2. Migration `0042_youtube_upload_140` einspielen: `docker compose --profile maintenance run --rm --no-deps migrate`.
+3. `compose.youtube.yml` an `COMPOSE_FILE` anhängen.
+4. Neu bauen: `docker compose build web youtube-upload`.
+5. `web` neu starten: `docker compose up -d --no-build --no-deps --wait web`. `web` liest `.env.youtube` für die Verbindung.
+6. Den Uploader starten: `docker compose --profile youtube up -d --no-build --no-deps youtube-upload`.
+7. Im Admin `/admin/youtube` öffnen, auf „Connect YouTube“ klicken und bei Google zustimmen.
+
+**Sicherheit:**
+
+- Client-Secret und Schlüssel liegen nur in der privaten Datei.
+- Das Refresh-Token liegt nur verschlüsselt in der Datenbank (AES-256-GCM).
+- „Disconnect“ widerruft es auch bei Google.
+- Im Log stehen nur `140 UPLOAD UPLOADED|FAILED <upload-id> <code>`.
