@@ -168,9 +168,14 @@ export function renderScene({ doc, assets, narration, introAudio, music = null, 
         assert.ok(asset && existsSync(asset.file), `missing staged asset ${shot.assetIds[0]}`);
         const still = isStillImage(asset.file);
         if (still) inputs.push('-loop', '1', '-framerate', String(FPS), '-i', asset.file);
-        else inputs.push('-ss', sec(shot.assetInFrame ?? 0), '-i', asset.file);
+        else {
+          // 159: never seek past the end of a clip (no frames at all); start at most 0.5 s before it.
+          const length = Number(probe(asset.file).format?.duration) || 0;
+          const start = Math.min((shot.assetInFrame ?? 0) / FPS, Math.max(0, length - 0.5));
+          inputs.push('-ss', start.toFixed(6), '-i', asset.file);
+        }
         // 159: a clip shorter than its shot holds its last frame instead of failing the film.
-        const pad = still || shot.kind.startsWith('brand_') ? '' : ',tpad=stop_mode=clone:stop=-1';
+        const pad = still || shot.kind.startsWith('brand_') ? '' : `,tpad=stop_mode=clone:stop=${n}`;
         const fit = `fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},setsar=1${pad}`;
         const camera = shot.kind.startsWith('brand_') ? '' : ',' + cameraFilter(shot.animation, n);
         // The brand intro is exactly its own length (V14); its outgoing blend

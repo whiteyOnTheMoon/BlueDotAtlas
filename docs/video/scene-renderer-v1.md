@@ -98,6 +98,6 @@ Musikbett (043-Ducking), Farbkorrektur-Angleichung (057, zweiter Teil), Karten a
 ## Fotos, kurze Clips und Textkarten (Renderer `scene-v1.3-stills`, 26.12.2026)
 
 - **Fotos** (JPEG, PNG, WebP …) werden über die ganze Shot-Länge wiederholt. Vorher las der Renderer aus einem Foto nur ein einziges Bild, und der Film brach mit „expected N frames (source too short?) … 1 !== N“ ab (VPS-Render, Szene 6).
-- **Clips, die kürzer sind als ihr Shot,** halten ihr letztes Bild (`tpad=stop_mode=clone`). Kein Abbruch mehr, im Sinne von „Hinweise statt Blocker“.
+- **Clips, die kürzer sind als ihr Shot,** halten ihr letztes Bild (`tpad=stop_mode=clone`). Ein Startpunkt hinter dem Clipende wird auf 0,5 s vor dem Ende gesetzt. Kein Abbruch mehr, im Sinne von „Hinweise statt Blocker“.
 - **Textkarten ohne Medium** werden einmal gezeichnet und wiederholt, nicht mehr Bild für Bild mit `rsvg-convert`. Vorher brauchte eine 30-Sekunden-Karte über 20 Minuten.
 - **Selbsttest `--synthetic`:** deckt jetzt ein Foto (S3) und einen zu kurzen Clip (S5) ab. Alte Renderteile werden wegen der neuen Version nicht wiederverwendet.
