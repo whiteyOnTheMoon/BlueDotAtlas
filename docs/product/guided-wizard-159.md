@@ -22,7 +22,7 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
 | 6 | Fehlende Bildideen werden bei der Freigabe ergänzt, Fehler werden angezeigt | gemergt (#374) |
 | 7 | Audio-Prüfung nur noch als Hinweis, keine Bestätigung pro Segment | gemergt (#375) |
 | 8 | Kleine Bilder nur als Warnung; Ladekreisel überall | dieser Stand (DEC-187) |
-| M13 | Veröffentlichen | Paket (141); Upload folgt (140) |
+| M13 | Veröffentlichen | Paket (141) und privater Upload (140) |
 
 ## Bedienung (Stand PR 4)
 
@@ -62,7 +62,7 @@ Jeder Schritt hat **eine** Hauptaktion. Automatische Schritte laufen ohne Rückf
   - **„Generate video“** speichert den Szenenplan (135), läuft durch alle Render-Prüfungen (136) und reiht den Render ein (137). Was fehlt, nennt der Wizard mit dem Schritt, in dem es zu beheben ist.
   - Fortschritt, Abbrechen, Wiederholen, Player und Download zeigt die Render-Steuerung. Szenenplan, Prüfliste und Produktionsprotokoll liegen darunter zum Aufklappen.
 - **Laden (26.12.2026):** Der Wizard zeigt sofort „Loading the project…“ und dann den Schritt, sobald das Projekt da ist. Die Häkchen der Schritte füllen sich, sobald der jeweilige Status antwortet; ein langsamer Status hält die Seite nicht mehr auf. Läuft ein aktueller Render, gilt auch Schritt 5 als erledigt.
-- **8 Veröffentlichen:** Veröffentlichungspaket (141, DEC-188): Titel, Beschreibung mit Kapiteln, Quellen und Bildnachweisen, Tags und ein Thumbnail aus einem Standbild des Films, eine Freigabe „Approve package“. Der private YouTube-Upload folgt mit 140 ([Doku](publish-package-141.md)).
+- **8 Veröffentlichen:** Veröffentlichungspaket (141, DEC-188): Titel, Beschreibung mit Kapiteln, Quellen und Bildnachweisen, Tags und ein Thumbnail aus einem Standbild des Films, eine Freigabe „Approve package“. Danach lädt „Upload to YouTube (private)“ das Paket als privates Video hoch (140, DEC-189; [Paket](publish-package-141.md), [Upload](youtube-upload-140.md)).
 
 Die Schritte stehen oben als Leiste. Erledigte Schritte haben einen Haken, jeder Schritt ist jederzeit anklickbar.
 

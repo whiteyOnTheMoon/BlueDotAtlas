@@ -12,7 +12,8 @@
     "start:ingest-083": "node dist/run-ingest-083.js",
     "start:media-103": "node dist/run-media-103.js",
     "start:media-fetch-105": "node dist/run-media-fetch-105.js",
-    "start:studio-render-137": "node dist/run-studio-render-137.js"
+    "start:studio-render-137": "node dist/run-studio-render-137.js",
+    "start:youtube-upload-140": "node dist/run-youtube-upload-140.js"
   },
   "dependencies": {
     "@bluedotatlas/core": "workspace:*",

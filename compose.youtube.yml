@@ -1,0 +1,47 @@
+# Roadmap 140 (DEC-189): private YouTube upload. Opt-in overlay on top of compose.media.yml,
+# compose.render-046.yml and compose.studio-render.yml (the films live in the private media root).
+# The uploader takes the uploads the editor queued with "Upload to YouTube (private)" in wizard
+# step 8, one at a time, resumable. Internet (Google only by use) and the database; the films are
+# mounted read-only. It never sets a video public.
+#   Private settings: .private-046/secrets/.env.youtube (0600, Git- and Docker-ignored):
+#   BDA_YOUTUBE_CLIENT_ID, BDA_YOUTUBE_CLIENT_SECRET, BDA_YOUTUBE_REDIRECT_URI, BDA_YOUTUBE_TOKEN_KEY
+services:
+  youtube-upload:
+    profiles: [youtube]
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: worker
+    command: ['node', 'apps/worker/dist/run-youtube-upload-140.js']
+    user: '${BDA_WEB_UID:-1000}:${BDA_WEB_GID:-1000}'
+    env_file:
+      - ${BDA_WEB_ENV_FILE:?Specify an externally stored private web env file}
+      - path: ./.private-046/secrets/.env.youtube
+        required: true
+    environment:
+      NODE_ENV: production
+    volumes:
+      - type: bind
+        source: ${BDA_046_MEDIA_HOST:?Specify existing private operator-owned media directory}
+        target: /bda-media
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+    cpus: 0.25
+    mem_limit: 256m
+    pids_limit: 100
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - edge
+      - private_db

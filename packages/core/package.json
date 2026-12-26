@@ -63,7 +63,8 @@
     "./narration-audio": "./dist/narration-audio.js",
     "./audio-qa": "./dist/audio-qa.js",
     "./narration-timing": "./dist/narration-timing.js",
-    "./voice-approval": "./dist/voice-approval.js"
+    "./voice-approval": "./dist/voice-approval.js",
+    "./youtube-upload": "./dist/youtube-upload.js"
   },
   "dependencies": {
     "zod": "4.6.7"

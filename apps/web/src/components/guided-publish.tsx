@@ -2,6 +2,7 @@
 
 import '@fontsource/space-grotesk/700.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { YoutubeUploadPanel } from './youtube-upload';
 import { brandBackground, canvasJpeg, drawThumbnail, grabFrame } from '../lib/publish-thumbnail';
 
 /**
@@ -9,7 +10,7 @@ import { brandBackground, canvasJpeg, drawThumbnail, grabFrame } from '../lib/pu
  * chapters, sources, media credits) and tags are proposed from the finished film and can be
  * edited; the thumbnail is drawn from a frame of the film in the approved template. "Approve
  * package" stores everything as the version for the upload. Only YouTube's own hard limits
- * block; everything else is the editor's call. Nothing is uploaded or published here.
+ * block; everything else is the editor's call. The private YouTube upload (140) follows below; nothing is made public here.
  */
 
 type Render = {
@@ -258,7 +259,7 @@ export function GuidedPublish({
         The package is built from the finished film: title, a summary, chapters from the scene
         times, the sources of the facts it states and the credits of every picture it shows. Edit
         anything, choose the thumbnail picture, then approve. Affiliate links go at the end of the
-        description. Nothing is uploaded yet.
+        description. The upload to YouTube is private; you make the video public in YouTube Studio.
       </p>
       <div
         className="guided-result guided-publish"
@@ -435,12 +436,13 @@ export function GuidedPublish({
             </a>
           ) : null}
         </div>
-        {approved && !changed ? (
-          <p className="muted" data-publish-next>
-            Approved. The YouTube upload (private) follows as the next part of this step.
-          </p>
-        ) : null}
       </div>
+      <YoutubeUploadPanel
+        projectId={projectId}
+        packageVersion={approved ? state.saved!.version : null}
+        ready={!!approved && !changed}
+        readonly={readonly}
+      />
     </>
   );
 }

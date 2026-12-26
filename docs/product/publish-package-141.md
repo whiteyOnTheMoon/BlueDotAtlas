@@ -2,7 +2,7 @@
 
 **Roadmap:** 141 · **Issue:** [#165](https://github.com/whiteyOnTheMoon/BlueDotAtlas/issues/165) · **Entscheidung:** DEC-188 · **Stand:** 26.12.2026
 
-Schritt 8 bereitet den YouTube-Upload vor. Er lädt nichts hoch und veröffentlicht nichts. Der private Upload folgt als eigener Teil (140).
+Schritt 8 bereitet den YouTube-Upload vor. Er selbst lädt nichts hoch und veröffentlicht nichts. Den privaten Upload startet danach ein eigener Klick ([140](youtube-upload-140.md)).
 
 ## Was der Wizard vorschlägt
 

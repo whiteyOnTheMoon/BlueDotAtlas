@@ -98,6 +98,10 @@ jobs:
           node scripts/check-compose-029.mjs "$RUNNER_TEMP/compose-media-tunnel.json" tunnel
           # Roadmap 137: the studio render overlay resolves (config only, never started in CI).
           BDA_046_MEDIA_HOST="$RUNNER_TEMP" BDA_PILOT_046_GIT_SHA=ci-config-only docker compose --profile studio-render -f compose.yml -f compose.media.yml -f compose.render-046.yml -f compose.studio-render.yml config --quiet
+          # Roadmap 140: the YouTube upload overlay resolves (config only, never started in CI).
+          mkdir -p .private-046/secrets && : > .private-046/secrets/.env.youtube
+          BDA_046_MEDIA_HOST="$RUNNER_TEMP" BDA_PILOT_046_GIT_SHA=ci-config-only docker compose --profile studio-render --profile youtube -f compose.yml -f compose.media.yml -f compose.render-046.yml -f compose.studio-render.yml -f compose.youtube.yml config --quiet
+          rm -f .private-046/secrets/.env.youtube
           docker compose -f compose.yml -f compose.loopback.yml build web
           docker compose -f compose.yml -f compose.loopback.yml up -d --wait --wait-timeout 120 db web
           docker compose -f compose.yml -f compose.loopback.yml ps

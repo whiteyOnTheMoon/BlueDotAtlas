@@ -24,6 +24,7 @@ import {
 import { sameOrigin } from './admin-auth';
 import { adminGate, databaseAction, methodDenied, problem, result } from './api-v1';
 import { jsonBody } from './sources-api';
+import { youtubeUploadState } from './youtube-api';
 
 /**
  * Roadmap 141 (DEC-188): wizard step 8, the publish package of the newest finished render.
@@ -149,6 +150,7 @@ export async function readPublishRoute(request: NextRequest, params: Promise<{ i
           ? { ...saved, thumbnailUrl: thumbUrl(id, saved.thumbnailId), current: !!current }
           : null,
         issues: packageIssues(texts),
+        youtube: await youtubeUploadState(connection, id),
       });
     } catch (error) {
       const response = known(error);
