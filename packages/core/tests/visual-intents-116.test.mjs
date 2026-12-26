@@ -50,7 +50,7 @@ test('116: apply fills every segment, keeps manual intents, lint passes', () => 
   assert.deepEqual(changedSegments, ['g-science-1']);
   assert.equal(script.sections[0].status, 'approved', 'untouched approved section stays approved');
   assert.deepEqual(script.sections[0].segments[0].visualIntent, doc.sections[0].segments[0].visualIntent);
-  assert.equal(script.sections[1].segments[0].visualIntent.kind, 'diagram');
+  assert.equal(script.sections[1].segments[0].visualIntent.kind, 'footage', 'DEC-190: derived intents are footage');
   assert.equal(validateScriptDocument(script).ok, true);
   assert.equal(lintVisualIntents(script).ok, true);
   const report = visualIntentsReport(script);
@@ -76,7 +76,7 @@ test('116: missing visuals and default text cards fail the lint; monotony warns'
   assert.ok(lintVisualIntents(many).findings.some((f) => f.code === 'monotony'));
 });
 
-test('159: renderer-built visuals take at most a third of the scenes, never two in a row', () => {
+test('159/DEC-190: derived intents are always footage (renderer visuals only by hand)', () => {
   const example = JSON.parse(readFileSync(new URL('../../../docs/editorial/script.v1.example.json', import.meta.url)));
   const doc = validateScriptDocument(example).document;
   // Twelve scenes that all read as maps or charts on their own (long 8–10 minute script).
@@ -89,9 +89,7 @@ test('159: renderer-built visuals take at most a third of the scenes, never two 
   const { script } = applyVisualIntents(doc, brief, null);
   const kinds = script.sections[0].segments.map((g) => g.visualIntent.kind);
   const generated = kinds.map((k) => ['map', 'chart', 'diagram', 'timeline'].includes(k));
-  assert.ok(generated.filter(Boolean).length <= 4, kinds.join(','));
-  assert.ok(generated.filter(Boolean).length >= 1, kinds.join(','));
-  assert.ok(!generated.some((g, i) => g && generated[i + 1]), 'no two in a row: ' + kinds);
+  assert.equal(generated.filter(Boolean).length, 0, kinds.join(','));
   const footage = script.sections[0].segments.find((g) => g.visualIntent.kind === 'footage');
   assert.match(footage.visualIntent.subject, /^Storm Synth in Synth Coast: /);
   assert.equal(footage.animationIntent.kind, 'none');

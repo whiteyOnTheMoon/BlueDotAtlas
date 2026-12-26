@@ -468,7 +468,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         if (want) assert.equal(sha256File(entry.file), want, `${id} SHA-256 mismatch`);
       }
       const introId = doc.scenes[0].shots[0].assetIds[0];
-      renderScene({ doc, assets, narration: get('--narration'), introAudio: assets[introId]?.file, out });
+      // DEC-190: optional own music bed (--music) and the documentary look (--grade), as in 063.
+      const music = args.includes('--music') ? get('--music') : null;
+      renderScene({ doc, assets, narration: get('--narration'), introAudio: assets[introId]?.file, out, music, grade: args.includes('--grade') });
     }
   } catch (error) {
     console.error('SCENE V1 FAILED: ' + String(error?.message ?? error).slice(0, 900));

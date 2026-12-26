@@ -1,6 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { renderPreflight } from '@bluedotatlas/core/render-preflight';
-import { renderEtaMinutes, STUDIO_RENDER_VERSION } from '@bluedotatlas/core/studio-render';
+import {
+  BRAND_INTRO_FRAMES,
+  BRAND_OUTRO_FRAMES,
+  renderEtaMinutes,
+  STUDIO_RENDER_VERSION,
+} from '@bluedotatlas/core/studio-render';
 import {
   cancelStudioRender,
   enqueueStudioRender,
@@ -90,7 +95,8 @@ async function startRender(connection: Connection, projectId: string, retryOf: s
     scriptVersion: saved.scriptVersion,
     takeId: narration.takeId,
     timingHash: narration.timingHash,
-    filmSeconds: narration.durationSeconds,
+    // DEC-190: narration plus brand intro and outro.
+    filmSeconds: narration.durationSeconds + (BRAND_INTRO_FRAMES + BRAND_OUTRO_FRAMES) / 30,
     retryOf,
   });
   return result({ ...job, ...(await renderList(connection, projectId)) }, 202);

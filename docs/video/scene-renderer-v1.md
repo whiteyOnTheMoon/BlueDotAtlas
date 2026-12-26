@@ -78,6 +78,7 @@ node scripts/render-scene-v1.mjs --scene docs/pilot/60s-script-v2.scene.json \
 ```
 
 - **Asset-Zuordnung:** `asset-map.json` ordnet jede `assetId` ihrer privaten Datei zu (`{"ID": {"file": "/abs/pfad.mp4"}}`). Steht im Szenendokument ein SHA-256, prüft der Renderer ihn vor dem Rendern.
+- **Optional (DEC-190):** `--grade` gibt den Dokumentar-Look (nicht auf Brand-Clips). `--music <wav>` legt einen Musikteppich unter die Stimme: Er setzt nach dem Intro ein, duckt unter der Narration und blendet vor dem Ende aus. Der Studio-Render (137) nutzt beides.
 - **Ausgabe:** `scene-v1.mp4` und `scene-v1.mp4.receipt.json`. Es wird nichts überschrieben. Nach einem Abbruch denselben Befehl erneut ausführen, dann setzt er fort (062).
 
 ## Nachweise

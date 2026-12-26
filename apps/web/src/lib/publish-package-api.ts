@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { INTRO_SECONDS } from '@bluedotatlas/core/studio-render';
 import {
   buildPublishPackage,
   composeDescription,
@@ -73,8 +74,9 @@ async function packageFacts(connection: Connection, projectId: string) {
   const doc = script.document;
   const scenes = ((plan.scenes as PlanScene[] | undefined) ?? []).map((s) => ({
     sectionId: s.sectionId,
-    start: s.start,
-    end: s.end,
+    // DEC-190: the film opens with the brand intro; chapters follow the picture.
+    start: s.start === null ? null : s.start + INTRO_SECONDS,
+    end: s.end === null ? null : s.end + INTRO_SECONDS,
     assetIds: s.medium?.type === 'media' ? (s.medium.assetIds ?? []) : [],
   }));
   const input: PackageInput = {

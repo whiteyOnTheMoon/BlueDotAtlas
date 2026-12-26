@@ -14,11 +14,16 @@
    - Er holt Jobs per Lease (60 s, Heartbeat alle 2 s).
    - Er baut die Eingaben neu und prüft sie gegen das Manifest: Szenenplan-Hash, Narration mit identischem Timing-Hash, Mediendateien aus Bibliothek und Medien-Cache. Weicht etwas ab, endet der Job mit `inputs_changed`.
    - Aus dem Szenenplan wird ein Szenendokument V1:
+     - vorn das Brand-Intro (2,5 s, mit Intro-Sound), hinten das Brand-Outro (6 s), wie im Hurricane-Film (DEC-190);
      - eine Einstellung je Szene;
-     - Fotos mit Ken-Burns-Fahrt, Videos mit leichter Kamerafahrt, beide mit Credit-Zeile;
-     - Szenen ohne Medium (begründeter Fallback) als Texttafel mit dem Bildmotiv;
+     - Fotos abwechselnd mit Ken-Burns- und Rückwärtsfahrt, Videos mit leichter Kamerafahrt, beide mit Credit-Zeile;
+     - **Footage überall (DEC-190):** Eine Szene ohne eigenes Medium lässt den Clip der Vorszene weiterlaufen, solange er reicht. Sonst nimmt sie das nächstgelegene andere Medium des Films. Eine Texttafel erscheint nur, wenn der Film gar kein Bild hat;
      - Überblendungen von 10 Frames.
-   - Er rendert mit dem Scene-V1-Renderer (FFmpeg, rsvg, kein Browser, kein Internet).
+   - Die Narration beginnt nach dem Intro.
+   - Der Worker erzeugt einen eigenen Musikteppich mit `scripts/generate-music-063.py`, synthetisch und ohne Lizenzfragen.
+     - Die Musik setzt nach dem Intro ein, duckt unter der Stimme und blendet vor dem Ende aus.
+     - Fehlt der Generator, rendert der Worker ohne Musik und vermerkt das im Protokoll. Das ist ein Hinweis, kein Blocker.
+   - Er rendert mit dem Scene-V1-Renderer (FFmpeg, rsvg, kein Browser, kein Internet), mit dem Dokumentar-Look (`--grade`). Der Look gilt nicht für die Brand-Clips.
 4. **Prüfung und Abschluss:** Der Worker vergleicht ffprobe-Dauer und Receipt-SHA-256 und legt den Film als `rendered/jobs/<job>.mp4` ab. Artefakt, Video (`rendered`) und Job (`succeeded`) werden in einer Transaktion festgeschrieben. Der Film bleibt privat (`rights_status` ungeprüft), nichts wird veröffentlicht.
 
 ## Steuerung
@@ -68,5 +73,6 @@
 
 ## Grenzen
 
-- Szenen mit begründetem Fallback erscheinen als Texttafel. Echte Karten- und Diagrammgrafiken aus 055/056 sind noch nicht an den Szenenplan angebunden.
+- Echte Karten- und Diagrammgrafiken aus 055/056 sind noch nicht an den Szenenplan angebunden. Seit DEC-190 leitet die Bildabsicht daher immer Footage ab. Grafik-Absichten gibt es nur noch von Hand, und auch sie zeigen ein Medium des Films.
+- Kapitelmarken im Veröffentlichungspaket (141) sind um das Intro (2,5 s) verschoben. Die Filmlänge im Manifest enthält Intro und Outro.
 - Ein abgebrochener Render startet nie von selbst neu. Ein Neustart rendert vollständig neu; die Wiederaufnahme aus 062 wird hier nicht genutzt.

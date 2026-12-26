@@ -13,7 +13,13 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { assembleNarration, buildNarrationTiming } from '@bluedotatlas/core/narration-timing';
 import type { ScenePlan } from '@bluedotatlas/core/scene-director';
-import { assetRefId, compileSceneDocument } from '@bluedotatlas/core/studio-render';
+import {
+  assetRefId,
+  BRAND_INTRO_ID,
+  BRAND_OUTRO_ID,
+  compileSceneDocument,
+  INTRO_SECONDS,
+} from '@bluedotatlas/core/studio-render';
 import { canonicalJson } from '@bluedotatlas/core/topic-snapshot';
 import {
   cancelRunningStudioRender,
@@ -108,7 +114,10 @@ async function stageInputs(conn: Conn, claim: StudioRenderClaim, dir: string, me
   const hash = createHash('sha256').update(canonicalJson(timing)).digest('hex');
   if (hash !== m.timingHash || timing.sampleRate === null)
     throw new JobError('inputs_changed', 'The narration timing differs from the approved timing');
-  const pcm = assembleNarration(timing, inputs);
+  const voice = assembleNarration(timing, inputs);
+  // DEC-190: the narration starts after the brand intro (silence under the intro).
+  const pcm = new Int16Array(Math.round(INTRO_SECONDS * timing.sampleRate) + voice.length);
+  pcm.set(voice, pcm.length - voice.length);
   const narration = join(dir, 'narration.wav');
   writeFileSync(
     narration,
@@ -157,9 +166,20 @@ async function stageInputs(conn: Conn, claim: StudioRenderClaim, dir: string, me
     );
     assets[assetRefId(r.id)] = { file };
   }
+  // DEC-190: the approved brand clips (committed in the repository, baked into the image).
+  for (const [id, name] of [
+    [BRAND_INTRO_ID, 'BlueDotAtlas Intro.mp4'],
+    [BRAND_OUTRO_ID, 'BlueDotAtlas_Outro.mp4'],
+  ] as const) {
+    const file = join(ROOT, 'assets/brand/motion/final', name);
+    if (!existsSync(file))
+      throw new JobError('media_missing', 'The brand intro or outro is missing');
+    assets[id] = { file };
+  }
   const { document } = compileSceneDocument({
     jobId: claim.id,
     title: saved.title,
+    brand: true,
     plan,
     texts,
     media: rows.rows.map((r) => ({
@@ -171,7 +191,27 @@ async function stageInputs(conn: Conn, claim: StudioRenderClaim, dir: string, me
   });
   writeFileSync(join(dir, 'scene.json'), JSON.stringify(document), { mode: 0o600 });
   writeFileSync(join(dir, 'assets.json'), JSON.stringify(assets), { mode: 0o600 });
-  return { narration, shots: document.scenes.length };
+  const music = makeMusic(dir, document.durationFrames / 30);
+  return { narration, shots: document.scenes.length, music };
+}
+
+/**
+ * DEC-190: the film's own music bed, synthesized from code like the hurricane film (063, no
+ * samples, no licence questions). A missing generator is a hint, not a blocker: the film is
+ * then rendered without music and the log says so.
+ */
+function makeMusic(dir: string, seconds: number): string | null {
+  const file = join(dir, 'music.wav');
+  const run = spawnSync(
+    'python3',
+    ['-I', join(ROOT, 'scripts/generate-music-063.py'), file, seconds.toFixed(3)],
+    {
+      encoding: 'utf8',
+      timeout: 20 * 60_000,
+      env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: process.env.HOME ?? '/tmp' },
+    },
+  );
+  return run.status === 0 && existsSync(file) ? file : null;
 }
 
 /** Renderer lines `SCENE V1 SHOT i/n …` map to 5–85 %; the film pass to 95 %. */
@@ -187,6 +227,7 @@ function runRenderer(
   out: string,
   signal: AbortSignal,
   onLine: (line: string) => void,
+  music: string | null,
 ) {
   return new Promise<void>((done, reject) => {
     const child = spawn(
@@ -201,6 +242,8 @@ function runRenderer(
         join(dir, 'narration.wav'),
         '--out',
         out,
+        '--grade',
+        ...(music ? ['--music', music] : []),
       ],
       {
         cwd: ROOT,
@@ -296,19 +339,25 @@ export async function runStudioRender137Once(externalSignal?: AbortSignal) {
       mkdirSync(out, { mode: 0o700 });
       const staged = await stageInputs(conn, claim, dir, stores.media);
       progress = 4;
-      note = `Inputs ready: ${staged.shots} scenes, narration and media staged`;
+      note = `Inputs ready: ${staged.shots} scenes with brand intro and outro, narration and media staged; ${staged.music ? 'music bed generated' : 'no music (the generator is not available)'}`;
       await beat();
       if (controller.signal.aborted) throw new JobError('cancelled', 'stopped');
-      await runRenderer(dir, out, controller.signal, (line) => {
-        const pct = studioProgressFromLine(line);
-        if (pct === null) return;
-        progress = Math.max(progress, pct);
-        // The log keeps one line per 10 % so it stays readable.
-        if (progress - lastNoted >= 10 || pct === 95) {
-          lastNoted = progress;
-          note = line.slice(0, 200);
-        }
-      });
+      await runRenderer(
+        dir,
+        out,
+        controller.signal,
+        (line) => {
+          const pct = studioProgressFromLine(line);
+          if (pct === null) return;
+          progress = Math.max(progress, pct);
+          // The log keeps one line per 10 % so it stays readable.
+          if (progress - lastNoted >= 10 || pct === 95) {
+            lastNoted = progress;
+            note = line.slice(0, 200);
+          }
+        },
+        staged.music,
+      );
       const film = resolve(out, 'scene-v1.mp4');
       const receipt = JSON.parse(readFileSync(film + '.receipt.json', 'utf8')) as {
         sha256: string;
