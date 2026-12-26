@@ -191,7 +191,7 @@ async function stageInputs(conn: Conn, claim: StudioRenderClaim, dir: string, me
   });
   writeFileSync(join(dir, 'scene.json'), JSON.stringify(document), { mode: 0o600 });
   writeFileSync(join(dir, 'assets.json'), JSON.stringify(assets), { mode: 0o600 });
-  const music = makeMusic(dir, document.durationFrames / 30);
+  const music = await makeMusic(dir, document.durationFrames / 30);
   return { narration, shots: document.scenes.length, music };
 }
 
@@ -200,18 +200,30 @@ async function stageInputs(conn: Conn, claim: StudioRenderClaim, dir: string, me
  * samples, no licence questions). A missing generator is a hint, not a blocker: the film is
  * then rendered without music and the log says so.
  */
-function makeMusic(dir: string, seconds: number): string | null {
+async function makeMusic(dir: string, seconds: number): Promise<string | null> {
+  // Asynchronous on purpose: a blocking child would stop the 2 s heartbeat, and the job would
+  // lose its 60 s lease while the music is generated (VPS, 0.5 CPU: about a minute).
   const file = join(dir, 'music.wav');
-  const run = spawnSync(
-    'python3',
-    ['-I', join(ROOT, 'scripts/generate-music-063.py'), file, seconds.toFixed(3)],
-    {
-      encoding: 'utf8',
-      timeout: 20 * 60_000,
-      env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: process.env.HOME ?? '/tmp' },
-    },
-  );
-  return run.status === 0 && existsSync(file) ? file : null;
+  const status = await new Promise<number | null>((done) => {
+    const child = spawn(
+      'python3',
+      ['-I', join(ROOT, 'scripts/generate-music-063.py'), file, seconds.toFixed(3)],
+      {
+        stdio: 'ignore',
+        env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: process.env.HOME ?? '/tmp' },
+      },
+    );
+    const timer = setTimeout(() => child.kill('SIGKILL'), 20 * 60_000);
+    child.on('error', () => {
+      clearTimeout(timer);
+      done(null);
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      done(code);
+    });
+  });
+  return status === 0 && existsSync(file) ? file : null;
 }
 
 /** Renderer lines `SCENE V1 SHOT i/n …` map to 5–85 %; the film pass to 95 %. */
