@@ -89,6 +89,12 @@ API: `GET /api/v1/projects/<id>/research` (nur Admin). Antwort:
 - Jede Szene zeigt Footage. Fehlt einer Szene ein eigenes Medium, läuft der Clip der Vorszene weiter, oder sie nimmt das nächstgelegene Medium des Films. Texttafeln ohne Bild gibt es nicht mehr, solange der Film überhaupt ein Bild hat.
 - Unter der Stimme liegt ein eigener, synthetischer Musikteppich. Dazu kommt der Dokumentar-Look wie beim Hurricane-Film.
 
+## Stabil auf dem kleinen VPS
+
+- **Ein Verbindungs-Pool für den Server:** Bisher öffnete jede Anfrage bis zu drei neue Datenbank-Verbindungen (Proxy, Anmeldeprüfung, Daten). Lädt der Wizard mehrere Anfragen gleichzeitig, liefen diese Verbindungen auf der Datenbank mit 0,25 CPU zeitweise in den 5-s-Timeout. Die Folge waren „Authentication temporarily unavailable“ und „render worker not set up“.
+- Jetzt teilt sich der Next.js-Server einen langlebigen Pool je Prozess: höchstens 6 Verbindungen, 15 s Verbindungs-Timeout. Worker und Skripte behalten ihren eigenen kleinen Pool.
+- **Schritt 7:** Ist der Server kurz nicht erreichbar, zeigt Schritt 7 einen Hinweis und versucht es nach 4 s erneut. „Not set up“ steht nur noch da, wenn der Server das wirklich meldet.
+
 ## Expertenansicht und Bereinigung
 
 Das bisherige Sieben-Schritte-Studio heißt jetzt **Expertenansicht** (`/studio/<schritt>`). Es bleibt für Korrekturen von Hand. Entfernt wurden die Altlasten aus 032/070/071:

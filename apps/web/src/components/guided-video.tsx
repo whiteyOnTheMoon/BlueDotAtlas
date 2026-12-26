@@ -62,6 +62,9 @@ export function GuidedVideo({
   const base = '/api/v1/projects/' + projectId;
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [enabled, setEnabled] = useState(false);
+  // 159: a failed status request (server or database busy) is not "not set up": retry quietly.
+  const [unreachable, setUnreachable] = useState(false);
+  const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [blocking, setBlocking] = useState<(Item & { step?: number })[]>([]);
@@ -75,8 +78,16 @@ export function GuidedVideo({
 
   const load = useCallback(async () => {
     const r = await call(base + '/renders');
+    if (retry.current) clearTimeout(retry.current);
+    if (r.status !== 200) {
+      setUnreachable(true);
+      setJobs((j) => j ?? []);
+      retry.current = setTimeout(() => void load(), 4000);
+      return;
+    }
+    setUnreachable(false);
     setEnabled(!!r.body?.enabled);
-    setJobs(r.status === 200 ? ((r.body?.items as Job[]) ?? []) : []);
+    setJobs((r.body?.items as Job[]) ?? []);
   }, [base]);
 
   useEffect(() => {
@@ -85,6 +96,7 @@ export function GuidedVideo({
     window.addEventListener('bda:render-status', reload);
     window.addEventListener('bda:render-changed', reload);
     return () => {
+      if (retry.current) clearTimeout(retry.current);
       window.removeEventListener('bda:render-status', reload);
       window.removeEventListener('bda:render-changed', reload);
     };
@@ -144,7 +156,11 @@ export function GuidedVideo({
         One action: the scene plan is saved from the approved script, voice and media, every render
         check runs, and the film is rendered on the server (also when you close this page). No cost.
       </p>
-      {!enabled ? (
+      {unreachable ? (
+        <p role="status" className="muted" data-render-unreachable>
+          The server is busy right now; trying again in a few seconds…
+        </p>
+      ) : !enabled ? (
         <p role="alert" className="form-error" data-render-disabled>
           The render worker is not set up on this server yet (see the deployment guide).
         </p>
