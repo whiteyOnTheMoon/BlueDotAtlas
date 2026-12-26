@@ -65,9 +65,14 @@ FROM worker046 AS pilot046ffmpeg
 USER root
 RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends librsvg2-bin fonts-dejavu-core \
+       python3-numpy python3-scipy \
     && rm -rf /var/lib/apt/lists/*
 ARG BDA_PILOT_046_GIT_SHA
-RUN test -n "$BDA_PILOT_046_GIT_SHA" && test -x /usr/bin/ffmpeg && test -x /usr/bin/rsvg-convert
+# DEC-190: studio films get the brand intro/outro and the own music bed (063 generator).
+RUN test -n "$BDA_PILOT_046_GIT_SHA" && test -x /usr/bin/ffmpeg && test -x /usr/bin/rsvg-convert \
+    && test -s "/app/assets/brand/motion/final/BlueDotAtlas Intro.mp4" \
+    && test -s /app/assets/brand/motion/final/BlueDotAtlas_Outro.mp4 \
+    && python3 -I -c 'import numpy, scipy.signal'
 LABEL org.opencontainers.image.revision="$BDA_PILOT_046_GIT_SHA"
 ENV HOME=/home/node
 USER node

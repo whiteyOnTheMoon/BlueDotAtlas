@@ -58,7 +58,7 @@ const media = [
   { id: VID, kind: 'video', credit: null },
 ];
 
-test('137 compile: one shot per scene, contiguous frames, media and text cards', () => {
+test('137 compile: one shot per scene, contiguous frames, footage everywhere (DEC-190)', () => {
   const p = plan();
   assert.equal(p.ready, true);
   const { document: doc, mediaIds } = compileSceneDocument({
@@ -88,13 +88,17 @@ test('137 compile: one shot per scene, contiguous frames, media and text cards',
     shots.map((s) => [s.kind, s.transitionIn.type, s.animation.type]),
     [
       ['footage_fullscreen', 'cut', 'ken_burns'],
-      ['text_card', 'crossfade', 'none'],
+      // g-2 has no own medium: it borrows the nearest other picture (the clip of g-3) …
       ['footage_fullscreen', 'crossfade', 'push_in'],
+      // … and g-3 lets that clip run on (hard cut, no jump back to its start).
+      ['footage_fullscreen', 'cut', 'push_in'],
     ],
   );
+  assert.deepEqual(shots[1].assetIds, [assetRefId(VID)]);
+  assert.equal(shots[2].assetInFrame, 153);
   assert.equal(shots[0].overlays[0].style, 'source_credit');
   assert.equal(shots[0].overlays[0].text, 'Synthetic Agency / CC BY 4.0');
-  assert.equal(shots[1].overlays[0].text, 'Carbon cycle');
+  assert.deepEqual(shots[1].overlays, []);
   assert.deepEqual(shots[2].overlays, []);
   assert.deepEqual(mediaIds, [IMG, VID]);
   assert.deepEqual(
@@ -114,6 +118,60 @@ test('137 compile: one shot per scene, contiguous frames, media and text cards',
   });
   assert.equal(doc.scenes[1].narration[0].startFrame, 0);
   assert.equal(doc.publicationAuthorized, false);
+});
+
+test('DEC-190: brand intro and outro frame the film; the narration follows the intro', () => {
+  const { document: doc } = compileSceneDocument({
+    jobId: JOB,
+    title: 'Synthetic film',
+    plan: plan(),
+    texts,
+    media,
+    brand: true,
+  });
+  assert.equal(doc.durationFrames, 75 + 450 + 180);
+  assert.deepEqual(
+    doc.scenes.map((s) => s.beat),
+    ['intro', 'arrival', 'meaning', 'takeaway', 'outro'],
+  );
+  const shots = doc.scenes.map((s) => s.shots[0]);
+  assert.deepEqual(
+    shots.map((s) => [s.kind, s.transitionIn.type]),
+    [
+      ['brand_intro', 'cut'],
+      ['footage_fullscreen', 'crossfade'],
+      ['footage_fullscreen', 'crossfade'],
+      ['footage_fullscreen', 'cut'],
+      ['brand_outro', 'crossfade'],
+    ],
+  );
+  assert.deepEqual(
+    doc.assets.filter((a) => a.kind === 'brand').map((a) => a.id),
+    ['brand-intro', 'brand-outro'],
+  );
+  assert.equal(doc.scenes[1].narration[0].startFrame, 12, 'narration stays scene-relative');
+});
+
+test('DEC-190: a text card only when the film has no picture at all', () => {
+  const diagram = { visualIntent: { kind: 'diagram', subject: 'Drawn' } };
+  const p = plan({
+    segments: [
+      seg('g-1', 'hook', diagram),
+      seg('g-2', 'science', diagram),
+      seg('g-3', 'conclusion', diagram),
+    ],
+    selection: {},
+    fallbacks: {
+      'g-1': { kind: 'generated_graphic', reason: 'x' },
+      'g-2': { kind: 'generated_graphic', reason: 'x' },
+      'g-3': { kind: 'generated_graphic', reason: 'x' },
+    },
+  });
+  const { document: doc } = compileSceneDocument({ jobId: JOB, title: 'x', plan: p, texts, media });
+  assert.deepEqual(
+    doc.scenes.map((s) => s.shots[0].kind),
+    ['text_card', 'text_card', 'text_card'],
+  );
 });
 
 test('137 compile refuses plans that are not ready', () => {

@@ -83,6 +83,12 @@ API: `GET /api/v1/projects/<id>/research` (nur Admin). Antwort:
 - **Render (137):** Zeigen aufeinanderfolgende Szenen denselben Clip, beginnt jede dort, wo die vorige aufgehört hat (`assetInFrame`), mit hartem Schnitt statt Überblendung. Die Cliplänge kommt aus der Bibliothek (`duration_ms`).
 - **Gleiche Regel im Wizard:** `planSceneMedia` in `packages/core/src/guided-wizard.ts` rechnet dieselbe Regel für die Vorschau und die Fallbacks. `wizardLicenseConfirmation` entscheidet, welche Lizenzen der Wizard bestätigen darf.
 
+## Look des Films (DEC-190)
+
+- Jeder Film beginnt mit dem Brand-Intro und endet mit dem Brand-Outro.
+- Jede Szene zeigt Footage. Fehlt einer Szene ein eigenes Medium, läuft der Clip der Vorszene weiter, oder sie nimmt das nächstgelegene Medium des Films. Texttafeln ohne Bild gibt es nicht mehr, solange der Film überhaupt ein Bild hat.
+- Unter der Stimme liegt ein eigener, synthetischer Musikteppich. Dazu kommt der Dokumentar-Look wie beim Hurricane-Film.
+
 ## Expertenansicht und Bereinigung
 
 Das bisherige Sieben-Schritte-Studio heißt jetzt **Expertenansicht** (`/studio/<schritt>`). Es bleibt für Korrekturen von Hand. Entfernt wurden die Altlasten aus 032/070/071:

@@ -16,7 +16,8 @@ import {
  * project approval, download) and assigns it. "Use these media" is the rights confirmation:
  * it records the documented provider licenses, approves the media for this project, confirms
  * the scenes and documents a fallback for every scene without usable footage: the clip of the
- * neighbouring scene runs on (at most 3 scenes) or the renderer draws a graphic. Media whose
+ * neighbouring scene runs on (at most 3 scenes) or the scene borrows the nearest footage of the film
+ * (DEC-190: footage everywhere). Media whose
  * license the wizard must not decide stay out, with their reason.
  */
 
@@ -370,7 +371,7 @@ export function GuidedMedia({
           kind === 'continue_clip'
             ? `Footage is scarce: the clip of the ${entry.from} scene runs on here.`
             : kind === 'generated_graphic'
-              ? 'No usable footage found: the renderer draws a graphic for this scene.'
+              ? 'No own footage found: this scene shows the nearest footage of the film.'
               : 'One medium is shown longer instead of several shots.';
         const fb = await call(base + '/media-coverage', 'POST', {
           segmentId: entry.segmentId,
@@ -409,8 +410,8 @@ export function GuidedMedia({
       <p className="muted">
         “Find media” searches NASA and Wikimedia Commons for the topic and every scene and adds the
         best footage with a clear license. When footage is scarce, a clip runs on over up to 3
-        scenes; otherwise the renderer draws a graphic. “Use these media” confirms the licenses and
-        credits listed below for this project. No cost.
+        scenes; otherwise the scene shows the nearest footage of the film. “Use these media”
+        confirms the licenses and credits listed below for this project. No cost.
       </p>
       {!readonly ? (
         <div className="guided-actions">
@@ -467,7 +468,7 @@ export function GuidedMedia({
           <strong>
             {view.plan.filter((p) => p.use === 'media').length} scene(s) with footage ·{' '}
             {view.plan.filter((p) => p.use === 'continue_clip').length} with a clip running on ·{' '}
-            {view.plan.filter((p) => p.use === 'generated_graphic').length} with a graphic
+            {view.plan.filter((p) => p.use === 'generated_graphic').length} with borrowed footage
           </strong>
           {view.ready ? ' · confirmed' : ''}
         </p>
@@ -581,7 +582,7 @@ function describe(entry: MediaPlanEntry, item: RightsItem | undefined) {
     case 'continue_clip':
       return `the clip of the ${entry.from} scene runs on${item ? ` (“${item.asset.title}”)` : ''}`;
     case 'generated_graphic':
-      return 'no usable footage: the renderer draws a graphic';
+      return 'no own footage: shows the nearest footage of the film';
     default:
       return 'map, diagram or title built by the renderer';
   }

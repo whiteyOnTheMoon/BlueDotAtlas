@@ -129,10 +129,11 @@ try {
   const rows = applied.body.intents.segments;
   assert.ok(rows.every((r) => r.visualIntent && r.visualIntent.kind !== 'text_card' && r.animationIntent));
   const bySection = Object.fromEntries(rows.map((r) => [r.section, r.visualIntent.kind]));
-  assert.equal(bySection.science, 'diagram');
-  assert.equal(bySection.hook, 'chart');
-  assert.ok(applied.body.intents.lint.kinds.length >= 3, 'varied visuals: ' + applied.body.intents.lint.kinds);
-  checks.push(`every segment has a visual task (${applied.body.intents.lint.kinds.join(', ')}); no text card; lint ok; saved as version 2`);
+  // DEC-190: derived intents are real imagery (the renderer draws no maps or charts from a plan).
+  assert.equal(bySection.science, 'footage');
+  assert.equal(bySection.hook, 'footage');
+  assert.ok(rows.every((r) => !['map', 'chart', 'diagram', 'timeline'].includes(r.visualIntent.kind)), 'footage everywhere');
+  checks.push(`every segment has a visual task (${applied.body.intents.lint.kinds.join(', ')}); footage everywhere (DEC-190), no text card; lint ok; saved as version 2`);
 
   // 3. Manual intents survive a re-run; the text is untouched.
   const doc = applied.body.version.document;

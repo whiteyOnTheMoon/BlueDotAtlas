@@ -162,10 +162,10 @@ function footageIntent(
 }
 
 /**
- * Roadmap 159: a film of real imagery. Renderer-built visuals (maps, charts, diagrams,
- * timelines) stay where they explain something — science scenes first — but take at most a
- * third of the scenes and never two scenes in a row; the other scenes look for footage.
- * Returns the derived kind per segment that is filled in (hand-set intents count as given).
+ * Roadmap 159: a film of real imagery. DEC-190 (operator 26.12.2026: "es muss überall footage
+ * sein"): derived intents are always footage. The renderer does not draw maps, charts,
+ * diagrams or timelines from a plan yet, so such a scene became a plain text card. Intents set
+ * by hand are kept. Returns the derived kind per segment that is filled in.
  */
 function balanceGenerated(
   script: ScriptDocumentV1,
@@ -188,26 +188,8 @@ function balanceGenerated(
       return { id: seg.id, section: section.key, kind, given: given !== null };
     });
   });
-  const cap = Math.max(1, Math.floor(rows.length / 3));
-  const keep = new Set<number>(
-    rows.flatMap((r, i) => (r.given && GENERATED.includes(r.kind) ? [i] : [])),
-  );
-  const order = rows
-    .map((r, i) => i)
-    .filter((i) => !rows[i]!.given && GENERATED.includes(rows[i]!.kind))
-    .sort(
-      (a, b) =>
-        Number(rows[b]!.section === 'science') - Number(rows[a]!.section === 'science') || a - b,
-    );
-  for (const i of order) {
-    if (keep.size >= cap || keep.has(i - 1) || keep.has(i + 1)) continue;
-    keep.add(i);
-  }
   return new Map(
-    rows.map((r, i) => [
-      r.id,
-      !r.given && GENERATED.includes(r.kind) && !keep.has(i) ? ('footage' as const) : r.kind,
-    ]),
+    rows.map((r) => [r.id, !r.given && GENERATED.includes(r.kind) ? ('footage' as const) : r.kind]),
   );
 }
 
