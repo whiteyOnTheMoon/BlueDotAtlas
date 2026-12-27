@@ -21,6 +21,8 @@ export const SCENE_SEARCH_VERSION = 'scene-search-108-v1';
 export const SCENE_SEARCH_MAX_QUERIES = 12;
 export const SCENE_SEARCH_PER_QUERY = 8;
 export const SCENE_SEARCH_MAX_PER_SCENE = 8;
+/** DEC-191: videos ranked below the cut are kept as extra proposals (at most this many). */
+export const SCENE_SEARCH_EXTRA_VIDEOS = 4;
 
 /** Seconds per shot by tempo (052 rhythm rules: calm scenes hold longer). */
 export const SHOT_SECONDS = { calm: 8, medium: 6, fast: 4 } as const;
@@ -254,7 +256,13 @@ export function rankSceneCandidates<C extends RankCandidate>(
       window: topic?.window ?? null,
       queries: [],
     };
-    for (const r of rankInitialCandidates(scenePlan, own).slice(0, SCENE_SEARCH_MAX_PER_SCENE))
+    // DEC-191: every scene needs a video. Videos ranked below the cut stay as extra proposals.
+    const ranked = rankInitialCandidates(scenePlan, own);
+    const extraVideos = ranked
+      .slice(SCENE_SEARCH_MAX_PER_SCENE)
+      .filter((r) => r.candidate.kind === 'video')
+      .slice(0, SCENE_SEARCH_EXTRA_VIDEOS);
+    for (const r of [...ranked.slice(0, SCENE_SEARCH_MAX_PER_SCENE), ...extraVideos])
       out.push({ ...r, segmentId: need.segmentId });
   }
   return out;
