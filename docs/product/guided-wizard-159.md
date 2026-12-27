@@ -85,6 +85,11 @@ API: `GET /api/v1/projects/<id>/research` (nur Admin). Antwort:
 
 ## Look des Films (DEC-190)
 
+- **DEC-191: Jede Szene zeigt ein Video.**
+  - „Find media“ übernimmt nur Videos, auch für Szenen, die bisher nur ein Foto haben.
+  - Ein Clip darf über bis zu 3 Szenen weiterlaufen. Danach zeigt die Szene das nächstgelegene andere Video.
+  - Fotos gibt es nur, wenn der Film gar kein Video hat.
+
 - Jeder Film beginnt mit dem Brand-Intro und endet mit dem Brand-Outro.
 - Jede Szene zeigt Footage. Fehlt einer Szene ein eigenes Medium, läuft der Clip der Vorszene weiter, oder sie nimmt das nächstgelegene Medium des Films. Texttafeln ohne Bild gibt es nicht mehr, solange der Film überhaupt ein Bild hat.
 - Unter der Stimme liegt ein eigener, synthetischer Musikteppich. Dazu kommt der Dokumentar-Look wie beim Hurricane-Film.

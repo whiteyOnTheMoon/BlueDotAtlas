@@ -135,9 +135,12 @@ export function rankSceneOptions(input: {
         usable: a.rights !== 'blocked',
       };
     });
+  // DEC-191: a footage scene needs a video; videos come before photos (favourites first).
+  const video = (o: SceneOption) => Number(need.kind === 'footage' && o.kind === 'video');
   return options.sort(
     (x, y) =>
       Number(favorites.has(y.assetId)) - Number(favorites.has(x.assetId)) ||
+      video(y) - video(x) ||
       y.score - x.score ||
       x.assetId.localeCompare(y.assetId),
   );

@@ -58,7 +58,7 @@ const media = [
   { id: VID, kind: 'video', credit: null },
 ];
 
-test('137 compile: one shot per scene, contiguous frames, footage everywhere (DEC-190)', () => {
+test('137 compile: one shot per scene, contiguous frames, a video in every scene (DEC-191)', () => {
   const p = plan();
   assert.equal(p.ready, true);
   const { document: doc, mediaIds } = compileSceneDocument({
@@ -87,26 +87,26 @@ test('137 compile: one shot per scene, contiguous frames, footage everywhere (DE
   assert.deepEqual(
     shots.map((s) => [s.kind, s.transitionIn.type, s.animation.type]),
     [
-      ['footage_fullscreen', 'cut', 'ken_burns'],
-      // g-2 has no own medium: it borrows the nearest other picture (the clip of g-3) …
-      ['footage_fullscreen', 'crossfade', 'push_in'],
-      // … and g-3 lets that clip run on (hard cut, no jump back to its start).
+      // g-1 only has a photo: the film has a video, so it shows the nearest video (g-3's) …
+      ['footage_fullscreen', 'cut', 'push_in'],
+      // … g-2 (no medium) lets it run on, and g-3 continues its own clip: no jump back.
+      ['footage_fullscreen', 'cut', 'push_in'],
       ['footage_fullscreen', 'cut', 'push_in'],
     ],
   );
-  assert.deepEqual(shots[1].assetIds, [assetRefId(VID)]);
-  assert.equal(shots[2].assetInFrame, 153);
-  assert.equal(shots[0].overlays[0].style, 'source_credit');
-  assert.equal(shots[0].overlays[0].text, 'Synthetic Agency / CC BY 4.0');
-  assert.deepEqual(shots[1].overlays, []);
-  assert.deepEqual(shots[2].overlays, []);
-  assert.deepEqual(mediaIds, [IMG, VID]);
+  assert.deepEqual(
+    shots.map((s) => [s.assetIds[0], s.assetInFrame]),
+    [
+      [assetRefId(VID), 0],
+      [assetRefId(VID), 156],
+      [assetRefId(VID), 309],
+    ],
+  );
+  assert.deepEqual(shots[0].overlays, []);
+  assert.deepEqual(mediaIds, [VID]);
   assert.deepEqual(
     doc.assets.map((a) => [a.id, a.kind, a.rightsStatus]),
-    [
-      [assetRefId(IMG), 'still', 'cleared'],
-      [assetRefId(VID), 'footage', 'cleared'],
-    ],
+    [[assetRefId(VID), 'footage', 'cleared']],
   );
   // narration stays inside its scene, relative to the scene start
   assert.deepEqual(doc.scenes[0].narration[0], {
@@ -140,7 +140,7 @@ test('DEC-190: brand intro and outro frame the film; the narration follows the i
     [
       ['brand_intro', 'cut'],
       ['footage_fullscreen', 'crossfade'],
-      ['footage_fullscreen', 'crossfade'],
+      ['footage_fullscreen', 'cut'],
       ['footage_fullscreen', 'cut'],
       ['brand_outro', 'crossfade'],
     ],
@@ -150,6 +150,74 @@ test('DEC-190: brand intro and outro frame the film; the narration follows the i
     ['brand-intro', 'brand-outro'],
   );
   assert.equal(doc.scenes[1].narration[0].startFrame, 12, 'narration stays scene-relative');
+});
+
+test('DEC-191: a clip runs on over at most 3 scenes, then the nearest other video', () => {
+  const A = '00000000-0000-4000-8000-0000000000b1';
+  const B = '00000000-0000-4000-8000-0000000000b2';
+  const ids = ['g-1', 'g-2', 'g-3', 'g-4', 'g-5'];
+  const p = directScenes({
+    script: { version: 2, hash: 'a'.repeat(64) },
+    segments: ids.map((id) => seg(id, 'context')),
+    narration: {
+      takeId: '00000000-0000-4000-8000-000000000001',
+      timingHash: 'b'.repeat(64),
+      durationSeconds: 25,
+      segments: ids.map((id, i) => ({ segmentId: id, start: i * 5 + 0.2, end: i * 5 + 4.8 })),
+    },
+    selection: {
+      'g-1': { assigned: [A], confirmed: true },
+      'g-5': { assigned: [B, IMG], confirmed: true },
+    },
+    assets: [
+      { id: A, kind: 'video', rights: 'approved' },
+      { id: B, kind: 'video', rights: 'approved' },
+      { id: IMG, kind: 'image', rights: 'approved' },
+    ],
+    fallbacks: Object.fromEntries(['g-2', 'g-3', 'g-4'].map((id) => [id, 'generated_graphic'])),
+  });
+  const { document: doc } = compileSceneDocument({
+    jobId: JOB,
+    title: 'x',
+    plan: p,
+    texts: {},
+    media: [
+      { id: A, kind: 'video', credit: null, durationSeconds: 60 },
+      { id: B, kind: 'video', credit: null, durationSeconds: 60 },
+      { id: IMG, kind: 'image', credit: null },
+    ],
+  });
+  const shots = doc.scenes.map((s) => s.shots[0]);
+  assert.deepEqual(
+    shots.map((s) => [s.assetIds[0], s.assetInFrame, s.transitionIn.type]),
+    [
+      [assetRefId(A), 0, 'cut'],
+      [assetRefId(A), 156, 'cut'],
+      [assetRefId(A), 306, 'cut'],
+      // A ran over three scenes: g-4 shows the nearest other video, g-5 continues it.
+      [assetRefId(B), 0, 'crossfade'],
+      [assetRefId(B), 150, 'cut'],
+    ],
+  );
+  assert.ok(!doc.assets.some((a) => a.kind === 'still'), 'no photo while videos exist');
+});
+
+test('DEC-191: photos only when the film has no video at all', () => {
+  const p = plan({
+    selection: {
+      'g-1': { assigned: [IMG], confirmed: true },
+      'g-3': { assigned: [IMG], confirmed: true },
+    },
+  });
+  const { document: doc } = compileSceneDocument({ jobId: JOB, title: 'x', plan: p, texts, media });
+  assert.deepEqual(
+    doc.scenes.map((s) => [s.shots[0].kind, s.shots[0].assetIds[0]]),
+    [
+      ['footage_fullscreen', assetRefId(IMG)],
+      ['footage_fullscreen', assetRefId(IMG)],
+      ['footage_fullscreen', assetRefId(IMG)],
+    ],
+  );
 });
 
 test('DEC-190: a text card only when the film has no picture at all', () => {

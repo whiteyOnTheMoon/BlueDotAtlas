@@ -86,9 +86,9 @@ const problemText = (body: Record<string, unknown> | null, fallback = 'The reque
   (body?.error as { message?: string } | undefined)?.message ?? fallback;
 
 /** Imports per "Find media" run; keeps one run short and the library tidy. */
-const MAX_IMPORTS = 12;
+const MAX_IMPORTS = 20;
 /** Proposals tried per scene before it is left to a fallback. */
-const TRIES_PER_SCENE = 3;
+const TRIES_PER_SCENE = 4;
 
 const searchable = (s: CoverageScene) => s.status !== 'generated' && s.status !== 'no_intent';
 
@@ -198,11 +198,18 @@ export function GuidedMedia({
         .map((j) => j.detail ?? 'A media job failed.');
       progress('search', 'Media search done', 'done');
 
-      progress('add', 'Adding the best footage to scenes without media…');
-      const [sel, scenesRes] = await Promise.all([
+      progress('add', 'Adding the best video to every scene without one…');
+      const [sel, scenesRes, rightsRes] = await Promise.all([
         call(base + '/media-selection'),
         call(base + '/scene-media'),
+        call(base + '/media-rights'),
       ]);
+      const kindOf = new Map(
+        ((rightsRes.body?.items as RightsItem[] | undefined) ?? []).map((i) => [
+          i.asset.id,
+          i.asset.kind,
+        ]),
+      );
       let version = (sel.body?.run as { version: number } | null)?.version ?? 0;
       const selection = (sel.body?.scenes as SelectionScene[] | undefined) ?? [];
       const proposals = new Map(
@@ -214,8 +221,12 @@ export function GuidedMedia({
       let imports = 0;
       let added = 0;
       for (const scene of selection) {
-        if (scene.assigned.length || imports >= MAX_IMPORTS) continue;
-        const candidates = (proposals.get(scene.segmentId) ?? []).slice(0, TRIES_PER_SCENE);
+        // DEC-191: every scene needs a video; a scene with only photos looks for one, too.
+        const hasVideo = scene.assigned.some((id) => kindOf.get(id) === 'video');
+        if (hasVideo || imports >= MAX_IMPORTS) continue;
+        const candidates = (proposals.get(scene.segmentId) ?? [])
+          .filter((p) => p.kind === 'video')
+          .slice(0, TRIES_PER_SCENE);
         for (const p of candidates) {
           if (imports >= MAX_IMPORTS) break;
           const asset = await libraryAsset(p);
@@ -234,7 +245,8 @@ export function GuidedMedia({
           }
           const saved = await call(base + '/media-selection/scene', 'POST', {
             segmentId: scene.segmentId,
-            assigned: [asset.id],
+            // The video comes first; a photo the scene already had stays as a spare.
+            assigned: [asset.id, ...scene.assigned.filter((id) => id !== asset.id)].slice(0, 4),
             rejected: scene.rejected.filter((id) => id !== asset.id),
             favorites: scene.favorites,
             confirmed: false,
@@ -254,8 +266,8 @@ export function GuidedMedia({
       progress(
         'add',
         added
-          ? `Footage added to ${added} scene${added === 1 ? '' : 's'}`
-          : 'No further footage with a clear license found',
+          ? `Video added to ${added} scene${added === 1 ? '' : 's'}`
+          : 'No further video with a clear license found',
         'done',
       );
       setProblems(notes);
@@ -409,9 +421,10 @@ export function GuidedMedia({
     <>
       <p className="muted">
         “Find media” searches NASA and Wikimedia Commons for the topic and every scene and adds the
-        best footage with a clear license. When footage is scarce, a clip runs on over up to 3
-        scenes; otherwise the scene shows the nearest footage of the film. “Use these media”
-        confirms the licenses and credits listed below for this project. No cost.
+        best video with a clear license: every scene shows a video. When videos are scarce, a clip
+        runs on over up to 3 scenes; otherwise the scene shows the nearest video of the film. Photos
+        are only used when the film has no video at all. “Use these media” confirms the licenses and
+        credits listed below for this project. No cost.
       </p>
       {!readonly ? (
         <div className="guided-actions">

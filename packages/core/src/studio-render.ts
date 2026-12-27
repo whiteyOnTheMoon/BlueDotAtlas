@@ -12,6 +12,7 @@
 import { validateSceneDocument, type SceneDocumentV1 } from './scene-schema/v1.js';
 import type { ScenePlan } from './scene-director.js';
 import { RENDER_BUDGET } from './render-preflight.js';
+import { MAX_CLIP_RUN } from './scene-director.js';
 
 export const STUDIO_RENDER_VERSION = 'studio-render-137-v1';
 export const STUDIO_RENDER_KIND = 'studio_film_137';
@@ -70,62 +71,67 @@ export function compileSceneDocument(input: CompileInput) {
   const starts = plan.scenes.map((s, i) => (i === 0 ? 0 : Math.round(s.start! * FPS)));
   const media = new Map(input.media.map((m) => [m.id, m]));
   const used = new Map<string, StudioRenderMedia>();
-  // 159 (DEC-183): a video shown in consecutive scenes runs on: the next scene starts where
-  // the previous one stopped (hard cut), as far as the clip is long enough.
-  let previous: { assetId: string; inFrame: number; frames: number } | null = null;
-  const own = plan.scenes.map((s) =>
+  // DEC-191 (operator 27.12.2026: "es muss für jede Szene ein Video geben"): every scene shows
+  // a video. The scene's own video first; photos are only used when the film has no video at
+  // all. A scene without its own video lets the previous clip run on (hard cut, where it
+  // stopped) for at most MAX_CLIP_RUN scenes and as far as the clip is long enough; otherwise
+  // it shows the nearest other video of the film (thematically the closest scene), continuing
+  // where that clip was last shown if enough of it is left.
+  const pictures = (s: ScenePlan['scenes'][number]) =>
     s.medium?.type === 'media'
-      ? s.medium.assetIds.map((id) => media.get(id)).find((m) => m !== undefined)
-      : undefined,
+      ? s.medium.assetIds.map((id) => media.get(id)).filter((m) => m !== undefined)
+      : [];
+  const filmHasVideo = plan.scenes.some((s) => pictures(s).some((m) => m.kind === 'video'));
+  const own = plan.scenes.map((s) =>
+    filmHasVideo ? pictures(s).find((m) => m.kind === 'video') : pictures(s)[0],
   );
-  // DEC-190: footage everywhere. A scene without its own medium continues the previous clip
-  // when there is enough of it left, otherwise it borrows the nearest other medium of the film
-  // (never a plain text card while the film has any picture at all).
-  const borrowed = new Set<number>();
-  const pick = (i: number, prev: StudioRenderMedia | undefined) => {
-    if (own[i]) return own[i];
-    const near = [...own.keys()]
-      .filter((k) => own[k])
-      .sort((a, b) => Math.abs(a - i) - Math.abs(b - i) || b - a);
-    const other = near.find((k) => own[k]!.id !== prev?.id);
-    // A video runs on; a still is not shown twice in a row when another picture exists.
-    const chosen =
-      prev?.kind === 'video' ? prev : other === undefined ? prev : (own[other] ?? prev);
-    if (!chosen) return undefined;
-    borrowed.add(i);
-    return chosen;
-  };
-  let prevAsset: StudioRenderMedia | undefined;
-  const chosenAssets = plan.scenes.map((_, i) => {
-    const a = pick(i, prevAsset);
-    prevAsset = a;
-    return a;
-  });
+  const lengthOf = (m: StudioRenderMedia) =>
+    m.kind === 'video' && m.durationSeconds ? Math.floor(m.durationSeconds * FPS) : null;
+  const shownUntil = new Map<string, number>();
+  let previous: { asset: StudioRenderMedia; inFrame: number; frames: number; run: number } | null =
+    null;
   const scenes = plan.scenes.map((s, i) => {
     const from = starts[i]!;
     const to = i + 1 < starts.length ? starts[i + 1]! : total;
     const frames = to - from;
     if (frames < 2) throw new Error(`Scene ${s.segmentId} is too short to render`);
-    let asset = chosenAssets[i];
+    let asset = own[i];
     let inFrame = 0;
-    let runsOn = !!asset && asset.kind === 'video' && previous?.assetId === asset.id;
-    if (runsOn) {
-      const next = previous!.inFrame + previous!.frames;
-      const length = asset!.durationSeconds ? Math.floor(asset!.durationSeconds * FPS) : null;
-      if (borrowed.has(i) && length !== null && next + frames > length) {
-        // Not enough clip left: borrow the nearest different medium instead.
-        const near = [...own.keys()]
-          .filter((k) => own[k] && own[k]!.id !== asset!.id)
-          .sort((a, b) => Math.abs(a - i) - Math.abs(b - i) || b - a)[0];
-        if (near !== undefined) {
-          asset = own[near];
-          runsOn = false;
-        }
+    let runsOn = false;
+    const next = previous ? previous.inFrame + previous.frames : 0;
+    const fits = (m: StudioRenderMedia, at: number) => {
+      const length = lengthOf(m);
+      return length === null || at + frames <= length;
+    };
+    if (asset && previous?.asset.id === asset.id && asset.kind === 'video') {
+      // The scene's own clip is the one already on screen: it runs on (DEC-183).
+      runsOn = true;
+      const length = lengthOf(asset);
+      inFrame = fits(asset, next) ? next : Math.max(0, (length ?? 0) - frames);
+    } else if (
+      !asset &&
+      previous?.asset.kind === 'video' &&
+      previous.run < MAX_CLIP_RUN &&
+      fits(previous.asset, next)
+    ) {
+      asset = previous.asset;
+      runsOn = true;
+      inFrame = next;
+    } else if (!asset) {
+      const near = [...own.keys()]
+        .filter((k) => own[k] && own[k]!.id !== previous?.asset.id)
+        .sort((a, b) => Math.abs(a - i) - Math.abs(b - i) || b - a)[0];
+      asset = near === undefined ? previous?.asset : own[near];
+      if (asset && asset.id !== previous?.asset.id) {
+        const at = shownUntil.get(asset.id) ?? 0;
+        inFrame = fits(asset, at) ? at : 0;
       }
-      if (runsOn)
-        inFrame = length === null || next + frames <= length ? next : Math.max(0, length - frames);
     }
-    previous = asset ? { assetId: asset.id, inFrame, frames } : null;
+    if (asset && !runsOn && asset.kind === 'video' && !fits(asset, inFrame)) inFrame = 0;
+    if (asset) shownUntil.set(asset.id, inFrame + frames);
+    previous = asset
+      ? { asset, inFrame, frames, run: runsOn && previous ? previous.run + 1 : 1 }
+      : null;
     const transitionIn =
       (i === 0 && !input.brand) || frames <= CROSSFADE * 2 || runsOn
         ? { type: 'cut' as const, frames: 0 }

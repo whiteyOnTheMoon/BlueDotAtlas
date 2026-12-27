@@ -17,7 +17,7 @@
      - vorn das Brand-Intro (2,5 s, mit Intro-Sound), hinten das Brand-Outro (6 s), wie im Hurricane-Film (DEC-190);
      - eine Einstellung je Szene;
      - Fotos abwechselnd mit Ken-Burns- und Rückwärtsfahrt, Videos mit leichter Kamerafahrt, beide mit Credit-Zeile;
-     - **Footage überall (DEC-190):** Eine Szene ohne eigenes Medium lässt den Clip der Vorszene weiterlaufen, solange er reicht. Sonst nimmt sie das nächstgelegene andere Medium des Films. Eine Texttafel erscheint nur, wenn der Film gar kein Bild hat;
+     - **Ein Video in jeder Szene (DEC-191):** Vorrang hat das eigene Video der Szene. Fehlt es, läuft der Clip der Vorszene weiter, höchstens über 3 Szenen und solange er reicht. Sonst zeigt die Szene das nächstgelegene andere Video des Films, ab der Stelle, an der es zuletzt lief. Fotos gibt es nur, wenn der Film gar kein Video hat. Eine Texttafel erscheint nur ganz ohne Bild.
      - Überblendungen von 10 Frames.
    - Die Narration beginnt nach dem Intro.
    - Der Worker erzeugt einen eigenen Musikteppich mit `scripts/generate-music-063.py`, synthetisch und ohne Lizenzfragen.
